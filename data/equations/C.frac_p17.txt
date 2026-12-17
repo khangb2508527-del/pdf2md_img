@@ -1,0 +1,3 @@
+=== trang 17 ===
+   ⟦NEEDS_VISION⟧ \frac{e_{λ}}{a_{λ}}= E_{λ}=\frac{e_{λ}^{vatden}}{a_{λ}^{vatden}}=\frac{e_{λ}^{vatden}}{1}⇒ ⟦symbol:ED⟧⟦symbol:EF⟧^{λ}<_{vatden}^{λ}
+   \frac{e_{λ}}{a_{λ}}= E_{λ}

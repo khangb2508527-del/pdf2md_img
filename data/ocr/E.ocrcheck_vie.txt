@@ -1,0 +1,4 @@
+trang 5: khớp từ=92.3% khớp số=77.8% [FLAGGED] số chỉ có ở text layer=[] chỉ có ở OCR=['18', '180020019', '2', '2.1', '3000', '792']
+trang 24: khớp từ=100.0% khớp số=93.3% [ok] số chỉ có ở text layer=['22'] chỉ có ở OCR=['0', '08', '10', '102', '103', '104']
+trang 61: khớp từ=90.0% khớp số=62.5% [FLAGGED] số chỉ có ở text layer=['126', '127', '136', '137', '145', '146'] chỉ có ở OCR=['252', '2522', '3523', '6437', '7527', '7577']
+trang 100: khớp từ=100.0% khớp số=67.5% [FLAGGED] số chỉ có ở text layer=[] chỉ có ở OCR=['6', '6.29', '7']

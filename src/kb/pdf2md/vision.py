@@ -1,0 +1,443 @@
+"""S6: vision queue có ngân sách, cache và resume (free model only).
+
+Chỉ gửi crop công thức/hình hoặc trang scan. Text local được dùng làm gợi ý và
+để kiểm tra chéo chữ số/biến; lệch thì giữ bản local và gắn cờ.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from pathlib import Path
+from typing import Any, Iterable
+
+import pymupdf
+
+from ..core.errors import FatalProviderError, QuotaExhausted
+from ..core.paths import book_work_dir
+from ..core.schema import read_json, utc_iso, write_json, write_jsonl
+from ..providers.or_client import ORFreeClient
+
+SYSTEM = (
+    "Bạn là bộ chuyển ảnh công thức/khoa học sang LaTeX chính xác. "
+    "Chỉ mô tả điều nhìn thấy. Không suy đoán ký tự bị che. "
+    "Luôn trả JSON hợp lệ, không thêm lời giải thích ngoài JSON."
+)
+
+EQUATION_PROMPT = """Ảnh gồm các crop công thức, đánh số theo thứ tự từ 1.
+Với mỗi crop, trả về LaTeX của toàn bộ công thức trong crop.
+Dùng $...$ cho inline nếu crop chỉ là một phần nhỏ, nhưng mặc định trả LaTeX thuần.
+Nếu không đọc được, đặt needs_review=true và latex rỗng, không bịa.
+
+Trả đúng JSON:
+{"items":[{"index":1,"latex":"...","confidence":0.0,"needs_review":false,"flags":[]}]}
+"""
+
+PAGE_PROMPT = """Chuyển toàn bộ nội dung trang scan sau thành Markdown.
+Giữ thứ tự đọc, tiêu đề, danh sách, bảng đơn giản và công thức LaTeX.
+Không thêm nội dung không có trong ảnh. Nếu chữ không đọc được, ghi [không đọc được].
+
+Trả đúng JSON:
+{"markdown":"...","confidence":0.0,"flags":[]}
+"""
+
+DIGITS = re.compile(r"\d+(?:[.,]\d+)?")
+VARS = re.compile(r"[A-Za-z]")
+LATEX_COMMAND = re.compile(r"\\[A-Za-z]+")
+
+
+def crop_pdf(
+    pdf: str,
+    page_number: int,
+    bbox: Iterable[float] | None,
+    target: Path,
+    *,
+    max_side: int = 1536,
+    quality: int = 82,
+    padding: float = 4,
+) -> Path:
+    doc = pymupdf.open(pdf)
+    try:
+        page = doc[page_number - 1]
+        if bbox is None:
+            clip = page.rect
+        else:
+            x0, y0, x1, y1 = [float(v) for v in bbox]
+            clip = pymupdf.Rect(
+                max(0, x0 - padding),
+                max(0, y0 - padding),
+                min(page.rect.width, x1 + padding),
+                min(page.rect.height, y1 + padding),
+            )
+        zoom = min(4.0, max_side / max(1.0, clip.width, clip.height))
+        pix = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), clip=clip, alpha=False)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        pix.pil_save(str(target), format="JPEG", quality=quality)
+    finally:
+        doc.close()
+    return target
+
+
+def _norm_number(token: str) -> str:
+    return token.replace(",", ".")
+
+
+def _tokens(text: str, *, strip_commands: bool = False) -> tuple[list[str], list[str]]:
+    value = text or ""
+    if strip_commands:
+        # Chữ trong tên lệnh (\vec, \frac) không phải biến.
+        value = LATEX_COMMAND.sub(" ", value)
+    digits = [_norm_number(d) for d in DIGITS.findall(value)]
+    variables = VARS.findall(value)
+    return digits, variables
+
+
+def _missing(local: list[str], cloud: list[str]) -> int:
+    """Số phần tử (multiset) có ở local nhưng thiếu ở cloud."""
+    remaining = list(cloud)
+    missing = 0
+    for item in local:
+        if item in remaining:
+            remaining.remove(item)
+        else:
+            missing += 1
+    return missing
+
+
+def verify_latex(local_text: str, latex: str) -> list[str]:
+    """So chữ số/biến (multiset) giữa text local và LaTeX cloud; trả cờ nếu lệch."""
+    if not local_text.strip():
+        return []
+    local_digits, local_vars = _tokens(local_text)
+    cloud_digits, cloud_vars = _tokens(latex, strip_commands=True)
+    flags: list[str] = []
+    if local_digits and cloud_digits:
+        missing = _missing(local_digits, cloud_digits)
+        threshold = 1 if len(local_digits) <= 3 else max(1, len(local_digits) // 3)
+        if missing >= threshold:
+            flags.append("digit_mismatch")
+    if local_vars and cloud_vars:
+        missing_vars = _missing(local_vars, cloud_vars)
+        threshold = 1 if len(local_vars) <= 3 else max(1, len(local_vars) // 2)
+        if missing_vars >= threshold:
+            flags.append("variable_mismatch")
+    return flags
+
+
+DEFAULT_MAX_ATTEMPTS = 2
+
+
+def _load_history(path: Path, key: str = "eq_id") -> dict[str, dict[str, Any]]:
+    """Dòng mới nhất theo khóa, kể cả error/empty (để đếm attempts)."""
+    history: dict[str, dict[str, Any]] = {}
+    if not path.exists():
+        return history
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if row.get(key) is not None:
+            history[str(row[key])] = row
+    return history
+
+
+def _load_done(
+    path: Path, *, max_attempts: int = DEFAULT_MAX_ATTEMPTS, key: str = "eq_id"
+) -> dict[str, dict[str, Any]]:
+    """Chỉ coi là xong khi ok; empty thử lại 1 lần; error tới ``max_attempts``."""
+    done: dict[str, dict[str, Any]] = {}
+    for key, row in _load_history(path, key=key).items():
+        status = str(row.get("status") or "")
+        attempts = int(row.get("attempts") or 1)
+        if status == "ok" or attempts >= max_attempts:
+            done[key] = row
+    return done
+
+
+def _append_jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as fh:
+        for row in rows:
+            fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
+def _pack(items: list[dict[str, Any]], size: int) -> list[list[dict[str, Any]]]:
+    return [items[i : i + size] for i in range(0, len(items), size)]
+
+
+def run_equations(
+    pdf: str,
+    *,
+    book_id: str,
+    client: ORFreeClient,
+    page_numbers: list[int] | None = None,
+    max_requests: int | None = None,
+    crops_per_request: int = 4,
+    max_attempts: int = DEFAULT_MAX_ATTEMPTS,
+    progress: bool = False,
+) -> dict[str, Any]:
+    work = book_work_dir(book_id)
+    eq_path = work / "equations.v1.jsonl"
+    if not eq_path.exists():
+        raise FileNotFoundError(f"Chưa có {eq_path}; chạy `kb formulas` trước.")
+    equations = [json.loads(line) for line in eq_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    if page_numbers:
+        wanted = set(page_numbers)
+        equations = [e for e in equations if int(e["page"]) in wanted]
+    equations.sort(key=lambda e: (int(e["page"]), int(e.get("priority", 4)), e["bbox"][1]))
+
+    out_path = work / "vision.v1.jsonl"
+    history = _load_history(out_path)
+    done = _load_done(out_path, max_attempts=max_attempts)
+    todo = [e for e in equations if e["eq_id"] not in done]
+    crop_dir = work / "crops"
+    requests = 0
+    stopped: str | None = None
+    results: list[dict[str, Any]] = []
+
+    for group in _pack(todo, crops_per_request):
+        if max_requests is not None and requests >= max_requests:
+            break
+        images: list[Path] = []
+        hints = []
+        for eq in group:
+            name = re.sub(r"[^A-Za-z0-9_.-]+", "_", str(eq["eq_id"])) + ".jpg"
+            images.append(crop_pdf(pdf, int(eq["page"]), eq["bbox"], crop_dir / name))
+            hint = (eq.get("local_latex") or "").strip()
+            hints.append(hint)
+        prompt = EQUATION_PROMPT
+        hint_lines = [f"{i+1}. local_hint={hints[i]!r}" for i in range(len(group)) if hints[i]]
+        if hint_lines:
+            prompt += "\nGợi ý text local (có thể sai, chỉ để tham khảo):\n" + "\n".join(hint_lines)
+        try:
+            data = client.vision_json(images, prompt, system=SYSTEM, stage="S6-equation", ttl=30 * 24 * 3600)
+        except (QuotaExhausted, FatalProviderError) as exc:
+            # Hết hạn mức/khóa sai: dừng ngay, KHÔNG ghi dòng lỗi, KHÔNG tính request.
+            stopped = "quota" if isinstance(exc, QuotaExhausted) else "fatal"
+            if progress:
+                print(f"  dừng ({stopped}): {exc}")
+            break
+        except Exception as exc:  # noqa: BLE001 - lỗi theo pack: ghi error có attempts
+            requests += 1
+            rows = []
+            for eq in group:
+                prev = int((history.get(str(eq["eq_id"])) or {}).get("attempts") or 0)
+                rows.append(
+                    {
+                        "eq_id": eq["eq_id"],
+                        "page": eq["page"],
+                        "status": "error",
+                        "attempts": prev + 1,
+                        "error": f"{type(exc).__name__}: {exc}"[:300],
+                        "generated_at": utc_iso(),
+                    }
+                )
+                history[str(eq["eq_id"])] = rows[-1]
+            _append_jsonl(out_path, rows)
+            results.extend(rows)
+            if progress:
+                print(f"  lỗi pack {images[0].name}: {exc}")
+            continue
+        requests += 1
+        items = data.get("items") if isinstance(data, dict) else None
+        by_index = {}
+        if isinstance(items, list):
+            for item in items:
+                try:
+                    by_index[int(item.get("index", 0))] = item
+                except (TypeError, ValueError):
+                    continue
+        rows = []
+        for i, eq in enumerate(group, start=1):
+            item = by_index.get(i) or {}
+            latex = str(item.get("latex") or "").strip()
+            cloud_conf = _as_float(item.get("confidence"), 0.0)
+            flags = [str(f) for f in (item.get("flags") or [])]
+            if item.get("needs_review"):
+                flags.append("vision_needs_review")
+            verify_flags = verify_latex(str(eq.get("local_latex") or ""), latex)
+            flags.extend(verify_flags)
+            if not latex:
+                flags.append("empty_latex")
+            final_latex = latex
+            source = "cloud"
+            if "digit_mismatch" in flags or "variable_mismatch" in flags or not latex:
+                final_latex = str(eq.get("local_latex") or "")
+                source = "local_fallback"
+            rows.append(
+                {
+                    "eq_id": eq["eq_id"],
+                    "page": eq["page"],
+                    "status": "ok" if latex else "empty",
+                    "bbox": eq["bbox"],
+                    "latex": final_latex,
+                    "cloud_latex": latex,
+                    "source": source,
+                    "confidence": round(min(1.0, max(0.0, cloud_conf)), 3),
+                    "flags": sorted(set(flags)),
+                    "generated_at": utc_iso(),
+                }
+            )
+        _append_jsonl(out_path, rows)
+        results.extend(rows)
+        if progress:
+            print(f"  {len(group)} công thức -> {sum(1 for r in rows if r['status']=='ok')} ok")
+
+    summary = {
+        "stage": "S6-equation",
+        "book_id": book_id,
+        "total_candidates": len(equations),
+        "done_before": len(done),
+        "todo_before": len(todo),
+        "requests": requests,
+        "done_after": len(_load_done(out_path)),
+        "failed": sum(1 for r in results if r["status"] == "error"),
+        "empty": sum(1 for r in results if r["status"] == "empty"),
+        "fallback_local": sum(1 for r in results if r.get("source") == "local_fallback"),
+        "stopped": stopped,
+        "output": str(out_path),
+    }
+    write_json(work / "s6.summary.json", summary)
+    return summary
+
+
+def run_pages(
+    pdf: str,
+    *,
+    book_id: str,
+    client: ORFreeClient,
+    page_numbers: list[int],
+    max_requests: int | None = None,
+    max_attempts: int = DEFAULT_MAX_ATTEMPTS,
+    progress: bool = False,
+) -> dict[str, Any]:
+    work = book_work_dir(book_id)
+    out_path = work / "vision_pages.v1.jsonl"
+    history = _load_history(out_path, key="page")
+    done = _load_done(out_path, max_attempts=max_attempts, key="page")
+    todo = [p for p in page_numbers if str(p) not in done]
+    page_dir = work / "crops"
+    requests = 0
+    stopped: str | None = None
+    results = []
+    for pn in todo:
+        if max_requests is not None and requests >= max_requests:
+            break
+        image = crop_pdf(pdf, pn, None, page_dir / f"page-{pn:04d}.jpg")
+        try:
+            data = client.vision_json([image], PAGE_PROMPT, system=SYSTEM, stage="S6-page", ttl=30 * 24 * 3600)
+        except (QuotaExhausted, FatalProviderError) as exc:
+            stopped = "quota" if isinstance(exc, QuotaExhausted) else "fatal"
+            if progress:
+                print(f"  dừng ({stopped}): {exc}")
+            break
+        except Exception as exc:  # noqa: BLE001
+            requests += 1
+            prev = int((history.get(str(pn)) or {}).get("attempts") or 0)
+            row = {
+                "page": pn,
+                "status": "error",
+                "attempts": prev + 1,
+                "error": f"{type(exc).__name__}: {exc}"[:300],
+                "generated_at": utc_iso(),
+            }
+            history[str(pn)] = row
+            _append_jsonl(out_path, [row])
+            results.append(row)
+            continue
+        requests += 1
+        markdown = str(data.get("markdown") or "").strip() if isinstance(data, dict) else ""
+        row = {
+            "page": pn,
+            "status": "ok" if markdown else "empty",
+            "markdown": markdown,
+            "confidence": round(_as_float((data or {}).get("confidence") if isinstance(data, dict) else 0, 0.0), 3),
+            "flags": [str(f) for f in ((data or {}).get("flags") or [])] if isinstance(data, dict) else [],
+            "generated_at": utc_iso(),
+        }
+        _append_jsonl(out_path, [row])
+        results.append(row)
+        if progress:
+            print(f"  trang {pn}: {len(markdown)} ký tự")
+    summary = {
+        "stage": "S6-page",
+        "book_id": book_id,
+        "requested": len(page_numbers),
+        "done_before": len(done),
+        "requests": requests,
+        "done_after": len(_load_done(out_path, max_attempts=max_attempts, key="page")),
+        "stopped": stopped,
+        "output": str(out_path),
+    }
+    write_json(work / "s6_pages.summary.json", summary)
+    return summary
+
+
+def describe_figure(
+    client: ORFreeClient,
+    image: str | Path,
+    *,
+    caption: str = "",
+    prompt: str | None = None,
+) -> dict[str, Any]:
+    text = prompt or (
+        "Mô tả hình khoa học bằng tiếng Việt ngắn gọn: loại hình, trục/đại lượng, "
+        "xu hướng chính, ký hiệu. Không bịa số liệu không thấy. Trả JSON: "
+        '{"description":"...","confidence":0.0,"flags":[]}'
+    )
+    if caption:
+        text += f"\nCaption có sẵn: {caption}"
+    data = client.vision_json([image], text, system=SYSTEM, stage="describe", ttl=30 * 24 * 3600)
+    return data if isinstance(data, dict) else {"description": "", "confidence": 0.0, "flags": ["bad_response"]}
+
+
+def write_page_blocks(book_id: str) -> dict[str, Any]:
+    """Chuyển kết quả `vision --mode pages` thành block để C1 dùng chung.
+
+    Ghi ``vision_blocks.jsonl``; ``ocr_blocks()`` sẽ đọc thêm file này nên
+    `kb chunk`/`kb merge` nhận được cả OCR Tesseract lẫn vision.
+    """
+    work = book_work_dir(book_id)
+    path = work / "vision_pages.v1.jsonl"
+    if not path.exists():
+        raise FileNotFoundError(f"Chưa có {path}; chạy `kb vision {book_id} --mode pages` trước.")
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    seen: dict[int, dict[str, Any]] = {}
+    for row in rows:
+        if row.get("status") == "ok" and str(row.get("markdown") or "").strip():
+            seen[int(row["page"])] = row
+    blocks = []
+    for index, page in enumerate(sorted(seen)):
+        row = seen[page]
+        blocks.append(
+            {
+                "page": page,
+                "block": 9500 + index,
+                "kind": "text",
+                "markdown": str(row["markdown"]).strip(),
+                "confidence": float(row.get("confidence") or 0.0),
+                "flags": ["vision_page"] + [str(f) for f in (row.get("flags") or [])],
+                "source": "vision",
+            }
+        )
+    out = work / "vision_blocks.jsonl"
+    write_jsonl(out, blocks)
+    summary = {
+        "book_id": book_id,
+        "pages": len(seen),
+        "blocks": len(blocks),
+        "output": str(out),
+    }
+    write_json(work / "vision_blocks.summary.json", summary)
+    return summary
+
+
+def _as_float(value: Any, default: float) -> float:
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return default
+

@@ -1,0 +1,1 @@
+﻿Ghi chu bai giang: dinh luat Newton. F = ma.

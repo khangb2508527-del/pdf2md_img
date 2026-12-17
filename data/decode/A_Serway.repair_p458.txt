@@ -1,0 +1,6 @@
+RAW : Pbot 2 P0 5 rgh
+FIX : P_{bot} - P_{0} = \rho gh
+
+RAW : P 5 rgh 5 rg(H 2 y)
+FIX : P = \rho gh = \rho g(H - y)
+

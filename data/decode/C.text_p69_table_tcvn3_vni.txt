@@ -1,0 +1,49 @@
+2. Nhận xét kết quả thực nghiệm:
+NX1:
+Hiện
+tượng
+quang
+điện
+xảy
+ra
+khi
+bước
+sóng
+ánh
+sáng kích thích nhỏ hơn một giá trị giới hạn:
+ λ≤λ
+o
+Trong
+đó:
+λ
+o
+giới
+hạn
+quang
+điện,
+phụ thuộc
+kim
+loại làm catod.
+Ví dụ:
+Chất
+Bạc
+Đ
+ồng
+Kẽm
+Nhôm
+Canxi
+Natri
+Kali
+λ
+0
+(
+μ
+m)
+0,26
+0,30
+0,35
+0,36
+0,75
+0,50
+0,55
+II. KHẢO SÁT THỰC NGHIỆM 

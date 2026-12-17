@@ -1,0 +1,13 @@
+phân loại font theo: name (font khớp danh sách tên chiếm 99% ký tự)
+1622 trang. Phân loại:
+  MATH+FIGURE      743  (46%)
+  MATH             366  (23%)
+  FIGURE           338  (21%)
+  TEXT             168  (10%)
+  BLANK              6  (0%)
+  IMAGE_ONLY         1  (0%)
+trang có chữ Việt mã cũ (VNI/TCVN3): 0 | ký tự: 0
+ảnh tổng: 42661 | ảnh thật (>=100px): 381 | mảnh nhỏ: 42280
+trang nhiều mảnh nhỏ nhất: [(1475, 7996), (1236, 1814), (879, 1673), (458, 1233), (1292, 840)]
+trang nhiều lệnh vẽ nhất: [(1032, 10922), (600, 6922), (1236, 6563), (996, 6165), (1109, 5926)]
+-> pkg/data/profile/A_Serway.profile.json

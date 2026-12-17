@@ -1,0 +1,62 @@
+# Cấu hình provider cho pdf2md_kb_package.
+# Nguyên tắc: code chỉ biết "role"; model/nhà cung cấp đổi bằng file này.
+# API key KHÔNG đặt ở đây. Đọc theo thứ tự: env -> data/.openrouter_key -> API.txt (legacy).
+
+budget:
+  openrouter:
+    daily_limit: 1000          # yêu cầu dự án; runtime có thể thấp hơn (xem /key)
+    reserve: 100               # chừa cho truy vấn tương tác/rerank
+    soft_stop: 900             # batch dừng ở đây
+    hard_stop: 950             # không vượt
+    reset_tz: "UTC"            # 00:00 UTC = 07:00 GMT+7
+    requests_per_minute: 10
+    max_concurrent: 3
+    count_failed_attempts: true
+    # Chỉ tin header X-RateLimit-* khi cửa sổ là ngày (reset > 1 giờ). Mặc định tắt.
+    trust_rate_headers: false
+
+providers:
+  openrouter:
+    kind: openai_compat
+    base_url: "https://openrouter.ai/api/v1"
+    api_key_env: "OPENROUTER_API_KEY"
+    api_key_file: "data/.openrouter_key"
+    free_only: true
+    allow_paid: false
+    allow_byok: false
+    catalog_ttl_hours: 24
+    timeout_sec: 240
+    max_attempts_per_model: 1
+    trust_rate_headers: false
+    models:
+      # Ứng viên tại 2026-12-11. Chỉ dùng sau khi catalog xác nhận còn sống.
+      vision_preferred:
+        - "nvidia/nemotron-3.5-super-vl:free"
+        - "google/gemma-4-31b-it:free"
+        - "google/gemma-4-26b-a4b-it:free"
+        - "openrouter/free"
+      text_preferred:
+        - "openrouter/free"
+      # Điền sau `kb bench`; để trống = dùng mọi model free hợp lệ từ catalog.
+      vision_allowlist: []
+      text_allowlist: []
+    vision_fallback: []
+    text_fallback: []
+
+roles:
+  vision: [openrouter]
+  chat:   [openrouter]
+  # Rerank mặc định tắt để tiết kiệm quota; bật [openrouter] khi cần đo recall.
+  rerank: []
+
+# Ví dụ thêm nhà cung cấp khác mà không sửa code: bỏ dấu # và thêm tên vào roles
+# (thứ tự trong roles là thứ tự fallback; provider đầu lỗi/hết hạn mức sẽ sang provider sau).
+#  vendor:
+#    kind: openai_compat
+#    base_url: "https://api.example.com/v1"
+#    api_key_env: "VENDOR_API_KEY"
+#    timeout_sec: 120
+#    models:
+#      chat_preferred: ["model-chat"]
+#      vision_preferred: ["model-vision"]
+#      embed: ["model-embed"]

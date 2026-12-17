@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "profile.v1.json",
+  "title": "Profile S0",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "source_id",
+    "book_id",
+    "page_count",
+    "sampled_pages",
+    "outline",
+    "fonts",
+    "classes",
+    "totals",
+    "pages"
+  ],
+  "properties": {
+    "schema_version": {"const": "profile.v1"},
+    "source_id": {"type": "string"},
+    "book_id": {"type": "string"},
+    "source_path": {"type": "string"},
+    "source_sha256": {"type": "string"},
+    "generated_at": {"type": "string"},
+    "page_count": {"type": "integer", "minimum": 0},
+    "sampled_pages": {"type": "integer", "minimum": 0},
+    "metadata": {"type": "object"},
+    "outline": {
+      "type": "object",
+      "required": ["count", "levels", "items"],
+      "properties": {
+        "count": {"type": "integer", "minimum": 0},
+        "levels": {"type": "object"},
+        "items": {"type": "array"}
+      }
+    },
+    "fonts": {
+      "type": "object",
+      "required": ["mode", "unique", "body", "symbol"],
+      "properties": {
+        "mode": {"type": "string"},
+        "name_share": {"type": "number"},
+        "unique": {"type": "integer", "minimum": 0},
+        "char_counts": {"type": "object"},
+        "body": {"type": "array", "items": {"type": "string"}},
+        "symbol": {"type": "array", "items": {"type": "string"}},
+        "meta": {"type": "object"}
+      }
+    },
+    "classes": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}},
+    "totals": {
+      "type": "object",
+      "additionalProperties": {"type": "integer", "minimum": 0}
+    },
+    "pages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["page", "class", "chars", "sym", "legacy", "imgs", "big", "tiny", "draw", "caps"],
+        "properties": {
+          "page": {"type": "integer", "minimum": 1},
+          "class": {"type": "string"},
+          "chars": {"type": "integer", "minimum": 0},
+          "sym": {"type": "integer", "minimum": 0},
+          "legacy": {"type": "integer", "minimum": 0},
+          "imgs": {"type": "integer", "minimum": 0},
+          "big": {"type": "integer", "minimum": 0},
+          "tiny": {"type": "integer", "minimum": 0},
+          "draw": {"type": "integer", "minimum": 0},
+          "caps": {"type": "integer", "minimum": 0}
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true
+}

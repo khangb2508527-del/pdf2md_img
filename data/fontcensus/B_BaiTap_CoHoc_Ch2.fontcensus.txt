@@ -1,0 +1,6 @@
+phân loại font theo: name (font khớp danh sách tên chiếm 98% ký tự)
+ký tự font thân: 11938 | ký tự font ký hiệu: 280 | số font ký hiệu: 2
+  Symbol                       ký tự=    235 trang=14
+  MT Extra                     ký tự=     47 trang=7
+cặp (font,ký tự) khác nhau: 19 | cần 17 cặp để phủ 99% ký tự ký hiệu
+-> pkg/data/fontcensus/B_BaiTap_CoHoc_Ch2.pairs.json (dùng để lập bảng mẫu glyph cho hiệu chỉnh)

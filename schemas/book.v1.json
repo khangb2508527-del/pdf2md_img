@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "book.v1.json",
+  "title": "Book S1",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "book_id",
+    "source_id",
+    "page_count",
+    "outline",
+    "parts",
+    "chapters",
+    "page_map",
+    "stats",
+    "status"
+  ],
+  "properties": {
+    "schema_version": {"const": "book.v1"},
+    "book_id": {"type": "string", "minLength": 1},
+    "source_id": {"type": "string"},
+    "subject": {"type": "string"},
+    "title": {"type": "string"},
+    "lang": {"type": "string"},
+    "source_path": {"type": ["string", "null"]},
+    "source_sha256": {"type": ["string", "null"]},
+    "page_count": {"type": "integer", "minimum": 0},
+    "outline": {"type": "object"},
+    "parts": {"type": "array", "items": {"type": "object"}},
+    "chapters": {"type": "array", "items": {"type": "object"}},
+    "front_matter": {"type": "array", "items": {"type": "object"}},
+    "back_matter": {"type": "array", "items": {"type": "object"}},
+    "page_map": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["page", "kind"],
+        "properties": {
+          "page": {"type": "integer", "minimum": 1},
+          "kind": {"type": "string"},
+          "part_id": {"type": ["string", "null"]},
+          "chapter_id": {"type": ["string", "null"]},
+          "section_id": {"type": ["string", "null"]},
+          "orphan": {"type": "boolean"}
+        }
+      }
+    },
+    "stats": {
+      "type": "object",
+      "required": ["parts", "chapters", "sections", "mapped_pages", "orphan_pages"],
+      "additionalProperties": {"type": "integer", "minimum": 0}
+    },
+    "stage_versions": {"type": "object"},
+    "status": {"enum": ["built", "flagged"]},
+    "flags": {"type": "array", "items": {"type": "string"}},
+    "generated_at": {"type": "string"}
+  },
+  "additionalProperties": true
+}

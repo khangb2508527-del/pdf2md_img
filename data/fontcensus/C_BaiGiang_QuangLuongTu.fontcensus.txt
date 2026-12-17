@@ -1,0 +1,9 @@
+phân loại font theo: name (font khớp danh sách tên chiếm 98% ký tự)
+ký tự font thân: 21194 | ký tự font ký hiệu: 434 | số font ký hiệu: 5
+  SymbolMT                     ký tự=    423 trang=31
+  Wingdings-Regular            ký tự=     32 trang=16
+  Tahoma-Bold                  ký tự=      4 trang=1
+  ShowcardGothic-Reg           ký tự=      2 trang=1
+  Aparajita-Bold               ký tự=      1 trang=1
+cặp (font,ký tự) khác nhau: 41 | cần 37 cặp để phủ 99% ký tự ký hiệu
+-> pkg/data/fontcensus/C_BaiGiang_QuangLuongTu.pairs.json (dùng để lập bảng mẫu glyph cho hiệu chỉnh)

@@ -1,0 +1,13 @@
+phân loại font theo: share (font khớp danh sách tên chiếm 0% ký tự)
+ký tự font thân: 489418 | ký tự font ký hiệu: 5333 | số font ký hiệu: 9
+  CIDFont+F2                   ký tự=   2147 trang=141
+  CIDFont+F7                   ký tự=   1311 trang=30
+  CIDFont+F8                   ký tự=   1141 trang=10
+  CIDFont+F1                   ký tự=    979 trang=203
+  CIDFont+F6                   ký tự=    581 trang=93
+  CIDFont+F9                   ký tự=    526 trang=1
+  CIDFont+F12                  ký tự=     21 trang=10
+  CIDFont+F11                  ký tự=     20 trang=1
+  CIDFont+F10                  ký tự=      1 trang=1
+cặp (font,ký tự) khác nhau: 429 | cần 376 cặp để phủ 99% ký tự ký hiệu
+-> pkg/data/fontcensus/E_HoaDaiCuong1.pairs.json (dùng để lập bảng mẫu glyph cho hiệu chỉnh)

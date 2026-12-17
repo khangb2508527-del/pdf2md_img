@@ -1,0 +1,11 @@
+phân loại font theo: share (font khớp danh sách tên chiếm 0% ký tự)
+ký tự font thân: 2392 | ký tự font ký hiệu: 51 | số font ký hiệu: 7
+  .SFUI-Regular_wdth_opsz6     ký tự=     17 trang=4
+  .PingFangUITextSC-Semibo     ký tự=     12 trang=10
+  .AppleSDGothicNeoI-SemiB     ký tự=     11 trang=6
+  .HiraKakuInterface-W6        ký tự=      5 trang=4
+  .PingFangUIDisplaySC-Sem     ký tự=      4 trang=3
+  .CJKSymbolsFallbackSC-Se     ký tự=      3 trang=2
+  AppleSymbols                 ký tự=      2 trang=1
+cặp (font,ký tự) khác nhau: 27 | cần 27 cặp để phủ 99% ký tự ký hiệu
+-> pkg/data/fontcensus/F_CNXHKH.pairs.json (dùng để lập bảng mẫu glyph cho hiệu chỉnh)

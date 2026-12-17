@@ -1,0 +1,5 @@
+Tài liệu | hàng có phân số | tự dựng | chuyển vision (⟦NEEDS_VISION⟧)
+B | 34 | 30 | 4
+C | 25 | 17 | 8
+D1 | 13 | 3 | 10
+D2 | 6 | 3 | 3

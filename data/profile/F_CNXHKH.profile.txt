@@ -1,0 +1,10 @@
+phân loại font theo: share (font khớp danh sách tên chiếm 0% ký tự)
+293 trang. Phân loại:
+  IMAGE_ONLY       273  (93%)
+  FIGURE            19  (6%)
+  TEXT               1  (0%)
+trang có chữ Việt mã cũ (VNI/TCVN3): 0 | ký tự: 0
+ảnh tổng: 273 | ảnh thật (>=100px): 273 | mảnh nhỏ: 0
+trang nhiều mảnh nhỏ nhất: [(1, 0), (2, 0), (3, 0), (4, 0), (5, 0)]
+trang nhiều lệnh vẽ nhất: [(286, 348), (288, 306), (135, 297), (133, 279), (134, 224)]
+-> pkg/data/profile/F_CNXHKH.profile.json

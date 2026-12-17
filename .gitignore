@@ -1,0 +1,19 @@
+# Key và dữ liệu sinh ra không commit
+API.txt
+data/.openrouter_key
+.env
+data/work/
+data/cache/
+data/logs/
+data/bench/
+data/batch/
+data/tmp*
+snapshots/
+library/
+tools/tesseract/
+tessdata/*.traineddata
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/

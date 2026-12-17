@@ -1,0 +1,11 @@
+phân loại font theo: name (font khớp danh sách tên chiếm 98% ký tự)
+14 trang. Phân loại:
+  LEGACY_VN          7  (50%)
+  LEGACY_VN+MATH     3  (21%)
+  LEGACY_VN+MATH+FIGURE     3  (21%)
+  LEGACY_VN+FIGURE     1  (7%)
+trang có chữ Việt mã cũ (VNI/TCVN3): 14 | ký tự: 11918
+ảnh tổng: 2 | ảnh thật (>=100px): 0 | mảnh nhỏ: 2
+trang nhiều mảnh nhỏ nhất: [(13, 2), (1, 0), (2, 0), (3, 0), (4, 0)]
+trang nhiều lệnh vẽ nhất: [(10, 46), (13, 33), (12, 28), (9, 18), (5, 13)]
+-> pkg/data/profile/B_BaiTap_CoHoc_Ch2.profile.json

@@ -1,0 +1,12 @@
+RAW : tion as the limit of the average acceleration as Dt approaches zero. This concept is
+FIX : tion as the limit of the average acceleration as ⟦WWDOC01:D⟧t approaches zero. This concept is
+
+RAW : take the limit of Dvx/Dt as Dt approaches zero, we obtain the instantaneous accel-
+FIX : take the limit of ⟦WWDOC01:D⟧v_{x}/⟦WWDOC01:D⟧t as ⟦WWDOC01:D⟧t approaches zero, we obtain the instantaneous accel-
+
+RAW : ax ; lim
+FIX : a_{x} ⟦WWDOC03:;⟧ lim
+
+RAW : The car exceeds the speed limit at some time within the time interval 0 2 50 s.
+FIX : The car exceeds the speed limit at some time within the time interval 0 - 50 s.
+

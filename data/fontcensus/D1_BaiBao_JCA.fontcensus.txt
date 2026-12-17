@@ -1,0 +1,11 @@
+phân loại font theo: share (font khớp danh sách tên chiếm 1% ký tự)
+ký tự font thân: 23186 | ký tự font ký hiệu: 117 | số font ký hiệu: 7
+  CambriaMath                  ký tự=     96 trang=2
+  TimesNewRomanPSMT            ký tự=     55 trang=4
+  ArialMT                      ký tự=     33 trang=2
+  TimesNewRomanPS-ItalicMT     ký tự=     21 trang=2
+  SymbolMT                     ký tự=      7 trang=2
+  SegoeUI                      ký tự=      5 trang=1
+  TimesNewRomanPS-BoldMT       ký tự=      1 trang=1
+cặp (font,ký tự) khác nhau: 53 | cần 52 cặp để phủ 99% ký tự ký hiệu
+-> pkg/data/fontcensus/D1_BaiBao_JCA.pairs.json (dùng để lập bảng mẫu glyph cho hiệu chỉnh)

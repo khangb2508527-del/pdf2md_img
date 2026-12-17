@@ -1,0 +1,138 @@
+# Bản đồ font đã xác nhận bằng ngữ cảnh vật lý (trang 458, 68).
+# KHÔNG thêm cặp chưa kiểm chứng: ký tự lạ sẽ thành ⟦font:char⟧ để duyệt.
+# Khóa: tên font đã bỏ subset 6 ký tự; giá trị: {ký tự gốc: LaTeX/thay thế}.
+schema_version: "2026-12-12.1"
+book_id: serway-9
+confidence: confirmed
+map:
+  WWDOC01:
+    "5": "="
+    "3": "\\times "
+    "2": "-"
+    "1": "+"
+    "r": "\\rho "
+    "p": "\\pi "
+    "D": "\\Delta "
+    "S": "\\Sigma "
+    "~": "\\propto "
+    # Xác nhận bằng ngữ cảnh + ảnh render (trang 41, 55, 102, 306, 848).
+    "u": "\\theta "
+    "v": "\\omega "
+    "l": "\\lambda "
+    "m": "\\mu "
+    "8": "°"
+    "V": "\\Omega "
+    "a": "\\alpha "
+    "s": "\\sigma "
+    "f": "\\phi "
+    "9": "′"
+    ",": "<"
+    "?": "·"
+    "6": "±"
+    ".": ">"
+    "`": "\\infty "
+    "t": "\\tau "
+    "g": "\\gamma "
+    "F": "\\Phi "
+    "e": "\\epsilon "
+    "c": "\\psi "
+    "C": "\\Psi "
+    "b": "\\beta "
+    "k": "\\kappa "
+    "n": "\\nu "
+    "d": "\\delta "
+    "L": "\\Lambda "
+    "#": "≤"
+    "$": "≥"
+    "\"": "\\hbar "
+  Grk:
+    "u": "\\theta "
+    "a": "\\alpha "
+    "f": "\\phi "
+    "r": "\\rho "
+    "l": "\\lambda "
+    "e": "\\epsilon "
+    "m": "\\mu "
+    "p": "\\pi "
+    "v": "\\omega "
+    "c": "\\psi "
+  WWDOC02:
+    # "length ℓ", "v_d = ℓ/Δt_d"
+    ",": "\\ell "
+  WWDOC07:
+    # "∫ ρ dV", "∫ ρA dx"; 'a' là dấu tích phân cỡ lớn
+    "3": "\\int "
+    "a": "\\int "
+    # Φ (electric flux), Σ (net force)
+    "C": "\\Phi "
+    "g": "\\Sigma "
+  WWDOC11:
+    # dấu mũ đặt trên i, j, k (unit vector)
+    "^": "̂"
+  WWDOC12:
+    # credit ảnh "© Bettmann/Corbis"
+    ".": "©"
+  WWDOC10:
+    # "\pi \alpha′": dấu phẩy trên
+    "r": "′"
+  EuropeanPiStd-3:
+    # mũi tên đánh dấu "continued"
+    "▸": "▸"
+  WWDOC03:
+    ",": "\\approx "
+    "<": "\\approx "
+    ";": "\\sim "
+    # "Σ Fx = 0" — chữ sigma hoa
+    "o": "\\Sigma "
+    # |v_y| (trị tuyệt đối), ∫ (tích phân)
+    "u": "|"
+    "e": "\\int "
+  WWDOC08:
+    "S": "\\to "
+    # "3.0 kg · m"
+    "#": "\\cdot "
+    # "e ħ" (nuclear magneton)
+    "U": "\\hbar "
+    # ε₀ (permittivity), ∂ (partial derivative)
+    "P": "\\epsilon "
+    "0": "\\partial "
+  WWDOC13:
+    # "x_CM = m1x1 + … + Σ mn xn"
+    "c": "\\Sigma "
+  Wingdings3:
+    # mũi tên tam giác dùng làm bullet
+    "W": "◀"
+    "\uF075": "▶"
+  WWDOC09:
+    # đạo hàm riêng ∂ trong gradient
+    "'": "\\partial "
+  WWDOC04:
+    # dot product "N · m", "S · B"
+    "?": "·"
+    # cross product "r × F", "S × B"
+    "3": "\\times "
+    # torque τ, magnetic moment μ, angular velocity ω
+    "t": "\\tau "
+    "m": "\\mu "
+    "v": "\\omega "
+  MathematicalPi-One:
+    "5": "="
+    "1": "+"
+    "2": "-"
+    "\x19": "="
+    "\x1B": "°"
+    "\x1A": "̂"
+    "b": "\\beta "
+    "g": "\\gamma "
+    "q": "\\theta "
+    "l": "\\lambda "
+    "m": "\\mu "
+    "p": "\\pi "
+    "r": "\\rho "
+    "s": "\\sigma "
+    "f": "\\phi "
+    "w": "\\omega "
+    "D": "\\Delta "
+    "W": "\\Omega "
+    "S": "\\Sigma "
+    "P": "\\Pi "

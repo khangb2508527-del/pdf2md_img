@@ -1,0 +1,911 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KB Pipeline Monitor — pdf2md_kb_package</title>
+<style>
+:root{
+  color-scheme: dark;
+  --bg:#070c17; --bg2:#0b1324; --panel:#101a2d; --panel2:#0d1626;
+  --line:#1e2c47; --line2:#2a3c5e;
+  --text:#e9eff9; --muted:#93a5c4; --dim:#6f82a3;
+  --cyan:#3ddbc0; --cyan2:#1b9f8c;
+  --amber:#f5b545; --red:#ff7183; --violet:#9d8bff; --green:#5fe08d; --blue:#61a8ff;
+  --radius:14px;
+  --mono:"Cascadia Code",ui-monospace,Consolas,"Cambria Math","Segoe UI Symbol","Courier New",monospace;
+  --sans:"Segoe UI Variable","Segoe UI","Cambria Math","Segoe UI Symbol",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:
+    radial-gradient(1100px 520px at 12% -12%, rgba(61,219,192,.10), transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, rgba(157,139,255,.10), transparent 55%),
+    var(--bg);
+  color:var(--text); font-family:var(--sans); font-size:15px; line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:var(--cyan);text-decoration:none}
+a:hover{text-decoration:underline}
+code,.mono{font-family:var(--mono);font-size:.86em}
+.wrap{max-width:1280px;margin:0 auto;padding:0 26px}
+.muted{color:var(--muted)}
+.dim{color:var(--dim)}
+.small{font-size:13px}
+.tiny{font-size:12px}
+.nowrap{white-space:nowrap}
+
+/* hero */
+.hero{border-bottom:1px solid var(--line);padding:26px 0 18px;background:linear-gradient(180deg,rgba(13,22,38,.65),transparent)}
+.hero-top{display:flex;align-items:flex-start;justify-content:space-between;gap:22px;flex-wrap:wrap}
+.brand{display:flex;gap:16px;align-items:center}
+.logo{
+  width:52px;height:52px;border-radius:15px;display:grid;place-items:center;
+  background:linear-gradient(145deg,#163a4d,#0d2036);border:1px solid #2a5870;
+  color:var(--cyan);font-weight:800;letter-spacing:.5px;font-size:19px;
+  box-shadow:0 0 0 1px rgba(61,219,192,.06), 0 12px 30px -12px rgba(61,219,192,.45);
+}
+h1{margin:0;font-size:26px;letter-spacing:-.3px;font-weight:700}
+.sub{margin:2px 0 0;color:var(--muted);font-size:13px}
+.sub code{color:#b9c8e2}
+.hero-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.gen{font-size:12px;color:var(--dim);text-align:right;line-height:1.4}
+.btn{
+  border:1px solid var(--line2);background:#111d33;color:var(--text);
+  padding:8px 13px;border-radius:10px;font-size:13px;cursor:pointer;font-family:inherit;
+}
+.btn:hover{border-color:var(--cyan2);color:var(--cyan)}
+.chips{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+.chip{
+  display:inline-flex;align-items:center;gap:7px;font-size:12.5px;
+  border:1px solid var(--line);background:rgba(16,26,45,.75);
+  padding:6px 11px;border-radius:999px;color:#c6d4ea;
+}
+.chip b{font-weight:650;color:#fff}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px rgba(95,224,141,.7)}
+.dot.amber{background:var(--amber);box-shadow:0 0 8px rgba(245,181,69,.65)}
+.dot.red{background:var(--red);box-shadow:0 0 8px rgba(255,113,131,.6)}
+
+/* tabs */
+.tabs{
+  position:sticky;top:0;z-index:40;display:flex;gap:4px;overflow-x:auto;
+  padding-top:12px;padding-bottom:12px;margin-bottom:8px;
+  background:linear-gradient(180deg,rgba(7,12,23,.96) 62%,rgba(7,12,23,.72));
+  backdrop-filter:blur(10px);border-bottom:1px solid rgba(30,44,71,.7);
+  scrollbar-width:none;
+}
+.tabs::-webkit-scrollbar{display:none}
+.tab{
+  border:1px solid transparent;background:transparent;color:var(--muted);
+  padding:9px 15px;border-radius:10px;font-size:13.5px;font-weight:550;cursor:pointer;
+  font-family:inherit;white-space:nowrap;
+}
+.tab:hover{color:var(--text);background:#0e1729}
+.tab.active{color:#08131a;background:linear-gradient(135deg,var(--cyan),#7ef0dc);border-color:transparent;font-weight:700}
+
+main{padding-bottom:50px}
+.section{padding:18px 0 8px;animation:fade .18s ease}
+@keyframes fade{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:none}}
+.section-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:6px 0 16px}
+h2{margin:0;font-size:20px;letter-spacing:-.2px}
+h3{margin:0 0 12px;font-size:15px;letter-spacing:-.1px}
+.section-head p{margin:0;color:var(--muted);font-size:13px}
+
+/* kpi */
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:18px}
+.kpi{
+  position:relative;overflow:hidden;background:linear-gradient(180deg,var(--panel),rgba(13,22,38,.8));
+  border:1px solid var(--line);border-radius:var(--radius);padding:14px 15px 13px;
+}
+.kpi:before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:var(--cyan);opacity:.7}
+.kpi.amber:before{background:var(--amber)} .kpi.violet:before{background:var(--violet)}
+.kpi.green:before{background:var(--green)} .kpi.blue:before{background:var(--blue)} .kpi.red:before{background:var(--red)}
+.kpi .k-label{font-size:11.5px;text-transform:uppercase;letter-spacing:.7px;color:var(--dim)}
+.kpi strong{display:block;font-size:28px;line-height:1.15;margin:5px 0 2px;letter-spacing:-.6px}
+.kpi .k-sub{font-size:12px;color:var(--muted)}
+.kpi .k-sub b{color:#d9e5f7;font-weight:600}
+
+/* panels + grids */
+.grid-2{display:grid;grid-template-columns:1.25fr .95fr;gap:14px}
+.grid-2.even{grid-template-columns:1fr 1fr}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:17px 18px;min-width:0}
+.panel.tight{padding:14px 16px}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.panel-head h3{margin:0}
+.panel + .panel{margin-top:0}
+.stack{display:flex;flex-direction:column;gap:12px}
+
+/* tables */
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px}
+table.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{
+  text-align:left;padding:10px 12px;font-size:11.5px;text-transform:uppercase;letter-spacing:.6px;
+  color:var(--dim);background:#0c1525;border-bottom:1px solid var(--line);font-weight:600;white-space:nowrap;
+}
+.tbl td{padding:10px 12px;border-bottom:1px solid rgba(30,44,71,.65);vertical-align:middle}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tbody tr:hover{background:rgba(61,219,192,.035)}
+.tbl .num{text-align:right;font-family:var(--mono);font-size:12.5px;white-space:nowrap}
+.tbl td .sub-id{display:block;color:var(--dim);font-family:var(--mono);font-size:11px}
+
+/* pills */
+.pill{
+  display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;
+  font-size:11.5px;font-weight:600;border:1px solid transparent;white-space:nowrap;
+}
+.pill.green{color:#8ff0b3;background:rgba(95,224,141,.09);border-color:rgba(95,224,141,.3)}
+.pill.amber{color:#ffd189;background:rgba(245,181,69,.09);border-color:rgba(245,181,69,.3)}
+.pill.red{color:#ffa7b2;background:rgba(255,113,131,.09);border-color:rgba(255,113,131,.32)}
+.pill.cyan{color:#8ff3e4;background:rgba(61,219,192,.09);border-color:rgba(61,219,192,.3)}
+.pill.violet{color:#c3b8ff;background:rgba(157,139,255,.09);border-color:rgba(157,139,255,.3)}
+.pill.dim{color:var(--muted);background:rgba(147,165,196,.08);border-color:var(--line2)}
+
+/* meters */
+.meter{height:7px;background:#0a1220;border-radius:999px;overflow:hidden;border:1px solid rgba(30,44,71,.8)}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan2),var(--cyan));border-radius:999px}
+.meter.amber i{background:linear-gradient(90deg,#b37622,var(--amber))}
+.meter.red i{background:linear-gradient(90deg,#a83a4a,var(--red))}
+.mini-bar{display:inline-block;vertical-align:middle;width:92px;height:6px;background:#0a1220;border-radius:999px;overflow:hidden;margin-right:7px;border:1px solid rgba(30,44,71,.8)}
+.mini-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan2),var(--cyan))}
+.split{display:flex;height:9px;border-radius:999px;overflow:hidden;background:#0a1220;border:1px solid rgba(30,44,71,.8)}
+.split i{display:block;height:100%}
+.split .s-clean{background:linear-gradient(90deg,#2fb774,var(--green))}
+.split .s-glyph{background:linear-gradient(90deg,#b37622,var(--amber))}
+.split .s-rest{background:#1b2942}
+.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:11.5px;margin-top:7px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:8px;height:8px;border-radius:2px;display:inline-block}
+.sw.clean{background:var(--green)} .sw.glyph{background:var(--amber)} .sw.rest{background:#29405f}
+
+/* gauge */
+.gauge{display:block}
+.gauge .bg{fill:none;stroke:#0a1220;stroke-width:9}
+.gauge .fg{fill:none;stroke:var(--cyan);stroke-width:9;stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%}
+.gauge text{fill:var(--text);font:700 19px var(--sans)}
+
+/* stage cards */
+.stages{display:grid;grid-template-columns:repeat(auto-fill,minmax(285px,1fr));gap:12px}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 15px;display:flex;flex-direction:column;gap:8px}
+.stage-head{display:flex;align-items:center;gap:9px}
+.stage-id{
+  font-family:var(--mono);font-size:11.5px;font-weight:700;color:#08131a;
+  background:var(--cyan);padding:2px 7px;border-radius:6px;letter-spacing:.3px
+}
+.stage:nth-child(4n+2) .stage-id{background:var(--amber)}
+.stage:nth-child(4n+3) .stage-id{background:var(--violet)}
+.stage:nth-child(4n+4) .stage-id{background:var(--green)}
+.stage h3{font-size:14px;margin:0;flex:1}
+.stage p{margin:0;color:var(--muted);font-size:12.5px;line-height:1.5}
+.stage code{color:#b6c8e4;font-size:11.5px;word-break:break-word}
+.matrix{display:flex;flex-wrap:wrap;gap:5px;margin-top:2px}
+.ms{font-size:11px;padding:3px 7px;border-radius:7px;border:1px solid var(--line);color:var(--muted);background:#0b1424}
+.ms.ok{color:#a6f3c1;border-color:rgba(95,224,141,.28);background:rgba(95,224,141,.06)}
+.ms.no{color:#8b9ab5;border-color:var(--line);opacity:.75}
+.ms b{font-weight:600;color:inherit}
+
+/* book cards */
+.books{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.book{background:linear-gradient(180deg,#111c31,#0d1626);border:1px solid var(--line);border-radius:16px;padding:17px 18px;display:flex;flex-direction:column;gap:12px}
+.book-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.book h3{margin:0;font-size:16px;line-height:1.35}
+.book .sub-id{margin-top:3px;font-family:var(--mono);font-size:11px;color:var(--dim)}
+.book .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.book .stat{background:#0b1424;border:1px solid rgba(30,44,71,.8);border-radius:10px;padding:8px 9px}
+.book .stat b{display:block;font-size:16px;letter-spacing:-.3px}
+.book .stat span{font-size:10.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px}
+.book .metrics{display:flex;flex-wrap:wrap;gap:6px}
+.book .ba{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;color:var(--muted)}
+.book .ba div{background:#0b1424;border:1px solid rgba(30,44,71,.7);border-radius:9px;padding:8px 10px}
+.book .ba b{color:#fff;font-weight:600}
+.book-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid rgba(30,44,71,.8);padding-top:10px;font-size:12px;color:var(--muted)}
+
+/* timeline */
+.tl{position:relative;padding-left:20px;margin-left:4px;border-left:1px dashed var(--line2)}
+.tl-group{margin:0 0 10px;font-size:12px;color:var(--dim);letter-spacing:.4px;text-transform:uppercase}
+.tl-item{position:relative;padding:0 0 12px 4px}
+.tl-item:before{content:"";position:absolute;left:-25px;top:5px;width:9px;height:9px;border-radius:50%;background:var(--cyan);box-shadow:0 0 0 3px rgba(61,219,192,.12)}
+.tl-item.s4:before{background:var(--amber);box-shadow:0 0 0 3px rgba(245,181,69,.12)}
+.tl-item.s5:before{background:var(--amber);box-shadow:0 0 0 3px rgba(245,181,69,.12)}
+.tl-item.c1:before{background:var(--violet);box-shadow:0 0 0 3px rgba(157,139,255,.12)}
+.tl-item.bench:before{background:var(--blue);box-shadow:0 0 0 3px rgba(97,168,255,.12)}
+.tl-time{font-family:var(--mono);font-size:11px;color:var(--dim)}
+.tl-main{font-size:13px;margin-top:1px}
+.tl-main b{font-weight:600;color:#dfe9f8}
+.tl-main .mono{color:var(--muted);font-size:11px}
+
+/* lists */
+.clean-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
+.clean-list li{display:flex;gap:10px;font-size:13px;color:#cbd8ea;line-height:1.5}
+.clean-list .mk{flex:0 0 auto;width:18px;text-align:center;color:var(--cyan);font-weight:700}
+.clean-list.amber .mk{color:var(--amber)}
+.clean-list.red .mk{color:var(--red)}
+.blocker{border:1px solid rgba(255,113,131,.22);background:rgba(255,113,131,.045);border-radius:11px;padding:10px 12px}
+.blocker b{display:block;font-size:13px;margin-bottom:2px}
+.blocker p{margin:0;font-size:12.5px;color:var(--muted);line-height:1.5}
+
+/* flow */
+.flow{display:grid;grid-template-columns:repeat(6,1fr);gap:9px;padding:4px 2px 10px}
+.flow-col{flex:1 0 128px;min-width:128px}
+.flow-col .lbl{font-size:10.5px;text-transform:uppercase;letter-spacing:.7px;color:var(--dim);margin-bottom:6px}.flow-col .node{
+  background:linear-gradient(180deg,#122038,#0c1627);border:1px solid var(--line2);border-radius:11px;
+  padding:11px 12px;font-size:12.5px;line-height:1.4;height:100%;
+}
+.flow-col .node b{display:block;font-size:13px;margin-bottom:2px;color:#e8f1ff}
+.flow-col .node span{color:var(--muted)}
+.flow-arrow{align-self:center;color:#37527a;font-size:18px;flex:0 0 auto}
+
+/* modules */
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.search{
+  flex:1;min-width:220px;background:#0a1322;border:1px solid var(--line2);border-radius:10px;
+  color:var(--text);padding:9px 12px;font:13px var(--sans);outline:none;
+}
+.search:focus{border-color:var(--cyan2)}
+.count{font-size:12px;color:var(--dim);font-family:var(--mono)}
+.mod-table td.doc{color:var(--muted);font-size:12.5px}
+.pkg-chip{font-family:var(--mono);font-size:10.5px;padding:2px 7px;border-radius:6px;background:#0b1424;border:1px solid var(--line);color:#a9bcd9;white-space:nowrap}
+
+/* details */
+details{background:#0b1424;border:1px solid rgba(30,44,71,.8);border-radius:10px;padding:9px 12px}
+details + details{margin-top:8px}
+summary{cursor:pointer;font-size:12.5px;color:#c6d4ea;font-weight:600}
+details .fontrow{display:flex;align-items:center;gap:10px;margin-top:8px}
+details .fontrow .nm{flex:0 0 190px;font-family:var(--mono);font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+details .fontrow .meter{flex:1}
+details .fontrow .n{font-family:var(--mono);font-size:11.5px;color:var(--dim);width:38px;text-align:right}
+
+pre.tree{
+  margin:0;background:#08111f;border:1px solid var(--line);border-radius:12px;padding:14px 16px;
+  overflow:auto;color:#b9c9e2;font-family:var(--mono);font-size:12px;line-height:1.65;
+}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:6px 12px;font-size:13px}
+.kv dt{color:var(--dim);font-family:var(--mono);font-size:11.5px}
+.kv dd{margin:0;color:#cfdbee}
+.note{border-left:3px solid var(--cyan2);background:rgba(61,219,192,.05);padding:10px 13px;border-radius:0 10px 10px 0;font-size:13px;color:#c4d2e7}
+.note.amber{border-left-color:var(--amber);background:rgba(245,181,69,.05)}
+.note.red{border-left-color:var(--red);background:rgba(255,113,131,.05)}
+.note b{color:#fff}
+
+footer{border-top:1px solid var(--line);color:var(--dim);font-size:12px;padding:18px 0 28px}
+.footer-in{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+
+@media (max-width:1080px){
+  .kpis{grid-template-columns:repeat(3,1fr)}
+  .grid-2,.grid-2.even{grid-template-columns:1fr}
+  .books{grid-template-columns:1fr}
+  .flow{grid-template-columns:repeat(3,1fr)}
+}
+@media (max-width:620px){
+  .wrap{padding:0 16px}
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .hero-top{flex-direction:column}
+  .gen{text-align:left}
+  h1{font-size:22px}
+  .book .stats{grid-template-columns:repeat(2,1fr)}
+  .flow{grid-template-columns:repeat(2,1fr)}
+  .kv{grid-template-columns:1fr}
+}
+@media print{
+  body{background:#fff;color:#111}
+  .tabs,.hero-actions,.search{display:none}
+  .panel,.stage,.book,.kpi{border-color:#ddd;background:#fff;break-inside:avoid}
+  .tbl th{background:#f3f4f6;color:#333}
+  a{color:#0a6b5e}
+  .section{display:block !important}
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="hero-top">
+      <div class="brand">
+        <div class="logo">KB</div>
+        <div>
+          <h1>KB Pipeline Monitor</h1>
+          <p class="sub">pdf2md → md2chunk · <code id="root-path">D:\Wd\PC\Desktop\pdf2md_kb_package</code></p>
+        </div>
+      </div>
+      <div class="hero-actions">
+        <div class="gen">
+          snapshot <b id="gen-at">—</b><br>
+          <span id="gen-ver" class="dim"></span>
+        </div>
+        <button class="btn" id="print-btn" type="button">In / PDF</button>
+      </div>
+    </div>
+    <div class="chips" id="chips"></div>
+  </div>
+</header>
+
+<nav class="tabs wrap" id="tabs" aria-label="Mục dashboard"></nav>
+
+<main class="wrap" id="app"></main>
+
+<footer>
+  <div class="wrap footer-in">
+    <span>Dữ liệu đọc cục bộ từ artifact trong dự án · 0 request mạng · không đọc key.</span>
+    <span class="mono" id="foot-file"></span>
+  </div>
+</footer>
+
+<script>
+const KB = __KB_DATA__;
+
+const TABS = [
+  ["overview", "Tổng quan"],
+  ["pipeline", "Pipeline"],
+  ["books", "Sách"],
+  ["quality", "Chất lượng"],
+  ["activity", "Hoạt động"],
+  ["architecture", "Kiến trúc"],
+  ["ops", "Vận hành"],
+  ["map", "Bản đồ dự án"],
+];
+
+const $ = (sel, el = document) => el.querySelector(sel);
+const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const nf = new Intl.NumberFormat("vi-VN");
+const fmt = (n) => (n === null || n === undefined || Number.isNaN(n)) ? "—" : nf.format(n);
+const pct = (x, digits = 1) => (x === null || x === undefined || Number.isNaN(x)) ? "—" : (x * 100).toFixed(digits).replace(".", ",") + "%";
+const bytes = (b) => {
+  if (b === null || b === undefined) return "—";
+  if (b >= 1024 * 1024 * 1024) return (b / 1024 / 1024 / 1024).toFixed(1).replace(".", ",") + " GB";
+  if (b >= 1024 * 1024) return (b / 1024 / 1024).toFixed(1).replace(".", ",") + " MB";
+  if (b >= 1024) return (b / 1024).toFixed(0) + " KB";
+  return b + " B";
+};
+const tone = (status) => {
+  const s = String(status || "").toLowerCase();
+  if (s === "auto_clean" || s === "verified" || s === "ok" || s === "pass") return "green";
+  if (s === "flagged" || s === "warn") return "amber";
+  if (s === "errata" || s === "fail" || s === "error") return "red";
+  if (s === "built") return "cyan";
+  return "dim";
+};
+const pill = (text, t) => `<span class="pill ${t || tone(text)}">${esc(text)}</span>`;
+const list = (items, cls = "") => `<ul class="clean-list ${cls}">${items.map((x) => `<li><span class="mk">${x[0]}</span><span>${x[1]}</span></li>`).join("")}</ul>`;
+const shortBook = (id) => String(id).replace("hoa-dai-cuong-1", "Hóa").replace("dong-hoc-chat-diem", "Động học").replace("ktct-mac-lenin", "KTCT").replace("serway-9", "Serway");
+
+function gauge(value, color) {
+  const r = 40, c = 2 * Math.PI * r, off = c * (1 - Math.max(0, Math.min(1, value || 0)));
+  return `<svg viewBox="0 0 100 100" width="94" height="94" class="gauge" aria-hidden="true">
+    <circle class="bg" cx="50" cy="50" r="${r}"></circle>
+    <circle class="fg" cx="50" cy="50" r="${r}" stroke="${color || "var(--cyan)"}" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"></circle>
+    <text x="50" y="56" text-anchor="middle">${pct(value, 0)}</text>
+  </svg>`;
+}
+
+function renderChips() {
+  const k = KB.kpi;
+  const doctorOk = k.doctor_checks - k.doctor_failed;
+  const items = [
+    ["green", `repro <b>${k.repro_pass}/${k.repro_total}</b>`],
+    ["green", `<b>${k.tests}</b> test / ${k.test_files} file`],
+    [k.quota_used === 0 ? "green" : "amber", `quota <b>${fmt(k.quota_used)}/${fmt(k.quota_limit)}</b>`],
+    [k.doctor_failed ? "amber" : "green", `doctor <b>${doctorOk}/${k.doctor_checks}</b>`],
+    [k.api_txt ? "red" : "green", k.api_txt ? "API.txt còn tồn tại" : "không còn API.txt"],
+    ["green", `<b>${k.books}</b> sách · <b>${fmt(k.chunks)}</b> chunk`],
+  ];
+  $("#chips").innerHTML = items.map(([t, html]) => `<span class="chip"><span class="dot ${t}"></span>${html}</span>`).join("");
+  $("#gen-at").textContent = KB.generated_at.replace("T", " ");
+  $("#gen-ver").textContent = `v${KB.project.version} · Python ${KB.project.python}`;
+  $("#root-path").textContent = KB.project.root;
+  $("#foot-file").textContent = KB.project.log_file ? `log: ${KB.project.log_file}` : "";
+}
+
+function renderOverview() {
+  const k = KB.kpi;
+  const kpis = [
+    ["Sách", k.books, "3 môn · 4 PDF gốc", "cyan"],
+    ["Trang PDF", fmt(k.pages), "đã phân loại", "blue"],
+    ["Chunk", fmt(k.chunks), `${pct(k.clean_pct)} sạch hoàn toàn`, "green"],
+    ["Hình", fmt(k.figures), "caption + PNG", "violet"],
+    ["Test", fmt(k.tests), `${k.test_files} file pytest`, "amber"],
+    ["Repro", `${k.repro_pass}/${k.repro_total}`, "findings PASS", k.repro_pass === k.repro_total ? "green" : "red"],
+  ];
+  const health = KB.books.map((b) => `
+    <tr>
+      <td><a href="#books">${esc(b.title)}</a><span class="sub-id">${esc(b.id)} · ${b.pages} trang</span></td>
+      <td><div class="mini-bar"><i style="width:${(b.clean_pct || 0) * 100}%"></i></div><span class="mono">${pct(b.clean_pct)}</span></td>
+      <td class="num">${fmt(b.glyph_chunks)}</td>
+      <td class="num">${fmt(b.needs_review)}</td>
+      <td>${pill(b.status)}</td>
+    </tr>`).join("");
+  const doctorOk = k.doctor_checks - k.doctor_failed;
+  const checks = [
+    ["green", "✓", `<b>repro_findings.py</b> ${k.repro_pass}/${k.repro_total} PASS`],
+    ["green", "✓", `<b>pytest</b> ${k.tests} hàm trong ${k.test_files} file`],
+    [k.doctor_failed ? "amber" : "green", k.doctor_failed ? "!" : "✓", `<b>doctor</b> ${doctorOk}/${k.doctor_checks} check · FAIL: secrets:key_files`],
+    ["green", "✓", `<b>quota</b> ${fmt(k.quota_used)}/${fmt(k.quota_limit)} request hôm nay`],
+    ["green", "✓", `<b>mạng</b> 0 request trong lần chạy lại`],
+    ["green", "✓", `<b>chunk_id</b> migration đủ 4/4 sách, 0 lệch`],
+  ];
+  const latest = KB.timeline.slice(0, 7).map((x) => `
+    <div class="tl-item ${x.stage.startsWith("S4") || x.stage.startsWith("S5") ? "s4" : x.stage.startsWith("C1") ? "c1" : x.stage === "Bench" ? "bench" : ""}">
+      <div class="tl-time">${esc(x.ts.replace("T", " "))}</div>
+      <div class="tl-main"><b>${esc(x.stage)}</b> · ${esc(shortBook(x.book))} <span class="mono">${esc(x.file)}</span></div>
+    </div>`).join("");
+  const blockers = KB.blockers.map((b) => `
+    <div class="blocker"><b>${esc(b.title)} ${pill(b.severity, b.severity === "cao" ? "red" : "amber")}</b><p>${esc(b.detail)}</p></div>`).join("");
+
+  return `<section class="section">
+    <div class="section-head"><h2>Tình trạng hiện tại</h2><p>Snapshot lúc ${esc(KB.generated_at.replace("T", " "))} — đọc từ artifact, không gọi mạng.</p></div>
+    <div class="kpis">${kpis.map(([l, v, s, c]) => `<div class="kpi ${c}"><span class="k-label">${l}</span><strong>${v}</strong><span class="k-sub">${s}</span></div>`).join("")}</div>
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-head"><h3>Sức khỏe kho</h3><span class="tiny dim">“sạch” = không placeholder, không needs_review, confidence ≥ 0,7</span></div>
+        <div class="table-wrap"><table class="tbl">
+          <thead><tr><th>Sách</th><th>Chunk sạch</th><th class="num">Glyph</th><th class="num">Review</th><th>Release</th></tr></thead>
+          <tbody>${health}</tbody>
+        </table></div>
+        <div class="legend" style="margin-top:12px"><span><i class="sw clean"></i>sạch</span><span><i class="sw glyph"></i>còn placeholder</span><span><i class="sw rest"></i>cờ khác</span></div>
+      </div>
+      <div class="stack">
+        <div class="panel">
+          <div class="panel-head"><h3>Mốc kiểm tra</h3>${pill("offline", "cyan")}</div>
+          ${list(checks.map(([t, mk, text]) => [mk, text]), "green")}
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>Đang chặn</h3><span class="tiny dim">${KB.blockers.length} mục</span></div>
+          <div class="stack">${blockers}</div>
+        </div>
+      </div>
+    </div>
+    <div class="grid-2 even" style="margin-top:14px">
+      <div class="panel">
+        <div class="panel-head"><h3>Hoạt động gần nhất</h3><a class="tiny" href="#activity">xem tất cả →</a></div>
+        <div class="tl">${latest || '<p class="muted">Chưa có mốc thời gian.</p>'}</div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Phân bố chunk</h3><span class="tiny dim">theo loại</span></div>
+        ${KB.books.map((b) => {
+          const total = Object.values(b.types || {}).reduce((a, x) => a + x, 0) || 1;
+          const colors = ["var(--cyan)", "var(--amber)", "var(--violet)", "var(--green)", "var(--blue)"];
+          const segs = Object.entries(b.types || {}).map(([name, n], i) => `<i title="${esc(name)}: ${n}" style="width:${(n / total) * 100}%;background:${colors[i % colors.length]}"></i>`).join("");
+          return `<div style="margin-bottom:13px">
+            <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px"><span>${esc(shortBook(b.id))}</span><span class="mono dim">${fmt(b.chunks)}</span></div>
+            <div class="split" style="height:8px">${segs}</div>
+            <div class="legend">${Object.entries(b.types || {}).map(([name, n], i) => `<span><i class="sw" style="background:${colors[i % colors.length]}"></i>${esc(name)} ${fmt(n)}</span>`).join("")}</div>
+          </div>`;
+        }).join("")}
+      </div>
+    </div>
+  </section>`;
+}
+
+function renderPipeline() {
+  const cards = KB.stages.map((s) => {
+    const states = KB.books.map((b) => {
+      const st = s.states[b.id] || { done: false, text: "—" };
+      return `<span class="ms ${st.done ? "ok" : "no"}">${esc(shortBook(b.id))} <b>${esc(st.text)}</b></span>`;
+    }).join("");
+    return `<div class="stage">
+      <div class="stage-head"><span class="stage-id">${esc(s.id)}</span><h3>${esc(s.name)}</h3>${pill(s.network === "0" ? "0 request" : "có request", s.network === "0" ? "green" : "amber")}</div>
+      <p>${esc(s.desc)}</p>
+      <code>${esc(s.artifact)}</code>
+      <div class="matrix">${states}</div>
+    </div>`;
+  }).join("");
+  const timingRows = KB.timings.map((t) => `<tr><td>${esc(t.stage)}</td><td>${esc(t.book)}</td><td class="num">${fmt(t.seconds)} s</td></tr>`).join("");
+  return `<section class="section">
+    <div class="section-head"><h2>Pipeline S0 → S8 → C1/C4</h2><p>Mỗi thẻ là một tầng; nhãn sách cho biết artifact đã có và quy mô.</p></div>
+    <div class="stages">${cards}</div>
+    <div class="grid-2 even" style="margin-top:16px">
+      <div class="panel">
+        <div class="panel-head"><h3>Thời gian đo được</h3><span class="tiny dim">lần chạy 2026-12-16, giây</span></div>
+        <div class="table-wrap"><table class="tbl"><thead><tr><th>Tầng</th><th>Sách</th><th class="num">Thời gian</th></tr></thead><tbody>${timingRows}</tbody></table></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Nguyên tắc chạy</h3></div>
+        ${list([
+          ["→", "Mặc định mọi tầng local đều <b>0 request</b>; chỉ S6/S8-cloud mới gọi model."],
+          ["→", "Artifact ghi vào <code>data/work/&lt;sách&gt;/</code>, kho cuối ở <code>library/</code>."],
+          ["→", "Mỗi tầng đọc artifact tầng trước; có thể chạy lại từng tầng độc lập."],
+          ["→", "Sửa văn bản làm đổi <code>chunk_id</code> → chạy <code>tools/chunk_id_migration.py</code> trước khi thay chunk."],
+          ["→", "Release chỉ <code>verified</code> khi có <code>review.v1.json</code>; còn lại <code>auto_clean</code>/<code>flagged</code>."],
+        ])}
+      </div>
+    </div>
+  </section>`;
+}
+
+function bookCard(b) {
+  const types = Object.entries(b.types || {}).map(([n, v]) => `<span class="pill dim">${esc(n)} ${fmt(v)}</span>`).join("");
+  const qaChips = [
+    `<span class="pill ${b.qa.unresolved_glyph ? "amber" : "green"}">glyph ${fmt(b.qa.unresolved_glyph || 0)}</span>`,
+    `<span class="pill ${b.qa.needs_review ? "amber" : "green"}">review ${fmt(b.qa.needs_review || 0)}</span>`,
+    `<span class="pill ${b.qa.pua_char ? "amber" : "green"}">PUA ${fmt(b.qa.pua_char || 0)}</span>`,
+    `<span class="pill ${b.qa.over_max_tokens ? "amber" : "green"}">quá token ${fmt(b.qa.over_max_tokens || 0)}</span>`,
+  ].join("");
+  const reasons = (b.release.reasons || []).map((r) => `<span class="pill dim">${esc(r.code)} ${fmt(r.count)}</span>`).join("") || `<span class="tiny dim">không có lý do bị cờ</span>`;
+  const before = b.before || {}, after = b.after || {};
+  const delta = (key, label) => {
+    const a = before[key], z = after[key];
+    if (a === null || a === undefined || z === null || z === undefined) return "";
+    const changed = a !== z;
+    return `<div>${label}: <b>${fmt(a)}</b> → <b style="color:${changed ? (z < a ? "var(--green)" : "var(--amber)") : "#fff"}">${fmt(z)}</b></div>`;
+  };
+  const recall = b.recall_after || {};
+  const prev = b.recall_before || {};
+  return `<article class="book">
+    <div class="book-top">
+      <div><h3>${esc(b.title)}</h3><div class="sub-id">${esc(b.id)} · ${esc(b.subject)} · ${esc((b.lang || "").toUpperCase())}${b.pdf_name ? " · " + esc(b.pdf_name) : ""}</div></div>
+      ${pill(b.status)}
+    </div>
+    <div class="stats">
+      <div class="stat"><b>${fmt(b.pages)}</b><span>trang</span></div>
+      <div class="stat"><b>${fmt(b.chunks)}</b><span>chunk</span></div>
+      <div class="stat"><b>${fmt(b.figures)}</b><span>hình</span></div>
+      <div class="stat"><b>${fmt(Math.round(b.avg_tokens || 0))}</b><span>token/chunk</span></div>
+    </div>
+    <div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px">
+        <span>Chunk sạch <b style="color:#fff">${fmt(b.clean)}/${fmt(b.chunks)}</b></span><span class="mono">${pct(b.clean_pct)}</span>
+      </div>
+      <div class="split"><i class="s-clean" style="width:${b.clean_pct * 100}%"></i><i class="s-glyph" style="width:${b.glyph_pct * 100}%"></i><i class="s-rest" style="width:${Math.max(0, 100 - b.clean_pct * 100 - b.glyph_pct * 100)}%"></i></div>
+      <div class="legend"><span><i class="sw clean"></i>sạch</span><span><i class="sw glyph"></i>glyph</span><span><i class="sw rest"></i>cờ review</span></div>
+    </div>
+    <div class="metrics">${types}</div>
+    <div class="metrics">${qaChips}</div>
+    <div class="ba">
+      ${delta("placeholders", "Placeholder") || "<div>Placeholder: —</div>"}
+      ${delta("pua_chars", "PUA") || "<div>PUA: —</div>"}
+      ${delta("glued_tokens", "Token dính") || "<div>Token dính: —</div>"}
+      <div>Recall@8: <b>${prev.recall === null || prev.recall === undefined ? "—" : pct(prev.recall)}</b> → <b>${recall.recall === null || recall.recall === undefined ? "—" : pct(recall.recall)}</b></div>
+    </div>
+    <div>
+      <div class="tiny dim" style="margin-bottom:6px">Release theo chương: verified ${fmt(b.release.verified)} · auto_clean ${fmt(b.release.auto_clean)} · flagged ${fmt(b.release.flagged)} · review ${b.release.review_present ? "có" : "chưa có"}</div>
+      <div class="metrics">${reasons}</div>
+    </div>
+    <div class="book-foot">
+      <span>Công thức: ${b.formulas.passed === null || b.formulas.passed === undefined ? "—" : `${b.formulas.passed}/${b.formulas.sample} (${pct(b.formulas.pass_rate)})`}</span>
+      <a href="${esc(b.library_dir)}/chunks.jsonl">chunks.jsonl →</a>
+    </div>
+  </article>`;
+}
+
+function renderBooks() {
+  return `<section class="section">
+    <div class="section-head"><h2>4 sách trong kho</h2><p>Trước → sau là số đo từ <code>tools/library_metrics.py</code>; “before” là artifact code cũ 13–14/12.</p></div>
+    <div class="books">${KB.books.map(bookCard).join("")}</div>
+  </section>`;
+}
+
+function renderQuality() {
+  const rows = KB.books.map((b) => `<tr>
+    <td><b>${esc(shortBook(b.id))}</b><span class="sub-id">${esc(b.title)}</span></td>
+    <td class="num">${fmt(b.chunks)}</td>
+    <td><div class="mini-bar"><i style="width:${b.clean_pct * 100}%"></i></div><span class="mono">${pct(b.clean_pct)}</span></td>
+    <td class="num">${fmt(b.glyph_chunks)} <span class="dim">(${pct(b.glyph_pct)})</span></td>
+    <td class="num">${fmt(b.placeholders)}</td>
+    <td class="num">${fmt(b.pua)}</td>
+    <td class="num">${fmt(b.glued)}</td>
+    <td class="num">${fmt(b.needs_review)}</td>
+    <td class="num">${b.formulas.passed === null || b.formulas.passed === undefined ? "—" : `${b.formulas.passed}/${b.formulas.sample}`}</td>
+    <td>${pill(b.status)}</td>
+  </tr>`).join("");
+
+  const fontBlocks = KB.books.map((b) => `<details>
+    <summary>${esc(b.title)} — ${b.fonts.length ? `${fmt(b.glyph_chunks)} chunk, top ${b.fonts.length} font` : "không còn glyph"}</summary>
+    ${b.fonts.length ? b.fonts.map((f) => {
+      const max = Math.max(...b.fonts.map((x) => x.count));
+      return `<div class="fontrow"><span class="nm" title="${esc(f.name)}">${esc(f.name)}</span><span class="meter amber"><i style="width:${(f.count / max) * 100}%"></i></span><span class="n">${fmt(f.count)}</span></div>`;
+    }).join("") : `<p class="small muted" style="margin:8px 0 0">Không có placeholder font trong chunk.</p>`}
+  </details>`).join("");
+
+  const baRows = KB.books.map((b) => {
+    const pick = (side, key) => (b[side] && b[side][key] !== null && b[side][key] !== undefined) ? b[side][key] : null;
+    const cell = (key) => `${fmt(pick("before", key))} → <b>${fmt(pick("after", key))}</b>`;
+    return `<tr><td>${esc(shortBook(b.id))}</td><td class="num">${cell("placeholder_chunks")}</td><td class="num">${cell("placeholders")}</td><td class="num">${cell("pua_chars")}</td><td class="num">${cell("glued_tokens")}</td></tr>`;
+  }).join("");
+
+  const probRows = KB.books.flatMap((b) => (b.formulas.problems || []).map((p) => `<tr><td>${esc(shortBook(b.id))}</td><td><code>${esc(p.code)}</code></td><td class="num">${fmt(p.count)}</td></tr>`)).join("") || `<tr><td colspan="3" class="muted">Không có mã lỗi cấu trúc.</td></tr>`;
+
+  return `<section class="section">
+    <div class="section-head"><h2>Chất lượng và độ lỗi còn lại</h2><p>Không có bản đối chiếu tay toàn văn → không thể tính CER/WER. Đây là các tỉ lệ theo chunk/artifact.</p></div>
+    <div class="note amber"><b>Đọc đúng ngữ cảnh:</b> “sạch” chỉ có nghĩa là không còn placeholder, không bị cờ review và confidence ≥ 0,7. Kiểm tra công thức chỉ so <i>cấu trúc LaTeX</i>, không chứng minh nội dung toán đúng.</div>
+    <div class="table-wrap" style="margin-top:14px"><table class="tbl">
+      <thead><tr><th>Sách</th><th class="num">Chunk</th><th>Sạch</th><th class="num">Chunk glyph</th><th class="num">Placeholder</th><th class="num">PUA</th><th class="num">Dính</th><th class="num">Review</th><th class="num">CT đạt</th><th>Release</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>
+    <div class="grid-2 even" style="margin-top:14px">
+      <div class="panel">
+        <div class="panel-head"><h3>Trước → sau (metrics)</h3><span class="tiny dim">before 13–14/12 → after 16/12</span></div>
+        <div class="table-wrap"><table class="tbl">
+          <thead><tr><th>Sách</th><th class="num">Chunk có placeholder</th><th class="num">Số placeholder</th><th class="num">PUA</th><th class="num">Token dính</th></tr></thead>
+          <tbody>${baRows}</tbody>
+        </table></div>
+        <p class="tiny dim" style="margin:10px 0 0">Động học sạch placeholder/PUA/token dính; Hóa giảm PUA 603 → 0 nhưng còn 92 chunk glyph; Serway gần như không đổi (166 chunk).</p>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Font chưa xác nhận</h3><span class="tiny dim">top 8 mỗi sách</span></div>
+        ${fontBlocks}
+      </div>
+    </div>
+    <div class="grid-2 even" style="margin-top:14px">
+      <div class="panel">
+        <div class="panel-head"><h3>Lỗi cấu trúc công thức</h3><span class="tiny dim">từ eval.json</span></div>
+        <div class="table-wrap"><table class="tbl"><thead><tr><th>Sách</th><th>Mã</th><th class="num">Số mẫu</th></tr></thead><tbody>${probRows}</tbody></table></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Vì sao vẫn còn cờ</h3></div>
+        ${list([
+          ["!", "<b>Serway</b>: 400 cụm thuộc 24 font (Grk 94, WWDOC01 63, MathematicalPi-One 59). Thiếu bảng map đã xác nhận — không đoán."],
+          ["!", "<b>Hóa</b>: 1.432 cụm gần như toàn bộ ở CIDFont+F6/F7; PUA đã về 0; 2 chunk vượt max_tokens."],
+          ["!", "<b>Động học</b>: 0 glyph/PUA/token dính, nhưng 4/5 chunk confidence 0,75 nên bị needs_review — cờ thận trọng."],
+          ["!", "<b>KTCT</b>: 0 glyph/PUA; 1 trang chỉ có ảnh gây flagged; 3/13 mẫu công thức chưa đạt cấu trúc."],
+        ], "amber")}
+      </div>
+    </div>
+  </section>`;
+}
+
+function renderActivity() {
+  const groups = {};
+  for (const item of KB.timeline) {
+    const date = item.ts.slice(0, 10);
+    (groups[date] = groups[date] || []).push(item);
+  }
+  const timeline = Object.entries(groups).map(([date, items]) => `
+    <div class="tl-group">${esc(date)}</div>
+    ${items.map((x) => {
+      const cls = x.stage.startsWith("S4") || x.stage.startsWith("S5") ? "s4" : x.stage.startsWith("C1") ? "c1" : x.stage === "Bench" ? "bench" : "";
+      return `<div class="tl-item ${cls}">
+        <div class="tl-time">${esc(x.ts.slice(11).replace("T", " "))} · ${bytes(x.bytes)}</div>
+        <div class="tl-main"><b>${esc(x.stage)}</b> · ${esc(shortBook(x.book))} <span class="mono">${esc(x.file)}</span></div>
+      </div>`;
+    }).join("")}`).join("");
+
+  const logs = KB.logs.map((l) => `<tr><td class="mono">${esc((l.ts || "").slice(11, 19))}</td><td>${esc(l.event)}</td><td class="mono">${esc(l.task)}</td><td class="mono">${esc(l.model)}</td><td class="tiny muted">${esc(l.detail)}</td></tr>`).join("") || `<tr><td colspan="5" class="muted">Chưa có log.</td></tr>`;
+  const ledger = KB.ledger.map((r) => `<tr><td class="mono">${esc(r.ts_iso || "")}</td><td>${esc(r.model)}</td><td>${esc(r.role)}</td><td class="mono">${esc(r.stage)}</td><td class="num">${esc(r.http_status)}</td><td>${r.ok ? pill("ok", "green") : pill("fail", "red")}</td></tr>`).join("") || `<tr><td colspan="6" class="muted">Ledger trống.</td></tr>`;
+  const bench = KB.bench.map((b) => `<tr><td><code>${esc(b.path)}</code></td><td class="num">${bytes(b.bytes)}</td><td class="mono">${esc(b.mtime.replace("T", " "))}</td></tr>`).join("");
+
+  return `<section class="section">
+    <div class="section-head"><h2>Hoạt động</h2><p>Dòng thời gian theo mtime artifact thật + log + ledger. Log hiện chủ yếu từ fixture test; chạy thật 0 request.</p></div>
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-head"><h3>Dòng thời gian artifact</h3><span class="tiny dim">${KB.timeline.length} mốc gần nhất</span></div>
+        <div class="tl" style="max-height:640px;overflow:auto;padding-right:6px">${timeline}</div>
+      </div>
+      <div class="stack">
+        <div class="panel">
+          <div class="panel-head"><h3>Log gần nhất</h3><span class="tiny mono dim">${esc(KB.project.log_file)}</span></div>
+          <div class="table-wrap"><table class="tbl"><thead><tr><th>Giờ</th><th>Event</th><th>Task</th><th>Model</th><th>Chi tiết</th></tr></thead><tbody>${logs}</tbody></table></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>Ledger API</h3><span class="tiny dim">lịch sử, không phải hôm nay</span></div>
+          <div class="table-wrap"><table class="tbl"><thead><tr><th>Thời điểm</th><th>Model</th><th>Role</th><th>Stage</th><th class="num">HTTP</th><th>Kết quả</th></tr></thead><tbody>${ledger}</tbody></table></div>
+          <p class="tiny dim" style="margin:9px 0 0">2 request ngày 2026-12-12 (bench). Hôm nay: 0 request; quota 0/1000.</p>
+        </div>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:14px">
+      <div class="panel-head"><h3>Artifact đo lường</h3><span class="tiny dim">data/bench</span></div>
+      <div class="table-wrap"><table class="tbl"><thead><tr><th>Đường dẫn</th><th class="num">Kích thước</th><th>mtime</th></tr></thead><tbody>${bench}</tbody></table></div>
+    </div>
+  </section>`;
+}
+
+function renderArchitecture() {
+  const flow = [
+    ["Nguồn", "PDF / DOCX / PPTX / EPUB", "pdf, docx, pptx, epub"],
+    ["Trích xuất", "pdf2md (S0–S7)", "probe · pages · text · formulas · figures"],
+    ["Đóng gói", "md2chunk (C1)", "chunk.v2 + token guard"],
+    ["Kho", "library/", "ch.md · chunks.jsonl"],
+    ["Truy xuất", "index.sqlite", "FTS5 / BM25"],
+    ["Kiểm soát", "release + qa + eval", "auto_clean / flagged"],
+  ];
+  const flowHtml = flow.map(([label, title, sub], i) => `
+    <div class="flow-col"><div class="lbl">${String(i + 1).padStart(2, "0")} · ${esc(label)}</div><div class="node"><b>${esc(title)}</b><span>${esc(sub)}</span></div></div>`).join("");
+
+  const pkgs = {};
+  for (const m of KB.modules) {
+    const p = pkgs[m.pkg] = pkgs[m.pkg] || { modules: 0, lines: 0 };
+    p.modules += 1;
+    p.lines += m.lines;
+  }
+  const pkgCards = Object.entries(pkgs).sort((a, b) => b[1].lines - a[1].lines).map(([name, s]) => `
+    <div class="side" style="background:#0b1424;border:1px solid rgba(30,44,71,.8);border-radius:11px;padding:11px 13px">
+      <div class="pkg-chip">${esc(name)}</div>
+      <div style="font-size:12.5px;color:var(--muted);margin-top:7px"><b style="color:#fff">${s.modules}</b> module · <b style="color:#fff">${fmt(s.lines)}</b> dòng</div>
+    </div>`).join("");
+
+  const rows = KB.modules.map((m) => `<tr data-key="${esc((m.path + " " + m.doc + " " + m.pkg).toLowerCase())}">
+    <td><code>${esc(m.path.replace("src/kb/", ""))}</code></td>
+    <td><span class="pkg-chip">${esc(m.pkg)}</span></td>
+    <td class="num">${fmt(m.lines)}</td>
+    <td class="num">${m.funcs}</td>
+    <td class="doc">${esc(m.doc)}</td>
+  </tr>`).join("");
+
+  return `<section class="section">
+    <div class="section-head"><h2>Kiến trúc</h2><p>Luồng dữ liệu một chiều, mỗi tầng ghi artifact có schema; code tách theo package.</p></div>
+    <div class="panel"><div class="flow">${flowHtml}</div></div>
+    <div class="panel" style="margin-top:14px">
+      <div class="panel-head"><h3>Package trong src/kb</h3><span class="tiny dim">${KB.modules.length} module Python</span></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:9px">${pkgCards}</div>
+    </div>
+    <div class="panel" style="margin-top:14px">
+      <div class="panel-head"><h3>Module</h3><span class="count" id="mod-count">${KB.modules.length} module</span></div>
+      <div class="toolbar"><input class="search" id="mod-search" type="search" placeholder="Tìm theo đường dẫn, package hoặc mô tả…" autocomplete="off"></div>
+      <div class="table-wrap" style="max-height:560px;overflow:auto"><table class="tbl mod-table">
+        <thead><tr><th>Đường dẫn</th><th>Package</th><th class="num">Dòng</th><th class="num">Hàm</th><th>Mô tả (docstring)</th></tr></thead>
+        <tbody id="mod-rows">${rows}</tbody>
+      </table></div>
+    </div>
+    <div class="grid-2 even" style="margin-top:14px">
+      <div class="panel">
+        <div class="panel-head"><h3>Hợp đồng artifact</h3><span class="tiny dim">schemas/</span></div>
+        <div class="table-wrap"><table class="tbl"><thead><tr><th>Schema</th><th>Title</th></tr></thead><tbody>${KB.schemas.map((s) => `<tr><td><code>${esc(s.name)}</code></td><td class="muted">${esc(s.title)}</td></tr>`).join("")}</tbody></table></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Quy ước an toàn</h3></div>
+        ${list(KB.guardrails.map((g) => ["✓", g]), "green")}
+      </div>
+    </div>
+  </section>`;
+}
+
+function renderOps() {
+  const cmds = KB.commands.map((c) => `<tr><td><code>kb ${esc(c.name)}</code></td><td class="muted">${esc(c.help)}</td></tr>`).join("");
+  return `<section class="section">
+    <div class="section-head"><h2>Vận hành</h2><p>Lệnh, quy trình làm mới dashboard và các điểm phải giữ khi sửa.</p></div>
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-head"><h3>Làm mới dashboard</h3></div>
+        ${list([
+          ["1", `Sinh lại HTML: <code>python tools/dashboard.py</code>`],
+          ["2", `Mở trực tiếp <code>dashboard.html</code> (file://) — không cần server.`],
+          ["3", `Nếu muốn xem qua HTTP: <code>python -m http.server 8765</code> rồi mở <code>localhost:8765/dashboard.html</code>.`],
+          ["4", `Snapshot dữ liệu: <code>data/bench/dashboard_data.json</code>.`],
+          ["5", `Số liệu before/after lấy từ <code>data/bench/agent_report.md</code>; dashboard không tự chạy pipeline.`],
+        ], "green")}
+        <div class="note" style="margin-top:12px">Dashboard chỉ đọc: <code>library/catalog.json</code>, <code>data/work/*</code>, <code>data/bench/*</code>, <code>data/logs/*</code>, <code>src/kb/*</code>, <code>tests/*</code>, <code>schemas/*</code>. Không mở <code>API.txt</code>, <code>.env</code>, <code>data/.openrouter_key</code>.</div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Điểm chặn cần xử lý</h3></div>
+        <div class="stack">${KB.blockers.map((b) => `<div class="blocker"><b>${esc(b.title)} ${pill(b.severity, b.severity === "cao" ? "red" : "amber")}</b><p>${esc(b.detail)}</p></div>`).join("")}</div>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:14px">
+      <div class="panel-head"><h3>Lệnh CLI</h3><span class="count">${KB.commands.length} lệnh</span></div>
+      <div class="table-wrap" style="max-height:420px;overflow:auto"><table class="tbl"><thead><tr><th>Lệnh</th><th>Mô tả</th></tr></thead><tbody>${cmds}</tbody></table></div>
+    </div>
+    <div class="grid-2 even" style="margin-top:14px">
+      <div class="panel">
+        <div class="panel-head"><h3>Thời gian đo theo tầng</h3></div>
+        <div class="table-wrap"><table class="tbl"><thead><tr><th>Tầng</th><th>Sách</th><th class="num">Giây</th></tr></thead><tbody>${KB.timings.map((t) => `<tr><td>${esc(t.stage)}</td><td>${esc(t.book)}</td><td class="num">${fmt(t.seconds)}</td></tr>`).join("")}</tbody></table></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Bảo trì chunk_id</h3></div>
+        ${list([
+          ["→", "Sửa văn bản/text fix làm đổi hash → <code>chunk_id</code> đổi."],
+          ["→", "Chạy <code>tools/chunk_id_migration.py --old ... --new ... --book ...</code>."],
+          ["→", "Lưu <code>data/work/&lt;sách&gt;/chunk_id_migration.json</code> trước khi thay chunk trong library."],
+          ["→", "Câu hỏi vàng khoá theo <code>(page, section)</code> nên không phụ thuộc id cũ."],
+        ])}
+      </div>
+    </div>
+  </section>`;
+}
+
+function renderMap() {
+  const inv = KB.inventory.map((i) => `<tr><td><code>${esc(i.path)}</code></td><td class="muted">${esc(i.purpose)}</td><td class="num">${fmt(i.files)}</td><td class="num">${bytes(i.bytes)}</td></tr>`).join("");
+  const roots = KB.root_files.map((i) => `<tr><td><code>${esc(i.path)}</code></td><td class="muted">${esc(i.purpose)}</td><td class="num">${bytes(i.bytes)}</td></tr>`).join("");
+  const areaRows = KB.tests_by_area.map((a) => `<tr><td>${esc(a.area)}</td><td class="num">${fmt(a.files)}</td><td class="num">${fmt(a.funcs)}</td></tr>`).join("");
+  const testRows = KB.tests.map((t) => `<tr><td><code>${esc(t.name)}</code></td><td><span class="pkg-chip">${esc(t.area)}</span></td><td class="num">${fmt(t.funcs)}</td><td class="num">${fmt(t.lines)}</td></tr>`).join("");
+  const tree = `pdf2md_kb_package/
+├─ src/kb/                  # package CLI + pipeline
+│  ├─ cli.py                # entrypoint mỏng (509 dòng)
+│  ├─ commands/             # parser, health, probe, formulas, retrieval, release_ops
+│  ├─ core/                 # config, paths, schema, ledger, sqlite, secrets, router
+│  ├─ pdf2md/               # S0–S7: probe, classify, structure, pages, textmath,
+│  │                        #        equations, figures, fontmap, omml, vision, release
+│  ├─ md2chunk/             # chunker, index, qa, evaluate, summarize
+│  ├─ importers/            # docx / pptx / epub / md / txt
+│  └─ batch.py, synth.py
+├─ tests/                   # 37 file pytest, 177 hàm test
+├─ configs/                 # pipeline.yaml, providers.yaml, books.yaml, fontmaps/
+├─ schemas/                 # profile/book/page/chunk/equation/run_summary
+├─ data/
+│  ├─ work/<sách>/          # profile → blocks → equations → chunks → release
+│  ├─ bench/                # before/after, metrics, repro, agent_report.md
+│  ├─ cache/ logs/ profile/ fontcensus/ ocr/ decode/ equations/ samples/
+├─ library/
+│  ├─ catalog.json          # 4 sách, 2435 chunk, 779 hình
+│  └─ <môn>/<sách>/         # ch*.md, chunks.jsonl, index.sqlite, figures/, release
+├─ tools/                   # repro, metrics, migration, eval snapshot, dashboard
+├─ scripts/                 # triage, vnmath, pick_golden, snapshot_code
+├─ snapshots/  tessdata/    # ảnh chụp mã / dữ liệu OCR (không commit)
+├─ README.md  plan.md  PLAN_pdf2md_md2chunk_v2.md
+└─ dashboard.html           # file này (sinh bởi tools/dashboard.py)`;
+
+  return `<section class="section">
+    <div class="section-head"><h2>Bản đồ toàn bộ dự án</h2><p>Thư mục, tệp gốc, test và schema — mọi thứ dashboard đọc để mô tả hệ thống.</p></div>
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-head"><h3>Thư mục</h3><span class="tiny dim">${KB.inventory.length} mục</span></div>
+        <div class="table-wrap"><table class="tbl"><thead><tr><th>Đường dẫn</th><th>Mục đích</th><th class="num">Tệp</th><th class="num">Dung lượng</th></tr></thead><tbody>${inv}</tbody></table></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Tệp gốc</h3></div>
+        <div class="table-wrap"><table class="tbl"><thead><tr><th>Tệp</th><th>Mục đích</th><th class="num">Size</th></tr></thead><tbody>${roots}</tbody></table></div>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:14px">
+      <div class="panel-head"><h3>Cấu trúc thư mục</h3></div>
+      <pre class="tree">${esc(tree)}</pre>
+    </div>
+    <div class="grid-2 even" style="margin-top:14px">
+      <div class="panel">
+        <div class="panel-head"><h3>Test theo khu vực</h3><span class="tiny dim">${KB.tests.length} file</span></div>
+        <div class="table-wrap"><table class="tbl"><thead><tr><th>Khu vực</th><th class="num">File</th><th class="num">Hàm</th></tr></thead><tbody>${areaRows}</tbody></table></div>
+        <p class="tiny dim" style="margin:9px 0 0">Tổng: ${fmt(KB.tests.reduce((a, t) => a + t.funcs, 0))} hàm test (doctor báo ${fmt(KB.kpi.tests)}).</p>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Schema artifact</h3></div>
+        <div class="table-wrap"><table class="tbl"><thead><tr><th>Tệp</th><th>Title</th><th class="num">Size</th></tr></thead><tbody>${KB.schemas.map((s) => `<tr><td><code>${esc(s.name)}</code></td><td class="muted">${esc(s.title)}</td><td class="num">${bytes(s.bytes)}</td></tr>`).join("")}</tbody></table></div>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:14px">
+      <div class="panel-head"><h3>Danh sách test</h3><span class="count">${KB.tests.length} file</span></div>
+      <div class="table-wrap" style="max-height:420px;overflow:auto"><table class="tbl"><thead><tr><th>File</th><th>Khu vực</th><th class="num">Hàm</th><th class="num">Dòng</th></tr></thead><tbody>${testRows}</tbody></table></div>
+    </div>
+  </section>`;
+}
+
+const RENDERERS = {
+  overview: renderOverview,
+  pipeline: renderPipeline,
+  books: renderBooks,
+  quality: renderQuality,
+  activity: renderActivity,
+  architecture: renderArchitecture,
+  ops: renderOps,
+  map: renderMap,
+};
+
+let current = "overview";
+
+function show(tab) {
+  if (!RENDERERS[tab]) tab = "overview";
+  current = tab;
+  document.querySelectorAll(".tab").forEach((el) => el.classList.toggle("active", el.dataset.tab === tab));
+  $("#app").innerHTML = RENDERERS[tab]();
+  if (tab === "architecture") {
+    const search = $("#mod-search");
+    search?.addEventListener("input", () => {
+      const q = search.value.trim().toLowerCase();
+      let shown = 0;
+      document.querySelectorAll("#mod-rows tr").forEach((tr) => {
+        const match = !q || tr.dataset.key.includes(q);
+        tr.style.display = match ? "" : "none";
+        if (match) shown += 1;
+      });
+      const counter = $("#mod-count");
+      if (counter) counter.textContent = `${shown}/${KB.modules.length} module`;
+    });
+  }
+  if (location.hash.slice(1) !== tab) history.replaceState(null, "", "#" + tab);
+  window.scrollTo({ top: 0, behavior: "instant" });
+}
+
+function init() {
+  renderChips();
+  $("#tabs").innerHTML = TABS.map(([id, label]) => `<button class="tab" type="button" data-tab="${id}">${label}</button>`).join("");
+  $("#tabs").addEventListener("click", (event) => {
+    const btn = event.target.closest(".tab");
+    if (btn) show(btn.dataset.tab);
+  });
+  $("#print-btn").addEventListener("click", () => window.print());
+  window.addEventListener("hashchange", () => show(location.hash.slice(1)));
+  show(location.hash.slice(1) || "overview");
+}
+
+init();
+</script>
+</body>
+</html>

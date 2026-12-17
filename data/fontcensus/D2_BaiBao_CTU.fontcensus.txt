@@ -1,0 +1,4 @@
+phân loại font theo: name (font khớp danh sách tên chiếm 100% ký tự)
+ký tự font thân: 29276 | ký tự font ký hiệu: 0 | số font ký hiệu: 0
+cặp (font,ký tự) khác nhau: 0 | cần 0 cặp để phủ 99% ký tự ký hiệu
+-> pkg/data/fontcensus/D2_BaiBao_CTU.pairs.json (dùng để lập bảng mẫu glyph cho hiệu chỉnh)

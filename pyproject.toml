@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pdf2md-kb"
+version = "0.1.0"
+description = "pdf2md + md2chunk: local deterministic extraction, OpenRouter free VLM for heavy/uncertain work"
+requires-python = ">=3.10"
+dependencies = [
+  "pymupdf>=1.24",
+  "PyYAML>=6",
+  "httpx>=0.27",
+  "jsonschema>=4",
+  "Pillow>=10",
+]
+
+[project.scripts]
+kb = "kb.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-q"

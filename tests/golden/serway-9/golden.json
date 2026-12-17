@@ -1,0 +1,284 @@
+{
+  "golden_version": 1,
+  "book_id": "serway-9",
+  "source_id": "A_Serway",
+  "source_pdf": "Serway_Physics_for_Scientists_Engineers_Modern_Physics_9th_Ed.pdf",
+  "profile": "data/profile/A_Serway.profile.json",
+  "count": 12,
+  "selection": "priority + class coverage + feature novelty",
+  "pages": [
+    {
+      "page": 1,
+      "class": "IMAGE_ONLY",
+      "features": [
+        "big",
+        "image_only"
+      ],
+      "expected": {
+        "class": "IMAGE_ONLY",
+        "chars": 0,
+        "sym": 0,
+        "legacy": 0,
+        "imgs": 1,
+        "big": 1,
+        "tiny": 0,
+        "draw": 0,
+        "caps": 0
+      },
+      "notes": []
+    },
+    {
+      "page": 68,
+      "class": "MATH+FIGURE",
+      "features": [
+        "caps",
+        "dense",
+        "draw",
+        "mixed",
+        "sym"
+      ],
+      "expected": {
+        "class": "MATH+FIGURE",
+        "chars": 4163,
+        "sym": 34,
+        "legacy": 0,
+        "imgs": 0,
+        "big": 0,
+        "tiny": 0,
+        "draw": 32,
+        "caps": 2
+      },
+      "notes": [
+        "Trang để lại cờ phân số: không được đoán phân số khi hình học không rõ.",
+        "MATH+FIGURE có caption: kiểm tra tách công thức khỏi hình."
+      ]
+    },
+    {
+      "page": 86,
+      "class": "TEXT",
+      "features": [
+        "dense",
+        "draw",
+        "sym",
+        "tiny"
+      ],
+      "expected": {
+        "class": "TEXT",
+        "chars": 3692,
+        "sym": 16,
+        "legacy": 0,
+        "imgs": 8,
+        "big": 0,
+        "tiny": 8,
+        "draw": 40,
+        "caps": 0
+      },
+      "notes": []
+    },
+    {
+      "page": 129,
+      "class": "MATH",
+      "features": [
+        "dense",
+        "draw",
+        "sym",
+        "tiny"
+      ],
+      "expected": {
+        "class": "MATH",
+        "chars": 3282,
+        "sym": 35,
+        "legacy": 0,
+        "imgs": 1,
+        "big": 0,
+        "tiny": 1,
+        "draw": 29,
+        "caps": 0
+      },
+      "notes": []
+    },
+    {
+      "page": 196,
+      "class": "FIGURE",
+      "features": [
+        "big",
+        "caps",
+        "dense",
+        "draw",
+        "sym",
+        "tiny"
+      ],
+      "expected": {
+        "class": "FIGURE",
+        "chars": 3655,
+        "sym": 10,
+        "legacy": 0,
+        "imgs": 8,
+        "big": 2,
+        "tiny": 6,
+        "draw": 201,
+        "caps": 1
+      },
+      "notes": []
+    },
+    {
+      "page": 250,
+      "class": "TEXT",
+      "features": [
+        "dense",
+        "draw",
+        "sym",
+        "tiny"
+      ],
+      "expected": {
+        "class": "TEXT",
+        "chars": 3576,
+        "sym": 18,
+        "legacy": 0,
+        "imgs": 24,
+        "big": 0,
+        "tiny": 24,
+        "draw": 33,
+        "caps": 0
+      },
+      "notes": []
+    },
+    {
+      "page": 342,
+      "class": "FIGURE",
+      "features": [
+        "big",
+        "caps",
+        "dense",
+        "draw",
+        "sym",
+        "tiny"
+      ],
+      "expected": {
+        "class": "FIGURE",
+        "chars": 3104,
+        "sym": 12,
+        "legacy": 0,
+        "imgs": 9,
+        "big": 1,
+        "tiny": 8,
+        "draw": 1403,
+        "caps": 2
+      },
+      "notes": []
+    },
+    {
+      "page": 389,
+      "class": "MATH",
+      "features": [
+        "dense",
+        "draw",
+        "sym",
+        "tiny"
+      ],
+      "expected": {
+        "class": "MATH",
+        "chars": 3339,
+        "sym": 35,
+        "legacy": 0,
+        "imgs": 4,
+        "big": 0,
+        "tiny": 4,
+        "draw": 32,
+        "caps": 0
+      },
+      "notes": []
+    },
+    {
+      "page": 452,
+      "class": "MATH",
+      "features": [
+        "dense",
+        "draw",
+        "sym",
+        "tiny"
+      ],
+      "expected": {
+        "class": "MATH",
+        "chars": 5459,
+        "sym": 28,
+        "legacy": 0,
+        "imgs": 2,
+        "big": 0,
+        "tiny": 2,
+        "draw": 22,
+        "caps": 0
+      },
+      "notes": []
+    },
+    {
+      "page": 458,
+      "class": "MATH+FIGURE",
+      "features": [
+        "caps",
+        "draw",
+        "mixed",
+        "sym",
+        "tiny"
+      ],
+      "expected": {
+        "class": "MATH+FIGURE",
+        "chars": 2902,
+        "sym": 59,
+        "legacy": 0,
+        "imgs": 1233,
+        "big": 0,
+        "tiny": 1233,
+        "draw": 1250,
+        "caps": 1
+      },
+      "notes": [
+        "Trang nghiệm thu công thức: phải cho 1\\times10^{-4}\\,\\mathrm{m^2} và P_{bot}-P_0=\\rho g h (hoặc tương đương).",
+        "Có 1233 ảnh mảnh nhỏ và 1250 lệnh vẽ: kiểm tra gộp mảnh, không sinh file rác."
+      ]
+    },
+    {
+      "page": 463,
+      "class": "FIGURE",
+      "features": [
+        "big",
+        "caps",
+        "dense",
+        "draw",
+        "sym",
+        "tiny"
+      ],
+      "expected": {
+        "class": "FIGURE",
+        "chars": 3540,
+        "sym": 11,
+        "legacy": 0,
+        "imgs": 37,
+        "big": 3,
+        "tiny": 34,
+        "draw": 37,
+        "caps": 3
+      },
+      "notes": []
+    },
+    {
+      "page": 602,
+      "class": "BLANK",
+      "features": [
+        "blank"
+      ],
+      "expected": {
+        "class": "BLANK",
+        "chars": 0,
+        "sym": 0,
+        "legacy": 0,
+        "imgs": 0,
+        "big": 0,
+        "tiny": 0,
+        "draw": 0,
+        "caps": 0
+      },
+      "notes": []
+    }
+  ]
+}

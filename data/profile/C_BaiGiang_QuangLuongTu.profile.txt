@@ -1,0 +1,14 @@
+phân loại font theo: name (font khớp danh sách tên chiếm 98% ký tự)
+91 trang. Phân loại:
+  FIGURE            55  (60%)
+  TEXT              15  (16%)
+  IMAGE_ONLY        12  (13%)
+  MATH               4  (4%)
+  MATH+FIGURE        2  (2%)
+  BLANK              2  (2%)
+  LEGACY_VN          1  (1%)
+trang có chữ Việt mã cũ (VNI/TCVN3): 1 | ký tự: 60
+ảnh tổng: 317 | ảnh thật (>=100px): 174 | mảnh nhỏ: 143
+trang nhiều mảnh nhỏ nhất: [(63, 13), (67, 6), (73, 6), (41, 5), (4, 4)]
+trang nhiều lệnh vẽ nhất: [(82, 114), (86, 109), (81, 77), (85, 48), (41, 34)]
+-> pkg/data/profile/C_BaiGiang_QuangLuongTu.profile.json

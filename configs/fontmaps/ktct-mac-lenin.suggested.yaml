@@ -1,0 +1,7 @@
+# Gợi ý từ fontcensus — KHÔNG tự động xác nhận.
+# Cặp đã có trong map chính thức được giữ ở khối 'confirmed'.
+schema_version: "2026-12-12.1"
+book_id: ktct-mac-lenin
+confidence: suggested
+map:
+  {}

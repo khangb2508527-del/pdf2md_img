@@ -1,0 +1,12 @@
+phân loại font theo: share (font khớp danh sách tên chiếm 0% ký tự)
+203 trang. Phân loại:
+  FIGURE            73  (36%)
+  MATH+FIGURE       71  (35%)
+  TEXT              40  (20%)
+  MATH              18  (9%)
+  BLANK              1  (0%)
+trang có chữ Việt mã cũ (VNI/TCVN3): 0 | ký tự: 0
+ảnh tổng: 265 | ảnh thật (>=100px): 238 | mảnh nhỏ: 27
+trang nhiều mảnh nhỏ nhất: [(24, 4), (101, 4), (91, 3), (97, 3), (92, 2)]
+trang nhiều lệnh vẽ nhất: [(61, 1257), (71, 59), (108, 44), (107, 39), (16, 31)]
+-> pkg/data/profile/E_HoaDaiCuong1.profile.json

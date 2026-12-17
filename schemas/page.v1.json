@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "page.v1.json",
+  "title": "Page S2",
+  "type": "object",
+  "required": [
+    "page",
+    "class",
+    "confidence",
+    "flags",
+    "text_chars",
+    "images",
+    "vectors",
+    "captions",
+    "route"
+  ],
+  "properties": {
+    "page": {"type": "integer", "minimum": 1},
+    "class": {
+      "enum": ["TEXT", "TEXT_MATH", "FIGURE", "TABLE", "SCAN", "INDEX", "BLANK", "IMAGE_ONLY", "LEGACY_VN"]
+    },
+    "raw_class": {"type": "string"},
+    "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+    "flags": {"type": "array", "items": {"type": "string"}},
+    "text_chars": {"type": "integer", "minimum": 0},
+    "symbol_chars": {"type": "integer", "minimum": 0},
+    "legacy_chars": {"type": "integer", "minimum": 0},
+    "images": {"type": "integer", "minimum": 0},
+    "big_images": {"type": "integer", "minimum": 0},
+    "vectors": {"type": "integer", "minimum": 0},
+    "captions": {"type": "integer", "minimum": 0},
+    "route": {"enum": ["local", "cloud"]}
+  },
+  "additionalProperties": true
+}

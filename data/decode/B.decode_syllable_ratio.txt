@@ -1,0 +1,14 @@
+trang  1: âm tiết hợp lệ trước=0.538 sau=0.984
+trang  2: âm tiết hợp lệ trước=0.517 sau=0.948
+trang  3: âm tiết hợp lệ trước=0.601 sau=0.95
+trang  4: âm tiết hợp lệ trước=0.519 sau=0.971
+trang  5: âm tiết hợp lệ trước=0.444 sau=0.868
+trang  6: âm tiết hợp lệ trước=0.467 sau=0.824
+trang  7: âm tiết hợp lệ trước=0.458 sau=0.958
+trang  8: âm tiết hợp lệ trước=0.427 sau=0.919
+trang  9: âm tiết hợp lệ trước=0.5 sau=0.859
+trang 10: âm tiết hợp lệ trước=0.398 sau=0.705
+trang 11: âm tiết hợp lệ trước=0.404 sau=0.769
+trang 12: âm tiết hợp lệ trước=0.45 sau=0.9
+trang 13: âm tiết hợp lệ trước=0.519 sau=0.961
+trang 14: âm tiết hợp lệ trước=0.622 sau=0.99

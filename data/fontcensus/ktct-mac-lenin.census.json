@@ -1,0 +1,4324 @@
+{
+  "schema_version": "fontcensus.v1",
+  "pdf": "D:\\Wd\\PC\\Desktop\\file\\GIÁO TRÌNH KINH TẾ CHÍNH TRỊ MÁC - LÊ NIN (KHÔNG CHUYÊN).pdf",
+  "page_count": 284,
+  "pages_scanned": 50,
+  "pairs": [
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "n",
+      "count": 5423
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "h",
+      "count": 4803
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "t",
+      "count": 3301
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "c",
+      "count": 3048
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "g",
+      "count": 2503
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "i",
+      "count": 2502
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "a",
+      "count": 1608
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "u",
+      "count": 1370
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "r",
+      "count": 1067
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "đ",
+      "count": 979
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "o",
+      "count": 954
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "á",
+      "count": 935
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "à",
+      "count": 890
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "l",
+      "count": 800
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ư",
+      "count": 790
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "k",
+      "count": 647
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": ",",
+      "count": 641
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "v",
+      "count": 630
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "p",
+      "count": 583
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "s",
+      "count": 556
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "m",
+      "count": 550
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": ".",
+      "count": 548
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ó",
+      "count": 497
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ộ",
+      "count": 489
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ế",
+      "count": 476
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ả",
+      "count": 442
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ị",
+      "count": 430
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ủ",
+      "count": 425
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "y",
+      "count": 421
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ệ",
+      "count": 398
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ấ",
+      "count": 363
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "x",
+      "count": 347
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ê",
+      "count": 337
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ể",
+      "count": 333
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "n",
+      "count": 330
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ề",
+      "count": 321
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ợ",
+      "count": 312
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "d",
+      "count": 299
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "q",
+      "count": 295
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "í",
+      "count": 278
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "b",
+      "count": 276
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ậ",
+      "count": 268
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ứ",
+      "count": 249
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "h",
+      "count": 247
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ạ",
+      "count": 245
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ờ",
+      "count": 239
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "t",
+      "count": 227
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ự",
+      "count": 227
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ô",
+      "count": 226
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ì",
+      "count": 200
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ố",
+      "count": 200
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ơ",
+      "count": 197
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ữ",
+      "count": 159
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "g",
+      "count": 156
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ớ",
+      "count": 153
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ụ",
+      "count": 150
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ọ",
+      "count": 145
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "i",
+      "count": 144
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ổ",
+      "count": 144
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ã",
+      "count": 140
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "â",
+      "count": 137
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "a",
+      "count": 129
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "c",
+      "count": 129
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "M",
+      "count": 119
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ầ",
+      "count": 116
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "T",
+      "count": 106
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ở",
+      "count": 101
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ý",
+      "count": 91
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ĩ",
+      "count": 89
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "L",
+      "count": 82
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ù",
+      "count": 82
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "r",
+      "count": 80
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "-",
+      "count": 80
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ừ",
+      "count": 77
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "u",
+      "count": 76
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "N",
+      "count": 75
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ò",
+      "count": 75
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ặ",
+      "count": 75
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ú",
+      "count": 74
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "e",
+      "count": 73
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ử",
+      "count": 73
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ă",
+      "count": 72
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "n",
+      "count": 70
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "đ",
+      "count": 66
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "o",
+      "count": 62
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "C",
+      "count": 62
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "K",
+      "count": 59
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "V",
+      "count": 58
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "à",
+      "count": 56
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ư",
+      "count": 55
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "h",
+      "count": 54
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ỏ",
+      "count": 54
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "I",
+      "count": 52
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": ";",
+      "count": 51
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "s",
+      "count": 47
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ũ",
+      "count": 46
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "l",
+      "count": 45
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "á",
+      "count": 45
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ẩ",
+      "count": 45
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "1",
+      "count": 44
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "H",
+      "count": 44
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": ",",
+      "count": 42
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ỉ",
+      "count": 42
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ộ",
+      "count": 41
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": ":",
+      "count": 40
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "t",
+      "count": 39
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ủ",
+      "count": 38
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ị",
+      "count": 37
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "A",
+      "count": 37
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "X",
+      "count": 37
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "2",
+      "count": 36
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Đ",
+      "count": 36
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "D",
+      "count": 35
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "S",
+      "count": 35
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ả",
+      "count": 34
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ằ",
+      "count": 33
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ỷ",
+      "count": 31
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "c",
+      "count": 30
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "i",
+      "count": 30
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ấ",
+      "count": 30
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ồ",
+      "count": 30
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "m",
+      "count": 29
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "G",
+      "count": 29
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ỗ",
+      "count": 29
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ó",
+      "count": 28
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ệ",
+      "count": 28
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ắ",
+      "count": 28
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "P",
+      "count": 27
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "k",
+      "count": 26
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "x",
+      "count": 26
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": ")",
+      "count": 25
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "3",
+      "count": 25
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "g",
+      "count": 24
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "v",
+      "count": 24
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ố",
+      "count": 24
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "-",
+      "count": 23
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "b",
+      "count": 23
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "5",
+      "count": 23
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ẽ",
+      "count": 23
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "B",
+      "count": 22
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "H",
+      "count": 21
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ờ",
+      "count": 21
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "N",
+      "count": 20
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": ".",
+      "count": 20
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "T",
+      "count": 20
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "p",
+      "count": 20
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "y",
+      "count": 20
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ế",
+      "count": 20
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ợ",
+      "count": 20
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "C",
+      "count": 18
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "T",
+      "count": 18
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "(",
+      "count": 18
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "a",
+      "count": 17
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "\"",
+      "count": 17
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "4",
+      "count": 17
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "R",
+      "count": 17
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "é",
+      "count": 17
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ứ",
+      "count": 16
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "u",
+      "count": 15
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "d",
+      "count": 15
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ô",
+      "count": 15
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ể",
+      "count": 15
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "0",
+      "count": 15
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "q",
+      "count": 14
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ê",
+      "count": 14
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "í",
+      "count": 14
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ề",
+      "count": 14
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "7",
+      "count": 14
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "8",
+      "count": 14
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ễ",
+      "count": 14
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ỳ",
+      "count": 14
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": ".",
+      "count": 13
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": ")",
+      "count": 13
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "e",
+      "count": 13
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ì",
+      "count": 13
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ơ",
+      "count": 13
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "r",
+      "count": 12
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ổ",
+      "count": 12
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "9",
+      "count": 12
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "G",
+      "count": 11
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "k",
+      "count": 11
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "'",
+      "count": 11
+    },
+    {
+      "font": "TimesNewRomanPS-BoldItal",
+      "char": ".",
+      "count": 10
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "v",
+      "count": 10
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ế",
+      "count": 10
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ã",
+      "count": 10
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Q",
+      "count": 10
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Ă",
+      "count": 10
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "M",
+      "count": 9
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "á",
+      "count": 9
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ư",
+      "count": 9
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ứ",
+      "count": 9
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ậ",
+      "count": 9
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ụ",
+      "count": 9
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Á",
+      "count": 9
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ỹ",
+      "count": 9
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "I",
+      "count": 8
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "m",
+      "count": 8
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "à",
+      "count": 8
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ệ",
+      "count": 8
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "H",
+      "count": 8
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "K",
+      "count": 8
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "N",
+      "count": 8
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ẩ",
+      "count": 8
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ọ",
+      "count": 8
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "6",
+      "count": 8
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ẫ",
+      "count": 8
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "A",
+      "count": 7
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "p",
+      "count": 7
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ị",
+      "count": 7
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "L",
+      "count": 7
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ạ",
+      "count": 7
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ự",
+      "count": 7
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "À",
+      "count": 7
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ê",
+      "count": 6
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "í",
+      "count": 6
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ề",
+      "count": 6
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "M",
+      "count": 6
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ớ",
+      "count": 6
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "?",
+      "count": 6
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "”",
+      "count": 6
+    },
+    {
+      "font": "TimesNewRomanPS-BoldItal",
+      "char": "2",
+      "count": 5
+    },
+    {
+      "font": "TimesNewRomanPS-BoldItal",
+      "char": "H",
+      "count": 5
+    },
+    {
+      "font": "TimesNewRomanPS-BoldItal",
+      "char": "p",
+      "count": 5
+    },
+    {
+      "font": "TimesNewRomanPS-BoldItal",
+      "char": "ộ",
+      "count": 5
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "L",
+      "count": 5
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "P",
+      "count": 5
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "o",
+      "count": 5
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Ư",
+      "count": 5
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ủ",
+      "count": 5
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "C",
+      "count": 5
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "â",
+      "count": 5
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ồ",
+      "count": 5
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ở",
+      "count": 5
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "=",
+      "count": 5
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "õ",
+      "count": 5
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Ư",
+      "count": 5
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ẹ",
+      "count": 5
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Ị",
+      "count": 5
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "“",
+      "count": 5
+    },
+    {
+      "font": "TimesNewRomanPS-BoldItal",
+      "char": "1",
+      "count": 4
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "-",
+      "count": 4
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "1",
+      "count": 4
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "R",
+      "count": 4
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "V",
+      "count": 4
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "y",
+      "count": 4
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Á",
+      "count": 4
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ó",
+      "count": 4
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ă",
+      "count": 4
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ố",
+      "count": 4
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ờ",
+      "count": 4
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": ":",
+      "count": 4
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "G",
+      "count": 4
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "P",
+      "count": 4
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "Q",
+      "count": 4
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ò",
+      "count": 4
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ầ",
+      "count": 4
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ỏ",
+      "count": 4
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ừ",
+      "count": 4
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ử",
+      "count": 4
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ữ",
+      "count": 4
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "f",
+      "count": 4
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Â",
+      "count": 4
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Ê",
+      "count": 4
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Í",
+      "count": 4
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Ế",
+      "count": 4
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Ủ",
+      "count": 4
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": ",",
+      "count": 3
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "2",
+      "count": 3
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "3",
+      "count": 3
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Q",
+      "count": 3
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "U",
+      "count": 3
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "l",
+      "count": 3
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "q",
+      "count": 3
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "s",
+      "count": 3
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "À",
+      "count": 3
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Đ",
+      "count": 3
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "đ",
+      "count": 3
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Ậ",
+      "count": 3
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ậ",
+      "count": 3
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Ị",
+      "count": 3
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ộ",
+      "count": 3
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Ủ",
+      "count": 3
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "R",
+      "count": 3
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "S",
+      "count": 3
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "é",
+      "count": 3
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ă",
+      "count": 3
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ĩ",
+      "count": 3
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ặ",
+      "count": 3
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ỉ",
+      "count": 3
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "F",
+      "count": 3
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "U",
+      "count": 3
+    },
+    {
+      "font": "PalatinoLinotype-Italic",
+      "char": "C",
+      "count": 2
+    },
+    {
+      "font": "PalatinoLinotype-Italic",
+      "char": "g",
+      "count": 2
+    },
+    {
+      "font": "PalatinoLinotype-Italic",
+      "char": "h",
+      "count": 2
+    },
+    {
+      "font": "PalatinoLinotype-Italic",
+      "char": "n",
+      "count": 2
+    },
+    {
+      "font": "PalatinoLinotype-Italic",
+      "char": "ơ",
+      "count": 2
+    },
+    {
+      "font": "PalatinoLinotype-Italic",
+      "char": "ư",
+      "count": 2
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "4",
+      "count": 2
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "K",
+      "count": 2
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "S",
+      "count": 2
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Ê",
+      "count": 2
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Ó",
+      "count": 2
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ô",
+      "count": 2
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Ơ",
+      "count": 2
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ơ",
+      "count": 2
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Ể",
+      "count": 2
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Ờ",
+      "count": 2
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ở",
+      "count": 2
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Ợ",
+      "count": 2
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ụ",
+      "count": 2
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "(",
+      "count": 2
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "V",
+      "count": 2
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "f",
+      "count": 2
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ắ",
+      "count": 2
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ằ",
+      "count": 2
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "*",
+      "count": 2
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "W",
+      "count": 2
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Ó",
+      "count": 2
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Ý",
+      "count": 2
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ẳ",
+      "count": 2
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Ề",
+      "count": 2
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Ờ",
+      "count": 2
+    },
+    {
+      "font": "PalatinoLinotype-Italic",
+      "char": "1",
+      "count": 1
+    },
+    {
+      "font": "PalatinoLinotype-Italic",
+      "char": "2",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-BoldItal",
+      "char": "3",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-BoldItal",
+      "char": "h",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-BoldItal",
+      "char": "ê",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-BoldItal",
+      "char": "đ",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "D",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "O",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "x",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Â",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Í",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Ò",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Ô",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "â",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ò",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Ă",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ạ",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Ả",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ả",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Ấ",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ấ",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Ầ",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Ắ",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Ế",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ể",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ỉ",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ọ",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Ỏ",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Ố",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ổ",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Ớ",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ợ",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Ứ",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Ữ",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ự",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "2",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": ";",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "=",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "A",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "B",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "D",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "I",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "W",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "è",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ù",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ú",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "Đ",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "Ả",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ẫ",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "■",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "+",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "E",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "J",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Ã",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Ì",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Ú",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ç",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Ơ",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Ả",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Ấ",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Ậ",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ẵ",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ẻ",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Ố",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Ớ",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Ợ",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Ụ",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Ứ",
+      "count": 1
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "’",
+      "count": 1
+    }
+  ],
+  "contexts": [
+    {
+      "font": "PalatinoLinotype-Italic",
+      "char": "C",
+      "page": 2,
+      "line": "Chương 1"
+    },
+    {
+      "font": "PalatinoLinotype-Italic",
+      "char": "h",
+      "page": 2,
+      "line": "Chương 1"
+    },
+    {
+      "font": "PalatinoLinotype-Italic",
+      "char": "ư",
+      "page": 2,
+      "line": "Chương 1"
+    },
+    {
+      "font": "PalatinoLinotype-Italic",
+      "char": "ơ",
+      "page": 2,
+      "line": "Chương 1"
+    },
+    {
+      "font": "PalatinoLinotype-Italic",
+      "char": "n",
+      "page": 2,
+      "line": "Chương 1"
+    },
+    {
+      "font": "PalatinoLinotype-Italic",
+      "char": "g",
+      "page": 2,
+      "line": "Chương 1"
+    },
+    {
+      "font": "PalatinoLinotype-Italic",
+      "char": "1",
+      "page": 2,
+      "line": "Chương 1"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Đ",
+      "page": 2,
+      "line": "Đ ỐI TƯỢNG, PH Ư Ơ N G PH Á P N G H IÊ N c ứu"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Ố",
+      "page": 2,
+      "line": "Đ ỐI TƯỢNG, PH Ư Ơ N G PH Á P N G H IÊ N c ứu"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "I",
+      "page": 2,
+      "line": "Đ ỐI TƯỢNG, PH Ư Ơ N G PH Á P N G H IÊ N c ứu"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "T",
+      "page": 2,
+      "line": "Đ ỐI TƯỢNG, PH Ư Ơ N G PH Á P N G H IÊ N c ứu"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Ư",
+      "page": 2,
+      "line": "Đ ỐI TƯỢNG, PH Ư Ơ N G PH Á P N G H IÊ N c ứu"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Ợ",
+      "page": 2,
+      "line": "Đ ỐI TƯỢNG, PH Ư Ơ N G PH Á P N G H IÊ N c ứu"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "N",
+      "page": 2,
+      "line": "Đ ỐI TƯỢNG, PH Ư Ơ N G PH Á P N G H IÊ N c ứu"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "G",
+      "page": 2,
+      "line": "Đ ỐI TƯỢNG, PH Ư Ơ N G PH Á P N G H IÊ N c ứu"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": ",",
+      "page": 2,
+      "line": "Đ ỐI TƯỢNG, PH Ư Ơ N G PH Á P N G H IÊ N c ứu"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "P",
+      "page": 2,
+      "line": "Đ ỐI TƯỢNG, PH Ư Ơ N G PH Á P N G H IÊ N c ứu"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "H",
+      "page": 2,
+      "line": "Đ ỐI TƯỢNG, PH Ư Ơ N G PH Á P N G H IÊ N c ứu"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Ơ",
+      "page": 2,
+      "line": "Đ ỐI TƯỢNG, PH Ư Ơ N G PH Á P N G H IÊ N c ứu"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Á",
+      "page": 2,
+      "line": "Đ ỐI TƯỢNG, PH Ư Ơ N G PH Á P N G H IÊ N c ứu"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Ê",
+      "page": 2,
+      "line": "Đ ỐI TƯỢNG, PH Ư Ơ N G PH Á P N G H IÊ N c ứu"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "c",
+      "page": 2,
+      "line": "Đ ỐI TƯỢNG, PH Ư Ơ N G PH Á P N G H IÊ N c ứu"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ứ",
+      "page": 2,
+      "line": "Đ ỐI TƯỢNG, PH Ư Ơ N G PH Á P N G H IÊ N c ứu"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "u",
+      "page": 2,
+      "line": "Đ ỐI TƯỢNG, PH Ư Ơ N G PH Á P N G H IÊ N c ứu"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "V",
+      "page": 2,
+      "line": "VÀ CHỨC NĂNG CỦA KINH T Ế CH ÍNH TRỊ"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "À",
+      "page": 2,
+      "line": "VÀ CHỨC NĂNG CỦA KINH T Ế CH ÍNH TRỊ"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "C",
+      "page": 2,
+      "line": "VÀ CHỨC NĂNG CỦA KINH T Ế CH ÍNH TRỊ"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Ứ",
+      "page": 2,
+      "line": "VÀ CHỨC NĂNG CỦA KINH T Ế CH ÍNH TRỊ"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Ă",
+      "page": 2,
+      "line": "VÀ CHỨC NĂNG CỦA KINH T Ế CH ÍNH TRỊ"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Ủ",
+      "page": 2,
+      "line": "VÀ CHỨC NĂNG CỦA KINH T Ế CH ÍNH TRỊ"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "A",
+      "page": 2,
+      "line": "VÀ CHỨC NĂNG CỦA KINH T Ế CH ÍNH TRỊ"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "K",
+      "page": 2,
+      "line": "VÀ CHỨC NĂNG CỦA KINH T Ế CH ÍNH TRỊ"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Ế",
+      "page": 2,
+      "line": "VÀ CHỨC NĂNG CỦA KINH T Ế CH ÍNH TRỊ"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Í",
+      "page": 2,
+      "line": "VÀ CHỨC NĂNG CỦA KINH T Ế CH ÍNH TRỊ"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "R",
+      "page": 2,
+      "line": "VÀ CHỨC NĂNG CỦA KINH T Ế CH ÍNH TRỊ"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Ị",
+      "page": 2,
+      "line": "VÀ CHỨC NĂNG CỦA KINH T Ế CH ÍNH TRỊ"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "M",
+      "page": 2,
+      "line": "M Á C -L Ê N IN"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "-",
+      "page": 2,
+      "line": "M Á C -L Ê N IN"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "L",
+      "page": 2,
+      "line": "M Á C -L Ê N IN"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "N",
+      "page": 2,
+      "line": "Nội dung Chương 1 cung cấp những tri thức cơ bản về"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ộ",
+      "page": 2,
+      "line": "Nội dung Chương 1 cung cấp những tri thức cơ bản về"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "i",
+      "page": 2,
+      "line": "Nội dung Chương 1 cung cấp những tri thức cơ bản về"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "d",
+      "page": 2,
+      "line": "Nội dung Chương 1 cung cấp những tri thức cơ bản về"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "u",
+      "page": 2,
+      "line": "Nội dung Chương 1 cung cấp những tri thức cơ bản về"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "n",
+      "page": 2,
+      "line": "Nội dung Chương 1 cung cấp những tri thức cơ bản về"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "g",
+      "page": 2,
+      "line": "Nội dung Chương 1 cung cấp những tri thức cơ bản về"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "C",
+      "page": 2,
+      "line": "Nội dung Chương 1 cung cấp những tri thức cơ bản về"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "h",
+      "page": 2,
+      "line": "Nội dung Chương 1 cung cấp những tri thức cơ bản về"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ư",
+      "page": 2,
+      "line": "Nội dung Chương 1 cung cấp những tri thức cơ bản về"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ơ",
+      "page": 2,
+      "line": "Nội dung Chương 1 cung cấp những tri thức cơ bản về"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "1",
+      "page": 2,
+      "line": "Nội dung Chương 1 cung cấp những tri thức cơ bản về"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "c",
+      "page": 2,
+      "line": "Nội dung Chương 1 cung cấp những tri thức cơ bản về"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ấ",
+      "page": 2,
+      "line": "Nội dung Chương 1 cung cấp những tri thức cơ bản về"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "p",
+      "page": 2,
+      "line": "Nội dung Chương 1 cung cấp những tri thức cơ bản về"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ữ",
+      "page": 2,
+      "line": "Nội dung Chương 1 cung cấp những tri thức cơ bản về"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "t",
+      "page": 2,
+      "line": "Nội dung Chương 1 cung cấp những tri thức cơ bản về"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "r",
+      "page": 2,
+      "line": "Nội dung Chương 1 cung cấp những tri thức cơ bản về"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ứ",
+      "page": 2,
+      "line": "Nội dung Chương 1 cung cấp những tri thức cơ bản về"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "b",
+      "page": 2,
+      "line": "Nội dung Chương 1 cung cấp những tri thức cơ bản về"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ả",
+      "page": 2,
+      "line": "Nội dung Chương 1 cung cấp những tri thức cơ bản về"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "v",
+      "page": 2,
+      "line": "Nội dung Chương 1 cung cấp những tri thức cơ bản về"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ề",
+      "page": 2,
+      "line": "Nội dung Chương 1 cung cấp những tri thức cơ bản về"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "s",
+      "page": 2,
+      "line": "sự ra đời và phát triển của môn học kinh tế chính trị Mác -"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ự",
+      "page": 2,
+      "line": "sự ra đời và phát triển của môn học kinh tế chính trị Mác -"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "a",
+      "page": 2,
+      "line": "sự ra đời và phát triển của môn học kinh tế chính trị Mác -"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "đ",
+      "page": 2,
+      "line": "sự ra đời và phát triển của môn học kinh tế chính trị Mác -"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ờ",
+      "page": 2,
+      "line": "sự ra đời và phát triển của môn học kinh tế chính trị Mác -"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "à",
+      "page": 2,
+      "line": "sự ra đời và phát triển của môn học kinh tế chính trị Mác -"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "á",
+      "page": 2,
+      "line": "sự ra đời và phát triển của môn học kinh tế chính trị Mác -"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ể",
+      "page": 2,
+      "line": "sự ra đời và phát triển của môn học kinh tế chính trị Mác -"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ủ",
+      "page": 2,
+      "line": "sự ra đời và phát triển của môn học kinh tế chính trị Mác -"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "m",
+      "page": 2,
+      "line": "sự ra đời và phát triển của môn học kinh tế chính trị Mác -"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ô",
+      "page": 2,
+      "line": "sự ra đời và phát triển của môn học kinh tế chính trị Mác -"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ọ",
+      "page": 2,
+      "line": "sự ra đời và phát triển của môn học kinh tế chính trị Mác -"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "k",
+      "page": 2,
+      "line": "sự ra đời và phát triển của môn học kinh tế chính trị Mác -"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ế",
+      "page": 2,
+      "line": "sự ra đời và phát triển của môn học kinh tế chính trị Mác -"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "í",
+      "page": 2,
+      "line": "sự ra đời và phát triển của môn học kinh tế chính trị Mác -"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ị",
+      "page": 2,
+      "line": "sự ra đời và phát triển của môn học kinh tế chính trị Mác -"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "M",
+      "page": 2,
+      "line": "sự ra đời và phát triển của môn học kinh tế chính trị Mác -"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "-",
+      "page": 2,
+      "line": "sự ra đời và phát triển của môn học kinh tế chính trị Mác -"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "L",
+      "page": 2,
+      "line": "Lênin; về đối tượng nghiên cứu, phương pháp nghiên cứu"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ê",
+      "page": 2,
+      "line": "Lênin; về đối tượng nghiên cứu, phương pháp nghiên cứu"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": ";",
+      "page": 2,
+      "line": "Lênin; về đối tượng nghiên cứu, phương pháp nghiên cứu"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ố",
+      "page": 2,
+      "line": "Lênin; về đối tượng nghiên cứu, phương pháp nghiên cứu"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ợ",
+      "page": 2,
+      "line": "Lênin; về đối tượng nghiên cứu, phương pháp nghiên cứu"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": ",",
+      "page": 2,
+      "line": "Lênin; về đối tượng nghiên cứu, phương pháp nghiên cứu"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ă",
+      "page": 2,
+      "line": "và chức năng của khoa học kinh tế chính trị Mác - Lênin"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "o",
+      "page": 2,
+      "line": "và chức năng của khoa học kinh tế chính trị Mác - Lênin"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ậ",
+      "page": 2,
+      "line": "trong nhận thức cũng như trong thực tiễn. Trên cơ sồ đó,"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ũ",
+      "page": 2,
+      "line": "trong nhận thức cũng như trong thực tiễn. Trên cơ sồ đó,"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ễ",
+      "page": 2,
+      "line": "trong nhận thức cũng như trong thực tiễn. Trên cơ sồ đó,"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": ".",
+      "page": 2,
+      "line": "trong nhận thức cũng như trong thực tiễn. Trên cơ sồ đó,"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "T",
+      "page": 2,
+      "line": "trong nhận thức cũng như trong thực tiễn. Trên cơ sồ đó,"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ồ",
+      "page": 2,
+      "line": "trong nhận thức cũng như trong thực tiễn. Trên cơ sồ đó,"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ó",
+      "page": 2,
+      "line": "trong nhận thức cũng như trong thực tiễn. Trên cơ sồ đó,"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ì",
+      "page": 2,
+      "line": "sinh viên hiểu được sự hình thành, phát triển nội dung"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ý",
+      "page": 2,
+      "line": "được ý nghĩa của môn học đối với bản thân khi tham gia các"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ĩ",
+      "page": 2,
+      "line": "được ý nghĩa của môn học đối với bản thân khi tham gia các"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ớ",
+      "page": 2,
+      "line": "được ý nghĩa của môn học đối với bản thân khi tham gia các"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "â",
+      "page": 2,
+      "line": "được ý nghĩa của môn học đối với bản thân khi tham gia các"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ạ",
+      "page": 2,
+      "line": "hoạt động kinh tế - xã hội."
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "x",
+      "page": 2,
+      "line": "hoạt động kinh tế - xã hội."
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ã",
+      "page": 2,
+      "line": "hoạt động kinh tế - xã hội."
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "I",
+      "page": 2,
+      "line": "I- KHÁI QUÁT Sự HÌNH THÀNH VÀ PHÁT TRIEN"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "K",
+      "page": 2,
+      "line": "I- KHÁI QUÁT Sự HÌNH THÀNH VÀ PHÁT TRIEN"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "H",
+      "page": 2,
+      "line": "I- KHÁI QUÁT Sự HÌNH THÀNH VÀ PHÁT TRIEN"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Á",
+      "page": 2,
+      "line": "I- KHÁI QUÁT Sự HÌNH THÀNH VÀ PHÁT TRIEN"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Q",
+      "page": 2,
+      "line": "I- KHÁI QUÁT Sự HÌNH THÀNH VÀ PHÁT TRIEN"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "U",
+      "page": 2,
+      "line": "I- KHÁI QUÁT Sự HÌNH THÀNH VÀ PHÁT TRIEN"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "S",
+      "page": 2,
+      "line": "I- KHÁI QUÁT Sự HÌNH THÀNH VÀ PHÁT TRIEN"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Ì",
+      "page": 2,
+      "line": "I- KHÁI QUÁT Sự HÌNH THÀNH VÀ PHÁT TRIEN"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "À",
+      "page": 2,
+      "line": "I- KHÁI QUÁT Sự HÌNH THÀNH VÀ PHÁT TRIEN"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "V",
+      "page": 2,
+      "line": "I- KHÁI QUÁT Sự HÌNH THÀNH VÀ PHÁT TRIEN"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "P",
+      "page": 2,
+      "line": "I- KHÁI QUÁT Sự HÌNH THÀNH VÀ PHÁT TRIEN"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "R",
+      "page": 2,
+      "line": "I- KHÁI QUÁT Sự HÌNH THÀNH VÀ PHÁT TRIEN"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "E",
+      "page": 2,
+      "line": "I- KHÁI QUÁT Sự HÌNH THÀNH VÀ PHÁT TRIEN"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Ủ",
+      "page": 2,
+      "line": "CỦA KINH TẾ CHÍNH TRỊ MÁC - LÊNIN"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "A",
+      "page": 2,
+      "line": "CỦA KINH TẾ CHÍNH TRỊ MÁC - LÊNIN"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Ế",
+      "page": 2,
+      "line": "CỦA KINH TẾ CHÍNH TRỊ MÁC - LÊNIN"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Í",
+      "page": 2,
+      "line": "CỦA KINH TẾ CHÍNH TRỊ MÁC - LÊNIN"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Ị",
+      "page": 2,
+      "line": "CỦA KINH TẾ CHÍNH TRỊ MÁC - LÊNIN"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Ê",
+      "page": 2,
+      "line": "CỦA KINH TẾ CHÍNH TRỊ MÁC - LÊNIN"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ò",
+      "page": 2,
+      "line": "Trong dòng chảy tư tưỏng kinh tế của nhân loại kể từ"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "y",
+      "page": 2,
+      "line": "Trong dòng chảy tư tưỏng kinh tế của nhân loại kể từ"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ỏ",
+      "page": 2,
+      "line": "Trong dòng chảy tư tưỏng kinh tế của nhân loại kể từ"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "l",
+      "page": 2,
+      "line": "Trong dòng chảy tư tưỏng kinh tế của nhân loại kể từ"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ừ",
+      "page": 2,
+      "line": "Trong dòng chảy tư tưỏng kinh tế của nhân loại kể từ"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ỳ",
+      "page": 2,
+      "line": "thời kỳ cổ đại cho tới ngày nay, do đặc thù về trình độ"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ổ",
+      "page": 2,
+      "line": "thời kỳ cổ đại cho tới ngày nay, do đặc thù về trình độ"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ặ",
+      "page": 2,
+      "line": "thời kỳ cổ đại cho tới ngày nay, do đặc thù về trình độ"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ù",
+      "page": 2,
+      "line": "thời kỳ cổ đại cho tới ngày nay, do đặc thù về trình độ"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ỗ",
+      "page": 2,
+      "line": "phát triển ứng với mỗi giai đoạn lịch sử, mỗi nền sản xuất"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ử",
+      "page": 2,
+      "line": "phát triển ứng với mỗi giai đoạn lịch sử, mỗi nền sản xuất"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ở",
+      "page": 2,
+      "line": "xã hội đã hình thành nhiều tư tưởng, trường phái lý luận"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "q",
+      "page": 3,
+      "line": "nhận thức, lập trường tư tưởng và quan điểm lợi ích của"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ú",
+      "page": 3,
+      "line": "chúng là kết quả của quá trình không ngừng hoàn thiện."
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ệ",
+      "page": 3,
+      "line": "chúng là kết quả của quá trình không ngừng hoàn thiện."
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "e",
+      "page": 3,
+      "line": "của nhân loại, được hình thành và phát triển theo lôgíc"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "k",
+      "page": 3,
+      "line": "Thuật ngữ khoa học kinh tế chinh trị được xuất hiện ở"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "i",
+      "page": 3,
+      "line": "Thuật ngữ khoa học kinh tế chinh trị được xuất hiện ở"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "n",
+      "page": 3,
+      "line": "Thuật ngữ khoa học kinh tế chinh trị được xuất hiện ở"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "h",
+      "page": 3,
+      "line": "Thuật ngữ khoa học kinh tế chinh trị được xuất hiện ở"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "t",
+      "page": 3,
+      "line": "Thuật ngữ khoa học kinh tế chinh trị được xuất hiện ở"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ế",
+      "page": 3,
+      "line": "Thuật ngữ khoa học kinh tế chinh trị được xuất hiện ở"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "c",
+      "page": 3,
+      "line": "Thuật ngữ khoa học kinh tế chinh trị được xuất hiện ở"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "r",
+      "page": 3,
+      "line": "Thuật ngữ khoa học kinh tế chinh trị được xuất hiện ở"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ị",
+      "page": 3,
+      "line": "Thuật ngữ khoa học kinh tế chinh trị được xuất hiện ở"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Â",
+      "page": 3,
+      "line": "châu Âu vào năm 1615 trong tác phẩm Chuyên luận về"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "6",
+      "page": 3,
+      "line": "châu Âu vào năm 1615 trong tác phẩm Chuyên luận về"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "5",
+      "page": 3,
+      "line": "châu Âu vào năm 1615 trong tác phẩm Chuyên luận về"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ẩ",
+      "page": 3,
+      "line": "châu Âu vào năm 1615 trong tác phẩm Chuyên luận về"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "C",
+      "page": 3,
+      "line": "châu Âu vào năm 1615 trong tác phẩm Chuyên luận về"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "u",
+      "page": 3,
+      "line": "châu Âu vào năm 1615 trong tác phẩm Chuyên luận về"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "y",
+      "page": 3,
+      "line": "châu Âu vào năm 1615 trong tác phẩm Chuyên luận về"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ê",
+      "page": 3,
+      "line": "châu Âu vào năm 1615 trong tác phẩm Chuyên luận về"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "l",
+      "page": 3,
+      "line": "châu Âu vào năm 1615 trong tác phẩm Chuyên luận về"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ậ",
+      "page": 3,
+      "line": "châu Âu vào năm 1615 trong tác phẩm Chuyên luận về"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "v",
+      "page": 3,
+      "line": "châu Âu vào năm 1615 trong tác phẩm Chuyên luận về"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ề",
+      "page": 3,
+      "line": "châu Âu vào năm 1615 trong tác phẩm Chuyên luận về"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ỉ",
+      "page": 3,
+      "line": "kỉnh tê' chính trị (Traicté de r oeconomie politique, dédié"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "'",
+      "page": 3,
+      "line": "kỉnh tê' chính trị (Traicté de r oeconomie politique, dédié"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "í",
+      "page": 3,
+      "line": "kỉnh tê' chính trị (Traicté de r oeconomie politique, dédié"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "(",
+      "page": 3,
+      "line": "kỉnh tê' chính trị (Traicté de r oeconomie politique, dédié"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "T",
+      "page": 3,
+      "line": "kỉnh tê' chính trị (Traicté de r oeconomie politique, dédié"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "a",
+      "page": 3,
+      "line": "kỉnh tê' chính trị (Traicté de r oeconomie politique, dédié"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "é",
+      "page": 3,
+      "line": "kỉnh tê' chính trị (Traicté de r oeconomie politique, dédié"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "d",
+      "page": 3,
+      "line": "kỉnh tê' chính trị (Traicté de r oeconomie politique, dédié"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "e",
+      "page": 3,
+      "line": "kỉnh tê' chính trị (Traicté de r oeconomie politique, dédié"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "o",
+      "page": 3,
+      "line": "kỉnh tê' chính trị (Traicté de r oeconomie politique, dédié"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "m",
+      "page": 3,
+      "line": "kỉnh tê' chính trị (Traicté de r oeconomie politique, dédié"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "p",
+      "page": 3,
+      "line": "kỉnh tê' chính trị (Traicté de r oeconomie politique, dédié"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "q",
+      "page": 3,
+      "line": "kỉnh tê' chính trị (Traicté de r oeconomie politique, dédié"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": ",",
+      "page": 3,
+      "line": "kỉnh tê' chính trị (Traicté de r oeconomie politique, dédié"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "R",
+      "page": 3,
+      "line": "au Roy et à la Reyne mère du Roy) của nhà kinh tế người"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "à",
+      "page": 3,
+      "line": "au Roy et à la Reyne mère du Roy) của nhà kinh tế người"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "è",
+      "page": 3,
+      "line": "au Roy et à la Reyne mère du Roy) của nhà kinh tế người"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": ")",
+      "page": 3,
+      "line": "au Roy et à la Reyne mère du Roy) của nhà kinh tế người"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "é",
+      "page": 3,
+      "line": "Pháp Autoine de Montchrétien. Trong tác phẩm này, tác"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": ".",
+      "page": 3,
+      "line": "giả đề xuất môn khoa học mới - môn kinh tê'chính trị. Tuy"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ỉ",
+      "page": 3,
+      "line": "nhiên, tác phẩm này mối chỉ là phác thảo về môn học kinh"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ỷ",
+      "page": 3,
+      "line": "tế chính trị. Tối thế kỷ XVIII, vổi sự xuất hiện hệ thống lý"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "X",
+      "page": 3,
+      "line": "tế chính trị. Tối thế kỷ XVIII, vổi sự xuất hiện hệ thống lý"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "2",
+      "page": 3,
+      "line": "12"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": ":",
+      "page": 4,
+      "line": "được khái quát qua hai thời kỳ lịch sử như sau:"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ứ",
+      "page": 4,
+      "line": "Thứ nhất, từ thời cổ đại đến thế kỷ XVIIL"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ấ",
+      "page": 4,
+      "line": "Thứ nhất, từ thời cổ đại đến thế kỷ XVIIL"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "(",
+      "page": 4,
+      "line": "Trong thời kỳ cổ đại, trung đại (từ thế kỷ XV về trước),"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": ")",
+      "page": 4,
+      "line": "Trong thời kỳ cổ đại, trung đại (từ thế kỷ XV về trước),"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ầ",
+      "page": 4,
+      "line": "có đầy đủ những tiền đề cần thiết cho sự hình thành các lý"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "W",
+      "page": 4,
+      "line": "Willian Stafford, Thomas Mun (Anh); Gasparo Scaruffi,"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "f",
+      "page": 4,
+      "line": "Willian Stafford, Thomas Mun (Anh); Gasparo Scaruffi,"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "G",
+      "page": 4,
+      "line": "Willian Stafford, Thomas Mun (Anh); Gasparo Scaruffi,"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Ý",
+      "page": 4,
+      "line": "Antonso Serra (Ý); A. Montchrétien (Pháp). Trong thời kỳ"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "D",
+      "page": 4,
+      "line": "Do vậy, chủ nghĩa trọng thương dành trọng tâm vào"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ụ",
+      "page": 4,
+      "line": "khái quát đúng mục đích của các nhà tư bản là tìm kiếm"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "3",
+      "page": 4,
+      "line": "13"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ằ",
+      "page": 5,
+      "line": "thiếu tính khoa học khi cho rằng nguồn gốc của lợi nhuận là"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ẻ",
+      "page": 5,
+      "line": "từ thương nghiệp, thông qua việc mua rẻ, bán đắt."
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ắ",
+      "page": 5,
+      "line": "từ thương nghiệp, thông qua việc mua rẻ, bán đắt."
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "B",
+      "page": 5,
+      "line": "Pierr Boisguillebert, François Quesney, Jacques Turgot."
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "F",
+      "page": 5,
+      "line": "Pierr Boisguillebert, François Quesney, Jacques Turgot."
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ç",
+      "page": 5,
+      "line": "Pierr Boisguillebert, François Quesney, Jacques Turgot."
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "J",
+      "page": 5,
+      "line": "Pierr Boisguillebert, François Quesney, Jacques Turgot."
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Đ",
+      "page": 5,
+      "line": "lợi nhuận, tái sản xuất. Đây là những đóng góp quan"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "4",
+      "page": 5,
+      "line": "14"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ổ",
+      "page": 6,
+      "line": "khoa học rất lớn của cấc đại biểu kinh tế chính trị cổ điển"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ô",
+      "page": 6,
+      "line": "Như vậy, kinh tế chính trị là môn khoa học kinh tế"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ọ",
+      "page": 6,
+      "line": "Như vậy, kinh tế chính trị là môn khoa học kinh tế"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "g",
+      "page": 6,
+      "line": "nghiên cứu các quan hệ kinh tế để tìm ra các quy luật chi"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "á",
+      "page": 6,
+      "line": "nghiên cứu các quan hệ kinh tế để tìm ra các quy luật chi"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ệ",
+      "page": 6,
+      "line": "nghiên cứu các quan hệ kinh tế để tìm ra các quy luật chi"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "đ",
+      "page": 6,
+      "line": "nghiên cứu các quan hệ kinh tế để tìm ra các quy luật chi"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ể",
+      "page": 6,
+      "line": "nghiên cứu các quan hệ kinh tế để tìm ra các quy luật chi"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ì",
+      "page": 6,
+      "line": "nghiên cứu các quan hệ kinh tế để tìm ra các quy luật chi"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ố",
+      "page": 6,
+      "line": "phối sự vận động của cắc hiện tượng và quá trình hoạt"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "s",
+      "page": 6,
+      "line": "phối sự vận động của cắc hiện tượng và quá trình hoạt"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ự",
+      "page": 6,
+      "line": "phối sự vận động của cắc hiện tượng và quá trình hoạt"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ộ",
+      "page": 6,
+      "line": "phối sự vận động của cắc hiện tượng và quá trình hoạt"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ủ",
+      "page": 6,
+      "line": "phối sự vận động của cắc hiện tượng và quá trình hoạt"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ắ",
+      "page": 6,
+      "line": "phối sự vận động của cắc hiện tượng và quá trình hoạt"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ư",
+      "page": 6,
+      "line": "phối sự vận động của cắc hiện tượng và quá trình hoạt"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ợ",
+      "page": 6,
+      "line": "phối sự vận động của cắc hiện tượng và quá trình hoạt"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ạ",
+      "page": 6,
+      "line": "phối sự vận động của cắc hiện tượng và quá trình hoạt"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ờ",
+      "page": 6,
+      "line": "động kinh tế của con người tương ứng với những trình độ"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ơ",
+      "page": 6,
+      "line": "động kinh tế của con người tương ứng với những trình độ"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ớ",
+      "page": 6,
+      "line": "động kinh tế của con người tương ứng với những trình độ"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ữ",
+      "page": 6,
+      "line": "động kinh tế của con người tương ứng với những trình độ"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ả",
+      "page": 6,
+      "line": "phát triển nhất định của nền sản xuất xã hội."
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "x",
+      "page": 6,
+      "line": "phát triển nhất định của nền sản xuất xã hội."
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ã",
+      "page": 6,
+      "line": "phát triển nhất định của nền sản xuất xã hội."
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ẹ",
+      "page": 6,
+      "line": "tục đi sâu vào phân tích, luận giải cấẹ quan hệ xã hội"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ỹ",
+      "page": 7,
+      "line": "quốíc gia châu Âu, Bắc Mỹ cho đến ngày nay."
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "8",
+      "page": 7,
+      "line": "chuẩn xác. c. Mác (1818 - 1883) đã kế thừa trực tiếp"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Ă",
+      "page": 7,
+      "line": "Ph. Ăngghen (1820 - 1895) cũng là ngưòi có công lao vĩ đại"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "0",
+      "page": 7,
+      "line": "Ph. Ăngghen (1820 - 1895) cũng là ngưòi có công lao vĩ đại"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "9",
+      "page": 7,
+      "line": "Ph. Ăngghen (1820 - 1895) cũng là ngưòi có công lao vĩ đại"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "b",
+      "page": 7,
+      "line": "được thể hiện tập trung và cô đọng nhất trong bộ Tư bản."
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "7",
+      "page": 8,
+      "line": "(1870 - 1924) tiếp tục kế thừa, bổ sung, phát triển lý luận"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "M",
+      "page": 8,
+      "line": "tế chính trị Mấc - Lênin."
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "-",
+      "page": 8,
+      "line": "tế chính trị Mấc - Lênin."
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "L",
+      "page": 8,
+      "line": "tế chính trị Mấc - Lênin."
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "\"",
+      "page": 9,
+      "line": "của c. Mác với nhiều công trình được công bô\" trên khắp"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Ố",
+      "page": 10,
+      "line": "II- ĐỐI TƯỢNG, MỤC ĐÍCH VÀ PHƯƠNG PHÁP"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Ư",
+      "page": 10,
+      "line": "II- ĐỐI TƯỢNG, MỤC ĐÍCH VÀ PHƯƠNG PHÁP"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Ợ",
+      "page": 10,
+      "line": "II- ĐỐI TƯỢNG, MỤC ĐÍCH VÀ PHƯƠNG PHÁP"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Ụ",
+      "page": 10,
+      "line": "II- ĐỐI TƯỢNG, MỤC ĐÍCH VÀ PHƯƠNG PHÁP"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Ơ",
+      "page": 10,
+      "line": "II- ĐỐI TƯỢNG, MỤC ĐÍCH VÀ PHƯƠNG PHÁP"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Ú",
+      "page": 10,
+      "line": "NGHIÊN CÚƯ CỦA KINH TẾ CHÍNH TRỊ"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "1",
+      "page": 10,
+      "line": "1. Đối tượng nghiên cứu của kinh tế chính trị"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": ".",
+      "page": 10,
+      "line": "1. Đối tượng nghiên cứu của kinh tế chính trị"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ố",
+      "page": 10,
+      "line": "1. Đối tượng nghiên cứu của kinh tế chính trị"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "i",
+      "page": 10,
+      "line": "1. Đối tượng nghiên cứu của kinh tế chính trị"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "t",
+      "page": 10,
+      "line": "1. Đối tượng nghiên cứu của kinh tế chính trị"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ư",
+      "page": 10,
+      "line": "1. Đối tượng nghiên cứu của kinh tế chính trị"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ợ",
+      "page": 10,
+      "line": "1. Đối tượng nghiên cứu của kinh tế chính trị"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "n",
+      "page": 10,
+      "line": "1. Đối tượng nghiên cứu của kinh tế chính trị"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "g",
+      "page": 10,
+      "line": "1. Đối tượng nghiên cứu của kinh tế chính trị"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "h",
+      "page": 10,
+      "line": "1. Đối tượng nghiên cứu của kinh tế chính trị"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ê",
+      "page": 10,
+      "line": "1. Đối tượng nghiên cứu của kinh tế chính trị"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ủ",
+      "page": 10,
+      "line": "1. Đối tượng nghiên cứu của kinh tế chính trị"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "a",
+      "page": 10,
+      "line": "1. Đối tượng nghiên cứu của kinh tế chính trị"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "k",
+      "page": 10,
+      "line": "1. Đối tượng nghiên cứu của kinh tế chính trị"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ế",
+      "page": 10,
+      "line": "1. Đối tượng nghiên cứu của kinh tế chính trị"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "í",
+      "page": 10,
+      "line": "1. Đối tượng nghiên cứu của kinh tế chính trị"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "r",
+      "page": 10,
+      "line": "1. Đối tượng nghiên cứu của kinh tế chính trị"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ị",
+      "page": 10,
+      "line": "1. Đối tượng nghiên cứu của kinh tế chính trị"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "á",
+      "page": 10,
+      "line": "Mác - Lênin"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldItal",
+      "char": "H",
+      "page": 11,
+      "line": "Hộp 1.1. Quan niệm của A. Smith"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldItal",
+      "char": "ộ",
+      "page": 11,
+      "line": "Hộp 1.1. Quan niệm của A. Smith"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldItal",
+      "char": "p",
+      "page": 11,
+      "line": "Hộp 1.1. Quan niệm của A. Smith"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldItal",
+      "char": "1",
+      "page": 11,
+      "line": "Hộp 1.1. Quan niệm của A. Smith"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldItal",
+      "char": ".",
+      "page": 11,
+      "line": "Hộp 1.1. Quan niệm của A. Smith"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Q",
+      "page": 11,
+      "line": "Hộp 1.1. Quan niệm của A. Smith"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ệ",
+      "page": 11,
+      "line": "Hộp 1.1. Quan niệm của A. Smith"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "m",
+      "page": 11,
+      "line": "Hộp 1.1. Quan niệm của A. Smith"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "S",
+      "page": 11,
+      "line": "Hộp 1.1. Quan niệm của A. Smith"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "v",
+      "page": 11,
+      "line": "về kinh tế chính trị"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ề",
+      "page": 11,
+      "line": "về kinh tế chính trị"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "N",
+      "page": 11,
+      "line": "Nguồn: Ả. Smith: A n Inguừy in to the N ature and Causes"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ồ",
+      "page": 11,
+      "line": "Nguồn: Ả. Smith: A n Inguừy in to the N ature and Causes"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": ":",
+      "page": 11,
+      "line": "Nguồn: Ả. Smith: A n Inguừy in to the N ature and Causes"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "Ả",
+      "page": 11,
+      "line": "Nguồn: Ả. Smith: A n Inguừy in to the N ature and Causes"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "A",
+      "page": 11,
+      "line": "Nguồn: Ả. Smith: A n Inguừy in to the N ature and Causes"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "I",
+      "page": 11,
+      "line": "Nguồn: Ả. Smith: A n Inguừy in to the N ature and Causes"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ừ",
+      "page": 11,
+      "line": "Nguồn: Ả. Smith: A n Inguừy in to the N ature and Causes"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "f",
+      "page": 11,
+      "line": "of the Wealth of Nations, 1776."
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "W",
+      "page": 11,
+      "line": "of the Wealth of Nations, 1776."
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "õ",
+      "page": 12,
+      "line": "c. Mác thể hiện rõ nhất trong bộ Tư bản. Cụ thể, c. Mác"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ẩ",
+      "page": 12,
+      "line": "chủ nghĩa và mục đích cuối cùng của bộ Tư bẩn là tìm ra"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "“",
+      "page": 12,
+      "line": "Theo nghĩa rộng, Ph. Ăngghen cho rằng: “Kinh tế"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ó",
+      "page": 12,
+      "line": "tùy từng thế hệ. Bởi vậy, không thể có cùng một môn kinh"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ù",
+      "page": 12,
+      "line": "tùy từng thế hệ. Bởi vậy, không thể có cùng một môn kinh"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "”",
+      "page": 12,
+      "line": "dụng, nói chung, cho sản xuất và trao đổi”1."
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Ã",
+      "page": 13,
+      "line": "của c. Mác và Ph. Ãngghen về đối tượng nghiên cứu của"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ĩ",
+      "page": 14,
+      "line": "Khái quát lại, đốĩ tượng nghiên cứu của kinh tê' chính"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ặ",
+      "page": 14,
+      "line": "đổi mà các quan hệ này được đặt trong sự liên hệ biện"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ú",
+      "page": 14,
+      "line": "kiến trúc thượng tầng tương ứng của phương thức sản"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ầ",
+      "page": 14,
+      "line": "kiến trúc thượng tầng tương ứng của phương thức sản"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ẳ",
+      "page": 15,
+      "line": "triển kinh tế thị trưòng. Các nhà kinh điển khẳng định,"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "2",
+      "page": 15,
+      "line": "2. Mục đích nghiên cứu của kinh tế chính trị"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ụ",
+      "page": 15,
+      "line": "2. Mục đích nghiên cứu của kinh tế chính trị"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "đ",
+      "page": 15,
+      "line": "2. Mục đích nghiên cứu của kinh tế chính trị"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ẽ",
+      "page": 16,
+      "line": "họ. Khi vận dụng đúng các quy luật kinh tế, sẽ tạo ra các"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldItal",
+      "char": "2",
+      "page": 17,
+      "line": "Hộp 1.2. Quy luật kinh tế và chính sách kinh tế"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "y",
+      "page": 17,
+      "line": "Hộp 1.2. Quy luật kinh tế và chính sách kinh tế"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "l",
+      "page": 17,
+      "line": "Hộp 1.2. Quy luật kinh tế và chính sách kinh tế"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ậ",
+      "page": 17,
+      "line": "Hộp 1.2. Quy luật kinh tế và chính sách kinh tế"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "à",
+      "page": 17,
+      "line": "Hộp 1.2. Quy luật kinh tế và chính sách kinh tế"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "s",
+      "page": 17,
+      "line": "Hộp 1.2. Quy luật kinh tế và chính sách kinh tế"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "3",
+      "page": 18,
+      "line": "3. Phương pháp nghiên cứu của kinh tế chính trị"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ơ",
+      "page": 18,
+      "line": "3. Phương pháp nghiên cứu của kinh tế chính trị"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "p",
+      "page": 18,
+      "line": "3. Phương pháp nghiên cứu của kinh tế chính trị"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ẫ",
+      "page": 19,
+      "line": "cứu những yếu tố ngẫu nhiên, những hiện tượng tạm thòi,"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Ứ",
+      "page": 20,
+      "line": "III- CHỨC NĂNG CỦA KINH TẾ CHÍNH TRỊ"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ă",
+      "page": 20,
+      "line": "1. Chức năng nhận thức"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ở",
+      "page": 21,
+      "line": "thức được ở tầng sâu hơn, xuyên qua các quan hệ phức tạp"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ự",
+      "page": 21,
+      "line": "2. Chức năng thực tiến"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ở",
+      "page": 22,
+      "line": "3. Chức năng tư tưởng"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "4",
+      "page": 23,
+      "line": "4. Chức năng phương pháp luận"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Ó",
+      "page": 23,
+      "line": "TÓM TẮT CHƯƠNG"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Ắ",
+      "page": 23,
+      "line": "TÓM TẮT CHƯƠNG"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "U",
+      "page": 24,
+      "line": "CÁC THUẬT NGỮ CẦN GHI NHỚ"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Ậ",
+      "page": 24,
+      "line": "CÁC THUẬT NGỮ CẦN GHI NHỚ"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Ữ",
+      "page": 24,
+      "line": "CÁC THUẬT NGỮ CẦN GHI NHỚ"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Ầ",
+      "page": 24,
+      "line": "CÁC THUẬT NGỮ CẦN GHI NHỚ"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Ớ",
+      "page": 24,
+      "line": "CÁC THUẬT NGỮ CẦN GHI NHỚ"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "K",
+      "page": 24,
+      "line": "Kinh tê' chính trị, chủ nghĩa trọng thương, chủ nghĩa"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Ấ",
+      "page": 24,
+      "line": "VẤN ĐỂ THẢO LUẬN"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Ể",
+      "page": 24,
+      "line": "VẤN ĐỂ THẢO LUẬN"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Ả",
+      "page": 24,
+      "line": "VẤN ĐỂ THẢO LUẬN"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "O",
+      "page": 24,
+      "line": "VẤN ĐỂ THẢO LUẬN"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "?",
+      "page": 24,
+      "line": "của nhân loại?"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Â",
+      "page": 24,
+      "line": "CÂU HỎI ÔN TẬP"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Ỏ",
+      "page": 24,
+      "line": "CÂU HỎI ÔN TẬP"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Ô",
+      "page": 24,
+      "line": "CÂU HỎI ÔN TẬP"
+    },
+    {
+      "font": "PalatinoLinotype-Italic",
+      "char": "2",
+      "page": 25,
+      "line": "Chương 2"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Ờ",
+      "page": 25,
+      "line": "HÀNG HÓA, TH Ị TRƯỜNG VÀ VAI TRÒ"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "Ò",
+      "page": 25,
+      "line": "HÀNG HÓA, TH Ị TRƯỜNG VÀ VAI TRÒ"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Ậ",
+      "page": 26,
+      "line": "I- LÝ LUẬN CỦA c. MÁC VỀ SẢN XUẤT HÀNG HÓA"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Ề",
+      "page": 26,
+      "line": "I- LÝ LUẬN CỦA c. MÁC VỀ SẢN XUẤT HÀNG HÓA"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Ả",
+      "page": 26,
+      "line": "I- LÝ LUẬN CỦA c. MÁC VỀ SẢN XUẤT HÀNG HÓA"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Ấ",
+      "page": 26,
+      "line": "I- LÝ LUẬN CỦA c. MÁC VỀ SẢN XUẤT HÀNG HÓA"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Ó",
+      "page": 26,
+      "line": "I- LÝ LUẬN CỦA c. MÁC VỀ SẢN XUẤT HÀNG HÓA"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ả",
+      "page": 26,
+      "line": "1. Sản xuất hàng hóa"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "x",
+      "page": 26,
+      "line": "1. Sản xuất hàng hóa"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ấ",
+      "page": 26,
+      "line": "1. Sản xuất hàng hóa"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ó",
+      "page": 26,
+      "line": "1. Sản xuất hàng hóa"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "Đ",
+      "page": 26,
+      "line": "b) Điều kiện ra đời của sản xuất hàng hóa"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "â",
+      "page": 27,
+      "line": "Một là, phân công lao động xã hội."
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "H",
+      "page": 27,
+      "line": "Hai là, sự tách biệt về mặt kinh tê' của các chủ thể"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "S",
+      "page": 27,
+      "line": "1. c. Mác và Ph. Ăngghen: Toàn tập, Sđd, t. 23, tr. 72."
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "*",
+      "page": 28,
+      "line": "* Khái niệm hàng hóa"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ỏ",
+      "page": 28,
+      "line": "Hàng hóa là sản phẩm của lao động, có thể thỏa mãn"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "G",
+      "page": 28,
+      "line": "- Giá trị sử dụng của hàng hóa"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ử",
+      "page": 28,
+      "line": "- Giá trị sử dụng của hàng hóa"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ụ",
+      "page": 28,
+      "line": "- Giá trị sử dụng của hàng hóa"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "V",
+      "page": 30,
+      "line": "Vậy, giá trị là lao động xã hội của người sản xuất hàng"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ộ",
+      "page": 30,
+      "line": "Hộp 2.1. Một số quan niệm về hàng hóa"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "q",
+      "page": 30,
+      "line": "Hộp 2.1. Một số quan niệm về hàng hóa"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "o",
+      "page": 30,
+      "line": "trong kinh tế học"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ọ",
+      "page": 30,
+      "line": "trong kinh tế học"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ò",
+      "page": 34,
+      "line": "Thời gian lao động xã hội cần thiết là thòi gian đòi hỏi"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "+",
+      "page": 34,
+      "line": "tiêu dùng để sản xuất ra hàng hóa đó) + hao phí lao động"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldItal",
+      "char": "đ",
+      "page": 34,
+      "line": "- Các nhân tô'ảnh hưỏng đêh lượng giá trị của hàng hóa"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldItal",
+      "char": "ê",
+      "page": 34,
+      "line": "- Các nhân tô'ảnh hưỏng đêh lượng giá trị của hàng hóa"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldItal",
+      "char": "h",
+      "page": 34,
+      "line": "- Các nhân tô'ảnh hưỏng đêh lượng giá trị của hàng hóa"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ă",
+      "page": 34,
+      "line": "Năng suất lao động là năng lực sản xuất của người lao"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ằ",
+      "page": 34,
+      "line": "động, được tính bằng sô'lượng sản phẩm sản xuất ra trong"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "’",
+      "page": 36,
+      "line": "hoạt động lao động thay vì lưòi biếng mà sản xuất ra số’"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "ẫ",
+      "page": 37,
+      "line": "- Hình thấi giá trị giản đơn hay ngẫu nhiên"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "=",
+      "page": 37,
+      "line": "Ví dụ, có phương trình trao đổi như sạu: 1A = 2B,"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "=",
+      "page": 38,
+      "line": "Ví dụ: 1A = 2B; hoặc 1A = 3C; hoặc 1A = 5D; ..."
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "2",
+      "page": 38,
+      "line": "Ví dụ: 1A = 2B; hoặc 1A = 3C; hoặc 1A = 5D; ..."
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "B",
+      "page": 38,
+      "line": "Ví dụ: 1A = 2B; hoặc 1A = 3C; hoặc 1A = 5D; ..."
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": ";",
+      "page": 38,
+      "line": "Ví dụ: 1A = 2B; hoặc 1A = 3C; hoặc 1A = 5D; ..."
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Ớ",
+      "page": 38,
+      "line": "Ớ đây, giá trị của các hàng hóa B, hàng hóa c,"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ỉ",
+      "page": 40,
+      "line": "Hộp 2.2. Quan niệm về tiền trong kỉnh tế vi mô"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ô",
+      "page": 40,
+      "line": "Hộp 2.2. Quan niệm về tiền trong kỉnh tế vi mô"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "P",
+      "page": 41,
+      "line": "- Phương tiện lưụ thông"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "ẵ",
+      "page": 41,
+      "line": "Tiền cất trữ có tác dụng là dự trữ tiền cho lưu thông, sẵn"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "D",
+      "page": 42,
+      "line": "4. Dịch vụ và quan hệ trao đổi trong trường hỢp"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ổ",
+      "page": 42,
+      "line": "4. Dịch vụ và quan hệ trao đổi trong trường hỢp"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ờ",
+      "page": 42,
+      "line": "4. Dịch vụ và quan hệ trao đổi trong trường hỢp"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ể",
+      "page": 42,
+      "line": "một số yếu tố khác hàng hóa thông thường ở điểu"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "D",
+      "page": 42,
+      "line": "a) Dịch vụ"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "Q",
+      "page": 43,
+      "line": "b) Quan hệ tráo đổi trong trường hợp một số yếu tô'khác"
+    },
+    {
+      "font": "TimesNewRomanPSMT",
+      "char": "Ờ",
+      "page": 47,
+      "line": "II- THỊ TRƯỜNG VÀ NỀN KINH TẾ THỊ TRƯỜNG"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "â",
+      "page": 48,
+      "line": "1. Khái niệm, phân loại và vai trò của thị trường"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ạ",
+      "page": 48,
+      "line": "1. Khái niệm, phân loại và vai trò của thị trường"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldMT",
+      "char": "ò",
+      "page": 48,
+      "line": "1. Khái niệm, phân loại và vai trò của thị trường"
+    },
+    {
+      "font": "TimesNewRomanPS-BoldItal",
+      "char": "3",
+      "page": 49,
+      "line": "Hộp 2.3. Một quan niệm khác về thị trường"
+    },
+    {
+      "font": "TimesNewRomanPS-ItalicMT",
+      "char": "■",
+      "page": 49,
+      "line": "Kinh tế học, Sđd,tr.ll.■"
+    }
+  ],
+  "generated_at": "2026-12-14T06:20:33.779793+00:00",
+  "book_id": "ktct-mac-lenin"
+}

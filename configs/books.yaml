@@ -1,0 +1,49 @@
+# Ánh xạ mã tài liệu (source_id) -> book_id chuẩn và metadata.
+# source_id lấy theo tên file/thư mục đo trong data/.
+# Ghi đè theo sách (tùy chọn): thêm khóa `text: {gap_ratio: ...}` dưới book tương ứng.
+books:
+  A_Serway:
+    book_id: serway-9
+    subject: physics
+    title: "Serway Physics for Scientists and Engineers, 9th"
+    lang: en
+  B_BaiTap_CoHoc_Ch2:
+    book_id: co-hoc-bai-tap-ch2
+    subject: physics
+    title: "Bài tập Cơ học - Chương 2"
+    lang: vi
+  C_BaiGiang_QuangLuongTu:
+    book_id: quang-luong-tu
+    subject: physics
+    title: "Bài giảng Quang lượng tử"
+    lang: vi
+  D1_BaiBao_JCA:
+    book_id: jca-bai-bao
+    subject: physics
+    title: "Bài báo JCA"
+    lang: vi
+  D2_BaiBao_CTU:
+    book_id: ctu-bai-bao
+    subject: physics
+    title: "Bài báo CTU"
+    lang: vi
+  E_HoaDaiCuong1:
+    book_id: hoa-dai-cuong-1
+    subject: chemistry
+    title: "Hóa đại cương 1"
+    lang: vi
+  F_CNXHKH:
+    book_id: cnxhkh
+    subject: political-economy
+    title: "Chủ nghĩa xã hội khoa học"
+    lang: vi
+  G_DongHocChatDiem:
+    book_id: dong-hoc-chat-diem
+    subject: physics
+    title: "Động Học Chất Điểm"
+    lang: vi
+  H_KinhTeChinhTri:
+    book_id: ktct-mac-lenin
+    subject: political-economy
+    title: "Giáo trình Kinh tế Chính trị Mác - Lênin (không chuyên)"
+    lang: vi

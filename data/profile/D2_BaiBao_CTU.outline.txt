@@ -1,0 +1,2 @@
+số mục outline: 0
+KHÔNG có outline: dùng heuristic cỡ chữ/regex heading + 1 request xác nhận.

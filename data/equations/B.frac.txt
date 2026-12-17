@@ -1,0 +1,25 @@
+=== trang 1 ===
+   Gia tốc của xe là: a=\frac{v_{1}−v_{o}}{t}=\frac{15−25}{10}=−1m/s^{2}
+   s =\frac{v^{2}_{t}−v^{2}_{0}}{2a}=\frac{0−25^{2}}{2.(−1)}= 312,5 m
+=== trang 2 ===
+   của bi A là : aA =\frac{v_{As}−v_{At}}{Δt}=\frac{10−20}{0,4}=−25m/s^{2}
+   ⇒ aB = −\frac{m_{A}a_{A}}{m_{B}}=−\frac{0,2.(−25)}{0,1}=50 m/s^{2 }
+=== trang 3 ===
+   Quãng đường xe đi trên dốc: v^{2}_{t}−v^{2}_{0}=2as⇒s=\frac{0−16^{2}}{2.(−8)}=16m
+   b. Thời gian xe đi trên dốc: v_{t}=v_{0}+a.t =0⇒t =\frac{−v_{0}}{a}=\frac{−16}{−8}=2s
+   Gia tốc của xe ở trên dốc: v^{2}_{t}−v^{2}_{0}=2as⇒a=\frac{0−16^{2}}{2.50}=−2,56m/s^{2}
+=== trang 6 ===
+   ⟦NEEDS_VISION⟧ ⇔mg=kΔl ⇒k =\frac{mg}{Δl}=\frac{0,3.10}{3.10^{−}}_{2}=100 N/m
+   ⇔m'g=kΔl' ⇒Δl'=\frac{m'g}{k}=\frac{0,6.10}{100}=6.10^{−2}m = 6 cm
+=== trang 9 ===
+   ⇒a_{AB}=\frac{v^{2}_{B}−v^{2}_{A}}{2s_{AB}}=\frac{15^{2}−10^{2}}{2.50}=1,25ms_{2}
+=== trang 10 ===
+   a_{BC}=−μ cosα+gsinα=−0,4.10.\frac{2}{2}+10.\frac{2}{2}
+   a  = 3\frac{g}{2}m/s^{2}
+   ⟦NEEDS_VISION⟧ Quãng đường BC bằng: sBC =\frac{h_{BC}}{sinα}=\frac{10}{sin45^{0}}=10 2
+   ⇒v =\frac{m}{v^{2}_{B}+2as}= 15^{2}+2.3 2 .10 2 =18,57 m/s
+   ⟦NEEDS_VISION⟧ C\frac{+}{Hình 2.9b}D
+=== trang 11 ===
+   a_{CD}=\frac{v_{D}-v_{C}}{t}=\frac{0-18,57}{25}=- 0,74m/s^{2}
+   −μ_{CD}mg−F_{h}=ma_{CD}⇒μ_{CD}=\frac{−F_{h}−ma_{CD}}{mg}
+   ⇒μ=\frac{−100−200(−0,74)}{200.10}=0,024

@@ -1,0 +1,973 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Source Review — pdf2md_kb_package</title>
+<style>
+:root{
+  color-scheme: dark;
+  --bg:#070c17; --bg2:#0b1324; --panel:#101a2d; --panel2:#0d1626;
+  --line:#1e2c47; --line2:#2a3c5e;
+  --text:#e9eff9; --muted:#93a5c4; --dim:#6f82a3;
+  --cyan:#3ddbc0; --cyan2:#1b9f8c;
+  --amber:#f5b545; --red:#ff7183; --violet:#9d8bff; --green:#5fe08d; --blue:#61a8ff;
+  --radius:14px;
+  --mono:"Cascadia Code",ui-monospace,Consolas,"Cambria Math","Segoe UI Symbol","Courier New",monospace;
+  --sans:"Segoe UI Variable","Segoe UI","Cambria Math","Segoe UI Symbol",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:
+    radial-gradient(1100px 520px at 10% -14%, rgba(61,219,192,.10), transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, rgba(157,139,255,.10), transparent 55%),
+    var(--bg);
+  color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:var(--cyan);text-decoration:none}
+a:hover{text-decoration:underline}
+code,.mono{font-family:var(--mono);font-size:.86em}
+.wrap{max-width:1380px;margin:0 auto;padding:0 24px}
+.muted{color:var(--muted)} .dim{color:var(--dim)}
+.small{font-size:13px} .tiny{font-size:12px}
+.nowrap{white-space:nowrap}
+.hidden{display:none !important}
+
+/* hero */
+.hero{border-bottom:1px solid var(--line);padding:24px 0 16px;background:linear-gradient(180deg,rgba(13,22,38,.66),transparent)}
+.hero-top{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.brand{display:flex;gap:15px;align-items:center}
+.logo{
+  width:52px;height:52px;border-radius:15px;display:grid;place-items:center;
+  background:linear-gradient(145deg,#163a4d,#0d2036);border:1px solid #2a5870;
+  color:var(--cyan);font-weight:800;letter-spacing:.5px;font-size:17px;font-family:var(--mono);
+  box-shadow:0 0 0 1px rgba(61,219,192,.06),0 12px 30px -12px rgba(61,219,192,.45);
+}
+h1{margin:0;font-size:25px;letter-spacing:-.3px;font-weight:700}
+.sub{margin:3px 0 0;color:var(--muted);font-size:13px}
+.sub code{color:#b9c8e2}
+.hero-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.btn{
+  border:1px solid var(--line2);background:#111d33;color:var(--text);
+  padding:8px 13px;border-radius:10px;font-size:13px;cursor:pointer;font-family:inherit;
+}
+.btn:hover{border-color:var(--cyan2);color:var(--cyan);text-decoration:none}
+.btn.primary{background:linear-gradient(135deg,var(--cyan),#7ef0dc);color:#05151a;border-color:transparent;font-weight:700}
+.btn.primary:hover{color:#05151a;filter:brightness(1.05)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
+.chip{
+  display:inline-flex;align-items:center;gap:7px;font-size:12px;
+  border:1px solid var(--line);background:rgba(16,26,45,.75);
+  padding:5px 10px;border-radius:999px;color:#c6d4ea;
+}
+.chip b{font-weight:650;color:#fff}
+.chip.link:hover{border-color:var(--cyan2);color:var(--cyan);text-decoration:none}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px rgba(95,224,141,.7)}
+.dot.amber{background:var(--amber);box-shadow:0 0 8px rgba(245,181,69,.65)}
+.dot.red{background:var(--red);box-shadow:0 0 8px rgba(255,113,131,.6)}
+
+/* tabs */
+.tabs{
+  position:sticky;top:0;z-index:40;display:flex;gap:4px;overflow-x:auto;
+  padding-top:11px;padding-bottom:11px;margin-bottom:6px;
+  background:linear-gradient(180deg,rgba(7,12,23,.97) 62%,rgba(7,12,23,.78));
+  backdrop-filter:blur(10px);border-bottom:1px solid rgba(30,44,71,.7);
+  scrollbar-width:none;
+}
+.tabs::-webkit-scrollbar{display:none}
+.tab{
+  border:1px solid transparent;background:transparent;color:var(--muted);
+  padding:8px 14px;border-radius:10px;font-size:13.5px;font-weight:550;cursor:pointer;
+  font-family:inherit;white-space:nowrap;
+}
+.tab:hover{color:var(--text);background:#0e1729}
+.tab.active{color:#08131a;background:linear-gradient(135deg,var(--cyan),#7ef0dc);font-weight:700}
+
+main{padding-bottom:46px}
+.section{padding:16px 0 8px;animation:fade .16s ease}
+@keyframes fade{from{opacity:.45;transform:translateY(3px)}to{opacity:1;transform:none}}
+.section-head{display:flex;align-items:baseline;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:4px 0 14px}
+h2{margin:0;font-size:19px;letter-spacing:-.2px}
+h3{margin:0 0 10px;font-size:14.5px}
+.section-head p{margin:0;color:var(--muted);font-size:12.5px}
+
+/* kpi */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin-bottom:15px}
+.kpi{position:relative;overflow:hidden;background:linear-gradient(180deg,var(--panel),rgba(13,22,38,.8));border:1px solid var(--line);border-radius:var(--radius);padding:13px 14px 12px}
+.kpi:before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:var(--cyan);opacity:.7}
+.kpi.amber:before{background:var(--amber)} .kpi.violet:before{background:var(--violet)}
+.kpi.green:before{background:var(--green)} .kpi.blue:before{background:var(--blue)}
+.kpi.red:before{background:var(--red)}
+.kpi .k-label{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--dim)}
+.kpi strong{display:block;font-size:24px;line-height:1.15;margin:4px 0 1px;letter-spacing:-.5px}
+.kpi .k-sub{font-size:12px;color:var(--muted)}
+.kpi .k-sub b{color:#d9e5f7;font-weight:600}
+
+/* panels + grids */
+.grid-2{display:grid;grid-template-columns:1.15fr .85fr;gap:13px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px 17px;min-width:0}
+.panel.tight{padding:12px 14px}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.panel-head h3{margin:0}
+.stack{display:flex;flex-direction:column;gap:12px}
+.mt{margin-top:13px}
+
+/* tables */
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px;max-height:560px}
+table.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{text-align:left;padding:9px 11px;font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--dim);background:#0c1525;border-bottom:1px solid var(--line);font-weight:600;white-space:nowrap;position:sticky;top:0;z-index:2}
+.tbl td{padding:8px 11px;border-bottom:1px solid rgba(30,44,71,.6);vertical-align:top}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tbody tr:hover{background:rgba(61,219,192,.035)}
+.tbl .num{text-align:right;font-family:var(--mono);font-size:12px;white-space:nowrap}
+.tbl .mono{font-size:12px}
+.tbl tr.rowlink{cursor:pointer}
+
+/* pills */
+.pill{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;border:1px solid transparent;white-space:nowrap}
+.pill.green{color:#8ff0b3;background:rgba(95,224,141,.09);border-color:rgba(95,224,141,.3)}
+.pill.amber{color:#ffd189;background:rgba(245,181,69,.09);border-color:rgba(245,181,69,.3)}
+.pill.red{color:#ffa7b2;background:rgba(255,113,131,.09);border-color:rgba(255,113,131,.32)}
+.pill.cyan{color:#8ff3e4;background:rgba(61,219,192,.09);border-color:rgba(61,219,192,.3)}
+.pill.violet{color:#c3b8ff;background:rgba(157,139,255,.09);border-color:rgba(157,139,255,.3)}
+.pill.dim{color:var(--muted);background:rgba(147,165,196,.08);border-color:var(--line2)}
+.pill.info{color:#bcd2f2;background:rgba(97,168,255,.08);border-color:rgba(97,168,255,.3)}
+
+/* meter */
+.meter{height:6px;background:#0a1220;border-radius:999px;overflow:hidden;border:1px solid rgba(30,44,71,.8)}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan2),var(--cyan));border-radius:999px}
+.meter.red i{background:linear-gradient(90deg,#a83a4a,var(--red))}
+.meter.amber i{background:linear-gradient(90deg,#b37622,var(--amber))}
+
+/* code layout */
+.code-wrap{display:grid;grid-template-columns:268px minmax(0,1fr);gap:12px;align-items:start}
+.side{position:sticky;top:64px;max-height:calc(100vh - 86px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:11px}
+.side input[type=search]{
+  width:100%;background:#0a1322;border:1px solid var(--line2);color:var(--text);
+  border-radius:9px;padding:7px 10px;font-size:12.5px;font-family:inherit;margin-bottom:9px;
+}
+.side input[type=search]:focus{outline:none;border-color:var(--cyan2)}
+.tgroup{border-top:1px solid rgba(30,44,71,.7);padding:5px 0}
+.tgroup:first-of-type{border-top:none}
+.tgroup>summary{cursor:pointer;font-size:11.5px;letter-spacing:.4px;text-transform:uppercase;color:var(--dim);padding:4px 2px;list-style:none}
+.tgroup>summary::-webkit-details-marker{display:none}
+.tgroup>summary:before{content:"▸ ";color:var(--cyan2)}
+.tgroup[open]>summary:before{content:"▾ "}
+.tgroup>summary em{float:right;font-style:normal;color:var(--dim);font-family:var(--mono);font-size:10.5px}
+.tfile{
+  display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;
+  border:1px solid transparent;background:transparent;color:#c7d5ea;
+  padding:4px 7px;border-radius:7px;font-size:12px;cursor:pointer;font-family:var(--mono);
+}
+.tfile:hover{background:#0e1a2d;border-color:var(--line2);color:var(--text)}
+.tfile.active{background:rgba(61,219,192,.10);border-color:rgba(61,219,192,.35);color:#bdf7ec}
+.tfile em{font-style:normal;color:var(--dim);font-size:10.5px}
+.tfile.hide{display:none}
+
+.file-head{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:13px 15px;margin-bottom:10px}
+.file-title{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.file-title h2{font-family:var(--mono);font-size:15.5px;letter-spacing:0;word-break:break-all}
+.file-meta{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+.doc{
+  margin-top:9px;padding:8px 11px;border-left:2px solid var(--cyan2);
+  background:rgba(61,219,192,.045);border-radius:0 8px 8px 0;color:#c8d6ec;
+  font-size:12.5px;white-space:pre-wrap;max-height:120px;overflow:auto;
+}
+.outline{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;max-height:88px;overflow:auto}
+.defchip{
+  border:1px solid var(--line2);background:#0d1729;color:#c8d6ec;border-radius:7px;
+  padding:2px 7px;font-family:var(--mono);font-size:11px;cursor:pointer;
+}
+.defchip:hover{border-color:var(--cyan2);color:var(--cyan)}
+.defchip b{color:#fff;font-weight:600}
+
+.codebox{
+  background:#0a121f;border:1px solid var(--line);border-radius:var(--radius);
+  overflow:auto;max-height:calc(100vh - 98px);
+}
+.codebox.wide{max-height:none}
+.cl{display:flex;min-height:21px;font-family:var(--mono);font-size:12.5px;line-height:21px}
+.cl:hover{background:rgba(255,255,255,.025)}
+.cl.hit{background:rgba(245,181,69,.11);box-shadow:inset 2px 0 0 var(--amber)}
+.no{
+  flex:0 0 66px;position:sticky;left:0;z-index:1;text-align:right;padding:0 9px 0 6px;
+  color:#465b7e;background:#0a121f;border-right:1px solid rgba(30,44,71,.8);
+  user-select:none;cursor:pointer;white-space:nowrap;
+}
+.cl:hover .no{color:#9db3d6}
+.no .mk{font-size:8px;margin-left:5px;vertical-align:1px}
+.mk.high{color:var(--red)} .mk.medium{color:var(--amber)}
+.mk.low{color:var(--violet)} .mk.info{color:var(--blue)}
+.tx{flex:1;padding:0 14px 0 10px;white-space:pre;tab-size:4}
+.tok-k{color:#ff9ecb}
+.tok-s{color:#a9e39b}
+.tok-c{color:#5f7497;font-style:italic}
+.tok-n{color:#ffcf7a}
+.tok-d{color:#c3b8ff}
+.tok-b{color:#8fd1ff}
+.tok-t{color:#8fe3d2}
+mark{background:rgba(245,181,69,.30);color:#fff2d0;border-radius:3px;padding:0 1px}
+
+/* search */
+.searchbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.searchbar input[type=search],.searchbar select{
+  background:#0a1322;border:1px solid var(--line2);color:var(--text);border-radius:9px;
+  padding:9px 11px;font-size:13px;font-family:inherit;
+}
+.searchbar input[type=search]{flex:1 1 340px;min-width:220px}
+.searchbar input:focus,.searchbar select:focus{outline:none;border-color:var(--cyan2)}
+.check{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);cursor:pointer}
+.result{margin-top:11px;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.result-head{display:flex;justify-content:space-between;gap:10px;padding:9px 12px;background:#0c1525;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted);flex-wrap:wrap}
+.result-head b{color:#fff}
+.snip{display:flex;gap:10px;padding:6px 12px;border-bottom:1px solid rgba(30,44,71,.45);cursor:pointer;font-family:var(--mono);font-size:12px}
+.snip:last-child{border-bottom:none}
+.snip:hover{background:rgba(61,219,192,.045)}
+.snip .ln{flex:0 0 56px;text-align:right;color:#546a8e}
+.snip .cd{white-space:pre-wrap;word-break:break-word;min-width:0}
+
+/* risk */
+.bars{display:flex;flex-direction:column;gap:8px}
+.bar-row{display:grid;grid-template-columns:180px minmax(0,1fr) 46px;gap:9px;align-items:center;font-size:12px}
+.bar-row .lbl{color:#c4d3ea;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-row .val{text-align:right;font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+
+/* misc */
+.note{font-size:12px;color:var(--dim)}
+.list-tight{margin:0;padding-left:18px}
+.list-tight li{margin:3px 0;color:#c7d5ea;font-size:12.5px}
+.empty{padding:20px;text-align:center;color:var(--dim);font-size:13px}
+details.box{border:1px solid var(--line);border-radius:11px;background:var(--panel2);margin-bottom:8px;overflow:hidden}
+details.box>summary{cursor:pointer;padding:9px 12px;font-size:12.5px;font-family:var(--mono);color:#d3e0f3;list-style:none}
+details.box>summary::-webkit-details-marker{display:none}
+details.box>summary:before{content:"▸ ";color:var(--cyan2)}
+details.box[open]>summary:before{content:"▾ "}
+details.box pre{margin:0;padding:10px 13px;border-top:1px solid var(--line);max-height:520px;overflow:auto;font-size:12px;line-height:1.5;background:#0a121f}
+.foot{border-top:1px solid var(--line);margin-top:26px;padding:14px 24px 30px;color:var(--dim);font-size:12px}
+.kv{display:grid;grid-template-columns:150px minmax(0,1fr);gap:5px 12px;font-size:12.5px}
+.kv .k{color:var(--dim)}
+.tag-list{display:flex;gap:5px;flex-wrap:wrap}
+.tag-list .chip{padding:2px 7px;font-size:11px}
+.warnbox{border:1px solid rgba(245,181,69,.35);background:rgba(245,181,69,.06);border-radius:11px;padding:10px 13px;font-size:12.5px;color:#f3d7a0}
+
+@media (max-width:1080px){
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .grid-2{grid-template-columns:1fr}
+  .code-wrap{grid-template-columns:1fr}
+  .side{position:static;max-height:250px}
+  .codebox{max-height:none}
+}
+@media (max-width:620px){
+  .wrap{padding:0 14px}
+  h1{font-size:21px}
+  .bar-row{grid-template-columns:120px minmax(0,1fr) 42px}
+  .no{flex-basis:54px}
+}
+@media print{
+  body{background:#fff;color:#111}
+  .hero-actions,.tabs,.side,.searchbar,.foot{display:none !important}
+  .panel,.file-head,.codebox{border-color:#bbb;background:#fff}
+  .codebox{max-height:none;overflow:visible}
+  .tx,.no{color:#111 !important;background:#fff !important}
+  .cl .no{border-color:#ddd}
+  a{color:#0645ad}
+}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap hero-top">
+    <div class="brand">
+      <div class="logo">&lt;/&gt;</div>
+      <div>
+        <h1>Source Review</h1>
+        <p class="sub">Đọc sâu mã nguồn · <code id="pkg">pdf2md_kb_package</code> · sinh <span id="gen">—</span></p>
+      </div>
+    </div>
+    <div class="hero-actions">
+      <a class="btn" href="dashboard.html">Dashboard</a>
+      <a class="btn" href="/" title="Cần chạy python tools/webui.py">Nhập PDF</a>
+      <button class="btn" onclick="window.print()">In / PDF</button>
+    </div>
+  </div>
+  <div class="wrap chips" id="heroChips"></div>
+</header>
+<nav class="wrap tabs" id="tabs"></nav>
+<main class="wrap" id="view"></main>
+<footer class="wrap foot">
+  Sinh bởi <code>tools/source_review.py</code> từ mã nguồn cục bộ. Trang tự chứa: không tài nguyên ngoài,
+  không gọi mạng. Không nhúng nội dung <code>API.txt</code>, <code>.env</code> hay <code>data/.openrouter_key</code>.
+</footer>
+
+<script>
+const DATA = __KB_SOURCE__;
+const BY_PATH = new Map(DATA.files.map(f => [f.path, f]));
+const TABS = [
+  ["overview", "Tổng quan"],
+  ["code", "Mã nguồn"],
+  ["search", "Tìm kiếm"],
+  ["risks", "Điểm rủi ro"],
+  ["arch", "Kiến trúc"],
+  ["tests", "Test"],
+  ["cli", "CLI"],
+  ["schema", "Schema & config"],
+];
+const state = {
+  query: "", regex: false, scope: "all", matchCase: false,
+  riskSev: "all", riskRule: "all", treeFilter: "",
+};
+const view = document.getElementById("view");
+const tabsEl = document.getElementById("tabs");
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => (
+  {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]
+));
+const fmt = (n) => Number(n ?? 0).toLocaleString("vi-VN");
+const pct = (a, b) => (b ? (a * 100 / b).toFixed(1).replace(".", ",") + "%" : "—");
+const base = (p) => p.split("/").pop();
+const linkCode = (path, line) => "#code/" + encodeURIComponent(path) + (line ? "@L" + line : "");
+const sevPill = (s) => `<span class="pill ${s === "high" ? "red" : s === "medium" ? "amber" : s === "low" ? "violet" : "info"}">${s}</span>`;
+
+function fileChip(path) {
+  return `<a class="chip link" href="${linkCode(path)}" title="${esc(path)}">${esc(base(path))}</a>`;
+}
+
+function renderTabs(tab) {
+  tabsEl.innerHTML = TABS.map(([id, label]) =>
+    `<button class="tab${id === tab ? " active" : ""}" data-tab="${id}" type="button">${label}</button>`
+  ).join("");
+}
+
+tabsEl.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-tab]");
+  if (btn) location.hash = btn.dataset.tab;
+});
+
+/* ---------- tokenizer ---------- */
+const PY_KW = new Set(("False None True and as assert async await break class continue def del elif else "
+  + "except finally for from global if import in is lambda nonlocal not or pass raise return try while "
+  + "with yield match case").split(/\s+/));
+
+function tokenize(code, lang) {
+  const out = [];
+  let i = 0, buf = "";
+  const flush = () => { if (buf) { out.push({t: "x", v: buf}); buf = ""; } };
+  const push = (t, v) => { flush(); out.push({t, v}); };
+  while (i < code.length) {
+    const c = code[i], next = code[i + 1] || "";
+    if ((lang === "py" || lang === "yaml") && c === "#") {
+      let j = code.indexOf("\n", i);
+      if (j < 0) j = code.length;
+      push("c", code.slice(i, j));
+      i = j;
+      continue;
+    }
+    if (c === '"' || c === "'") {
+      const triple = c + c + c;
+      if (code.startsWith(triple, i)) {
+        let j = code.indexOf(triple, i + 3);
+        j = j < 0 ? code.length : j + 3;
+        push("s", code.slice(i, j));
+        i = j;
+        continue;
+      }
+      let k = i + 1, closed = false;
+      while (k < code.length) {
+        if (code[k] === "\\") { k += 2; continue; }
+        if (code[k] === c) { k++; closed = true; break; }
+        if (code[k] === "\n") break;
+        k++;
+      }
+      if (closed) { push("s", code.slice(i, k)); i = k; continue; }
+      let e = code.indexOf("\n", i);
+      if (e < 0) e = code.length;
+      push("s", code.slice(i, e));
+      i = e;
+      continue;
+    }
+    if (c >= "0" && c <= "9") {
+      const m = /^[0-9][0-9_]*(?:\.[0-9_]+)?(?:[eE][+-]?[0-9]+)?/.exec(code.slice(i));
+      if (m) { push("n", m[0]); i += m[0].length; continue; }
+    }
+    if (/[A-Za-z_]/.test(c)) {
+      const m = /^[A-Za-z_][A-Za-z0-9_]*/.exec(code.slice(i));
+      const w = m[0];
+      if (lang === "py" && PY_KW.has(w)) push("k", w);
+      else if (w === "self" || w === "cls") push("b", w);
+      else if (/^[A-Z][A-Za-z0-9_]*$/.test(w)) push("t", w);
+      else buf += w;
+      i += w.length;
+      continue;
+    }
+    if (c === "@" && /[A-Za-z_]/.test(next)) {
+      const m = /^@[A-Za-z_][A-Za-z0-9_.]*/.exec(code.slice(i));
+      push("d", m[0]);
+      i += m[0].length;
+      continue;
+    }
+    buf += c;
+    i++;
+  }
+  flush();
+  return out;
+}
+
+function codeToLines(code, lang) {
+  const tokens = tokenize(code, lang);
+  const lines = [[]];
+  for (const tok of tokens) {
+    const parts = tok.v.split("\n");
+    for (let k = 0; k < parts.length; k++) {
+      if (k > 0) lines.push([]);
+      if (parts[k]) lines[lines.length - 1].push({t: tok.t, v: parts[k]});
+    }
+  }
+  return lines;
+}
+
+function lineHtml(line, n, hit, flags) {
+  const mark = flags && flags.length
+    ? `<span class="mk ${esc(flags[0].severity)}" title="${esc(flags.map(f => f.rule).join(", "))}">●</span>`
+    : "";
+  const body = line.map(p => p.t === "x" ? esc(p.v) : `<span class="tok-${p.t}">${esc(p.v)}</span>`).join("");
+  return `<div class="cl${n === hit ? " hit" : ""}" id="L${n}"><span class="no" title="dòng ${n}">${n}${mark}</span><span class="tx">${body || " "}</span></div>`;
+}
+
+function highlightBlock(text, lang) {
+  const hit = -1;
+  return codeToLines(text, lang).map((line, idx) => lineHtml(line, idx + 1, hit, null)).join("");
+}
+
+/* ---------- shell ---------- */
+function sectionHead(title, sub) {
+  return `<div class="section-head"><h2>${title}</h2><p>${sub || ""}</p></div>`;
+}
+
+/* ---------- overview ---------- */
+function renderOverview() {
+  const m = DATA.metrics;
+  const maxRule = Math.max(1, ...DATA.rules.map(r => r.count));
+  const groups = DATA.groups.map(g => `
+    <tr>
+      <td><b>${esc(g.label)}</b><div class="tiny dim">${esc(g.role)}</div></td>
+      <td class="num">${fmt(g.files.length)}</td>
+      <td class="num">${fmt(g.lines)}</td>
+      <td class="num">${fmt(g.bytes / 1024)} KB</td>
+    </tr>`).join("");
+  const longest = DATA.longest.map(d => `
+    <tr class="rowlink" data-path="${esc(d.path)}" data-line="${d.line}">
+      <td class="mono">${esc(d.qual)}</td>
+      <td class="mono tiny">${esc(d.path)}</td>
+      <td class="num">${d.loc}</td>
+      <td class="num">${d.branches}</td>
+      <td class="num">${d.args}</td>
+    </tr>`).join("");
+  const bars = DATA.rules.filter(r => r.count > 0).sort((a, b) => b.count - a.count).map(r => `
+    <div class="bar-row" title="${esc(r.note)}">
+      <span class="lbl">${esc(r.label)}</span>
+      <div class="meter ${r.severity === "high" ? "red" : r.severity === "medium" ? "amber" : ""}"><i style="width:${Math.max(2, r.count * 100 / maxRule)}%"></i></div>
+      <span class="val">${fmt(r.count)}</span>
+    </div>`).join("");
+  const warn = DATA.warnings.length
+    ? `<div class="warnbox"><b>Cảnh báo khi quét:</b><ul class="list-tight">${DATA.warnings.map(w => `<li>${esc(w)}</li>`).join("")}</ul></div>`
+    : "";
+  view.innerHTML = `<section class="section">
+    ${sectionHead("Tổng quan mã nguồn", "Số liệu đo tại " + esc(DATA.generated_at))}
+    <div class="kpis">
+      <div class="kpi"><div class="k-label">Tệp</div><strong>${fmt(m.files)}</strong><div class="k-sub"><b>${fmt(m.lines)}</b> dòng · ${fmt(m.bytes / 1024)} KB</div></div>
+      <div class="kpi violet"><div class="k-label">Hàm / lớp</div><strong>${fmt(m.functions)}</strong><div class="k-sub"><b>${fmt(m.classes)}</b> lớp · ${fmt(m.modules)} module</div></div>
+      <div class="kpi green"><div class="k-label">Test</div><strong>${fmt(m.test_functions)}</strong><div class="k-sub"><b>${fmt(m.tests)}</b> tệp test · ${m.uncovered} module chưa map</div></div>
+      <div class="kpi amber"><div class="k-label">Điểm rủi ro</div><strong>${fmt(m.risks)}</strong><div class="k-sub"><b>${fmt(m.high)}</b> cao · ${fmt(m.medium)} trung bình</div></div>
+      <div class="kpi blue"><div class="k-label">Lệnh CLI</div><strong>${fmt(m.commands)}</strong><div class="k-sub">parse từ <code>commands/parser.py</code></div></div>
+      <div class="kpi"><div class="k-label">Schema</div><strong>${fmt(m.schemas)}</strong><div class="k-sub">hợp đồng JSON</div></div>
+      <div class="kpi amber"><div class="k-label">TODO/FIXME</div><strong>${fmt(m.todos)}</strong><div class="k-sub">việc còn treo</div></div>
+      <div class="kpi red"><div class="k-label">Mức cao</div><strong>${fmt(m.high)}</strong><div class="k-sub">eval/exec, shell, TLS, except trần</div></div>
+    </div>
+    ${warn}
+    <div class="grid-2 mt">
+      <div class="stack">
+        <div class="panel">
+          <div class="panel-head"><h3>Nhóm mã</h3><span class="tiny dim">${DATA.groups.length} nhóm</span></div>
+          <div class="table-wrap"><table class="tbl"><thead><tr><th>Nhóm</th><th class="num">Tệp</th><th class="num">Dòng</th><th class="num">Cỡ</th></tr></thead><tbody>${groups}</tbody></table></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>Hàm dài nhất</h3><span class="tiny dim">LOC · nhánh · tham số</span></div>
+          <div class="table-wrap"><table class="tbl"><thead><tr><th>Hàm</th><th>Tệp</th><th class="num">LOC</th><th class="num">Nhánh</th><th class="num">Tham số</th></tr></thead><tbody>${longest}</tbody></table></div>
+        </div>
+      </div>
+      <div class="stack">
+        <div class="panel">
+          <div class="panel-head"><h3>Phân bố rủi ro</h3><span class="tiny dim">quét regex + AST</span></div>
+          <div class="bars">${bars || '<div class="empty">Không có điểm rủi ro.</div>'}</div>
+          <p class="note mt">Đây là <b>gợi ý đọc</b>, không phải kết luận lỗi. Mỗi dòng có thể mở trực tiếp trong tab Mã nguồn.</p>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>Cách đọc</h3></div>
+          <ul class="list-tight">
+            <li><b>Mã nguồn</b>: cây tệp + code có số dòng, chú thích, docstring, test liên quan.</li>
+            <li><b>Tìm kiếm</b>: quét toàn văn hoặc regex, giới hạn 400 dòng khớp.</li>
+            <li><b>Điểm rủi ro</b>: lọc theo mức/rule, bấm để nhảy đúng dòng.</li>
+            <li><b>Kiến trúc</b>: cạnh import nội bộ và cặp import vòng.</li>
+            <li><b>Test</b>: tệp test ↔ module nguồn; danh sách module chưa được test import.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>`;
+  view.querySelectorAll("tr.rowlink").forEach(tr => {
+    tr.addEventListener("click", () => { location.hash = linkCode(tr.dataset.path, tr.dataset.line); });
+  });
+}
+
+/* ---------- code ---------- */
+function treeHtml(active) {
+  return `<input type="search" id="treeFilter" placeholder="Lọc tệp…" value="${esc(state.treeFilter)}">
+    ${DATA.groups.map(g => `<details class="tgroup" open><summary>${esc(g.label.replace(/ —.*/, ""))}<em>${g.files.length}</em></summary>
+      ${g.files.map(p => {
+        const f = BY_PATH.get(p);
+        return `<button class="tfile${p === active ? " active" : ""}" data-path="${esc(p)}" type="button"><span>${esc(base(p))}</span><em>${f ? f.lines : ""}</em></button>`;
+      }).join("")}
+    </details>`).join("")}`;
+}
+
+function bindTree() {
+  const tree = document.getElementById("tree");
+  if (!tree) return;
+  tree.addEventListener("click", (e) => {
+    const btn = e.target.closest(".tfile");
+    if (btn) location.hash = linkCode(btn.dataset.path);
+  });
+  const input = document.getElementById("treeFilter");
+  if (input) {
+    input.addEventListener("input", () => {
+      state.treeFilter = input.value;
+      const q = input.value.trim().toLowerCase();
+      tree.querySelectorAll(".tfile").forEach(btn => {
+        btn.classList.toggle("hide", q && !btn.dataset.path.toLowerCase().includes(q));
+      });
+    });
+  }
+}
+
+function renderCode(path, line) {
+  const f = BY_PATH.get(path) || DATA.files[0];
+  if (!f) { view.innerHTML = `<div class="empty">Chưa có tệp.</div>`; return; }
+  const riskByLine = new Map();
+  for (const flag of f.flags || []) {
+    if (!riskByLine.has(flag.line)) riskByLine.set(flag.line, []);
+    riskByLine.get(flag.line).push(flag);
+  }
+  const lines = codeToLines(f.text, f.lang);
+  const codeHtml = lines.map((parts, idx) => {
+    const n = idx + 1;
+    return lineHtml(parts, n, line, riskByLine.get(n));
+  }).join("");
+  const defs = (f.defs || []).filter(d => d.depth <= 1);
+  const outline = defs.length
+    ? defs.map(d => `<button class="defchip" data-line="${d.line}" type="button" title="${esc(d.doc || d.qual)}"><b>${d.kind === "class" ? "class" : d.kind === "async" ? "async" : "def"}</b> ${esc(d.qual)}<span class="dim">:${d.line}</span></button>`).join("")
+    : `<span class="tiny dim">Không có def/class.</span>`;
+  const tests = (f.tests || []).length
+    ? f.tests.map(fileChip).join("")
+    : `<span class="tiny dim">Chưa thấy test import trực tiếp (có thể test qua CLI hoặc fixture).</span>`;
+  const doc = f.doc ? `<div class="doc">${esc(f.doc)}</div>` : "";
+  view.innerHTML = `<section class="section">
+    <div class="code-wrap">
+      <aside class="side" id="tree">${treeHtml(f.path)}</aside>
+      <div>
+        <div class="file-head">
+          <div class="file-title">
+            <h2>${esc(f.path)}</h2>
+            <button class="btn" id="copyPath" type="button">Copy path</button>
+          </div>
+          <div class="file-meta">
+            <span class="chip"><b>${fmt(f.lines)}</b> dòng</span>
+            <span class="chip"><b>${fmt(f.bytes / 1024)}</b> KB</span>
+            <span class="chip mono">sha ${esc(f.sha)}</span>
+            <span class="chip">${esc(f.lang)}</span>
+            ${f.module ? `<span class="chip mono">${esc(f.module)}</span>` : ""}
+            <span class="chip">${esc(f.mtime)}</span>
+          </div>
+          ${doc}
+          <div class="tiny dim mt">Định nghĩa (bấm để nhảy):</div>
+          <div class="outline">${outline}</div>
+          <div class="tiny dim mt">Test liên quan:</div>
+          <div class="tag-list mt">${tests}</div>
+        </div>
+        <div class="codebox" id="codebox">${codeHtml}</div>
+      </div>
+    </div>
+  </section>`;
+  bindTree();
+  view.querySelectorAll(".defchip").forEach(btn => {
+    btn.addEventListener("click", () => { location.hash = linkCode(f.path, btn.dataset.line); });
+  });
+  const copy = document.getElementById("copyPath");
+  if (copy) copy.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(f.path); copy.textContent = "Đã copy"; }
+    catch (e) { copy.textContent = f.path; }
+  });
+  const box = document.getElementById("codebox");
+  if (box) {
+    box.addEventListener("click", (e) => {
+      const cl = e.target.closest(".cl");
+      if (!cl) return;
+      const n = Number(cl.id.replace("L", ""));
+      location.hash = linkCode(f.path, n);
+    });
+  }
+  if (line) {
+    requestAnimationFrame(() => {
+      const el = document.getElementById("L" + line);
+      if (el) el.scrollIntoView({block: "center"});
+    });
+  }
+}
+
+/* ---------- search ---------- */
+function markText(text, q, useRegex, matchCase) {
+  if (!q) return esc(text);
+  let out = "", last = 0, m;
+  if (useRegex) {
+    let re;
+    try { re = new RegExp(q, matchCase ? "g" : "gi"); } catch (e) { return esc(text); }
+    while ((m = re.exec(text)) !== null) {
+      if (m[0] === "") { re.lastIndex++; continue; }
+      out += esc(text.slice(last, m.index)) + "<mark>" + esc(m[0]) + "</mark>";
+      last = m.index + m[0].length;
+    }
+  } else {
+    const hay = matchCase ? text : text.toLowerCase();
+    const needle = matchCase ? q : q.toLowerCase();
+    let idx;
+    while ((idx = hay.indexOf(needle, last)) >= 0) {
+      out += esc(text.slice(last, idx)) + "<mark>" + esc(text.slice(idx, idx + needle.length)) + "</mark>";
+      last = idx + needle.length;
+    }
+  }
+  return out + esc(text.slice(last));
+}
+
+function searchResults() {
+  const q = state.query.trim();
+  if (q.length < 2) return {items: []};
+  let re = null;
+  if (state.regex) {
+    try { re = new RegExp(q, state.matchCase ? "" : "i"); }
+    catch (e) { return {error: "Regex không hợp lệ: " + e.message}; }
+  }
+  const needle = state.matchCase ? q : q.toLowerCase();
+  const items = [];
+  for (const f of DATA.files) {
+    if (state.scope !== "all" && !f.path.startsWith(state.scope)) continue;
+    const lines = f.text.split("\n");
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      let hit = false;
+      if (re) hit = re.test(line);
+      else hit = (state.matchCase ? line : line.toLowerCase()).includes(needle);
+      if (hit) {
+        items.push({path: f.path, line: i + 1, text: line});
+        if (items.length >= 400) return {items, capped: true};
+      }
+    }
+  }
+  return {items};
+}
+
+function renderSearch() {
+  const res = state.query.trim().length >= 2 ? searchResults() : {items: []};
+  const grouped = new Map();
+  for (const item of res.items || []) {
+    if (!grouped.has(item.path)) grouped.set(item.path, []);
+    grouped.get(item.path).push(item);
+  }
+  const blocks = [...grouped.entries()].map(([path, items]) => `
+    <div class="result">
+      <div class="result-head"><a href="${linkCode(path)}">${esc(path)}</a><span><b>${items.length}</b> dòng khớp</span></div>
+      ${items.map(it => `<div class="snip" data-path="${esc(path)}" data-line="${it.line}"><span class="ln">${it.line}</span><span class="cd">${markText(it.text, state.query.trim(), state.regex, state.matchCase)}</span></div>`).join("")}
+    </div>`).join("");
+  const total = (res.items || []).length;
+  view.innerHTML = `<section class="section">
+    ${sectionHead("Tìm kiếm toàn văn", "Quét mã nguồn, test, tool, config đã nhúng")}
+    <div class="panel">
+      <div class="searchbar">
+        <input type="search" id="q" placeholder="vd: probe_pdf, needs_review, fontmap…" value="${esc(state.query)}" autofocus>
+        <select id="scope">
+          ${[["all","Toàn bộ"],["src/","src/"],["tests/","tests/"],["tools/","tools/"],["scripts/","scripts/"],["schemas/","schemas/"],["configs/","configs/"]].map(([v,l]) => `<option value="${v}"${state.scope===v?" selected":""}>${l}</option>`).join("")}
+        </select>
+        <label class="check"><input type="checkbox" id="regex"${state.regex?" checked":""}> regex</label>
+        <label class="check"><input type="checkbox" id="case"${state.matchCase?" checked":""}> phân biệt hoa/thường</label>
+        <button class="btn primary" id="go" type="button">Tìm</button>
+      </div>
+      <p class="note mt">Tối đa 400 dòng khớp; bấm một dòng để mở đúng vị trí. Tìm kiếm chạy trong trình duyệt, không gửi dữ liệu đi đâu.</p>
+    </div>
+    <div class="mt">
+      ${res.error ? `<div class="warnbox">${esc(res.error)}</div>` : ""}
+      ${total ? `<div class="result-head" style="border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:9px 12px;margin-bottom:9px"><span><b>${fmt(total)}</b> dòng khớp · ${grouped.size} tệp</span>${res.capped ? '<span class="pill amber">đã cắt ở 400</span>' : ""}</div>${blocks}` : (state.query.trim().length >= 2 ? `<div class="empty">Không tìm thấy.</div>` : `<div class="empty">Nhập ít nhất 2 ký tự rồi bấm Tìm.</div>`)}
+    </div>
+  </section>`;
+  const run = () => {
+    state.query = document.getElementById("q").value;
+    state.scope = document.getElementById("scope").value;
+    state.regex = document.getElementById("regex").checked;
+    state.matchCase = document.getElementById("case").checked;
+    renderSearch();
+    const q = document.getElementById("q");
+    if (q) q.focus();
+  };
+  document.getElementById("go").addEventListener("click", run);
+  document.getElementById("q").addEventListener("keydown", (e) => { if (e.key === "Enter") run(); });
+  view.querySelectorAll(".snip").forEach(el => {
+    el.addEventListener("click", () => { location.hash = linkCode(el.dataset.path, el.dataset.line); });
+  });
+}
+
+/* ---------- risks ---------- */
+function renderRisks() {
+  const rules = DATA.rules;
+  const sev = state.riskSev, rule = state.riskRule;
+  const items = DATA.risks.filter(r => (sev === "all" || r.severity === sev) && (rule === "all" || r.rule === rule));
+  const rows = items.map(r => `
+    <tr class="rowlink" data-path="${esc(r.path)}" data-line="${r.line}">
+      <td>${sevPill(r.severity)}</td>
+      <td><span class="mono">${esc(r.rule)}</span><div class="tiny dim">${esc(r.note)}</div></td>
+      <td class="mono">${esc(r.path)}<span class="dim">:${r.line}</span></td>
+      <td class="mono tiny">${esc(r.text)}</td>
+    </tr>`).join("");
+  const counts = ["high","medium","low","info"].map(s => {
+    const n = DATA.risks.filter(r => r.severity === s).length;
+    return `<span class="chip"><span class="pill ${s === "high" ? "red" : s === "medium" ? "amber" : s === "low" ? "violet" : "info"}">${s}</span> <b>${fmt(n)}</b></span>`;
+  }).join("");
+  view.innerHTML = `<section class="section">
+    ${sectionHead("Điểm rủi ro cần đọc", "Quét regex theo dòng + kiểm tra tham số mặc định bằng AST")}
+    <div class="panel">
+      <div class="searchbar">
+        <select id="riskSev">
+          ${["all","high","medium","low","info"].map(s => `<option value="${s}"${sev===s?" selected":""}>${s === "all" ? "Tất cả mức" : s}</option>`).join("")}
+        </select>
+        <select id="riskRule">
+          <option value="all">Tất cả rule</option>
+          ${rules.map(r => `<option value="${r.id}"${rule===r.id?" selected":""}>${esc(r.label)} (${r.count})</option>`).join("")}
+        </select>
+        <span class="tiny dim">${fmt(items.length)} / ${fmt(DATA.risks.length)} điểm</span>
+      </div>
+      <div class="chips" style="margin-top:10px">${counts}</div>
+      <p class="note mt">Đây là danh sách <b>gợi ý kiểm tra</b>: nhiều mục là chủ ý (ví dụ <code>except Exception</code> ở biên CLI, <code>subprocess</code> để chạy tầng local). Đọc ngữ cảnh trước khi sửa.</p>
+    </div>
+    <div class="table-wrap mt">
+      <table class="tbl"><thead><tr><th>Mức</th><th>Rule</th><th>Tệp</th><th>Dòng</th></tr></thead><tbody>${rows || `<tr><td colspan="4"><div class="empty">Không có mục nào.</div></td></tr>`}</tbody></table>
+    </div>
+  </section>`;
+  document.getElementById("riskSev").addEventListener("change", (e) => { state.riskSev = e.target.value; renderRisks(); });
+  document.getElementById("riskRule").addEventListener("change", (e) => { state.riskRule = e.target.value; renderRisks(); });
+  view.querySelectorAll("tr.rowlink").forEach(tr => tr.addEventListener("click", () => {
+    location.hash = linkCode(tr.dataset.path, tr.dataset.line);
+  }));
+}
+
+/* ---------- architecture ---------- */
+function renderArch() {
+  const g = DATA.graph;
+  const groupRows = DATA.groups.filter(x => x.id.startsWith("kb")).map(x => {
+    const nodes = g.nodes.filter(n => n.group === x.id);
+    return `<tr><td><b>${esc(x.label)}</b><div class="tiny dim">${esc(x.role)}</div></td>
+      <td class="num">${nodes.length}</td><td class="num">${fmt(nodes.reduce((a, n) => a + n.lines, 0))}</td>
+      <td class="mono tiny">${nodes.slice(0, 4).map(n => esc(n.module)).join("<br>")}${nodes.length > 4 ? "<br>…" : ""}</td></tr>`;
+  }).join("");
+  const edges = g.edges.slice().sort((a, b) => b.count - a.count || a.from.localeCompare(b.from));
+  const edgeRows = edges.map(e => `<tr class="rowlink" data-path="${esc((g.nodes.find(n => n.module === e.from) || {}).path || "")}">
+      <td class="mono">${esc(e.from)}</td><td class="dim">→</td><td class="mono">${esc(e.to)}</td><td class="num">${e.count}</td></tr>`).join("");
+  const circular = g.circular.length
+    ? g.circular.map(([a, b]) => `<li><span class="mono">${esc(a)}</span> ⇄ <span class="mono">${esc(b)}</span></li>`).join("")
+    : `<li>Không phát hiện cặp import vòng trực tiếp.</li>`;
+  view.innerHTML = `<section class="section">
+    ${sectionHead("Kiến trúc & phụ thuộc", "Cạnh import nội bộ suy ra từ AST; không gồm import thư viện ngoài")}
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-head"><h3>Nhóm module nguồn</h3><span class="tiny dim">${fmt(g.nodes.length)} module</span></div>
+        <div class="table-wrap"><table class="tbl"><thead><tr><th>Nhóm</th><th class="num">Module</th><th class="num">Dòng</th><th>Vài module tiêu biểu</th></tr></thead><tbody>${groupRows}</tbody></table></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Import vòng</h3><span class="tiny dim">A → B và B → A</span></div>
+        <ul class="list-tight">${circular}</ul>
+        <p class="note mt">Vòng import trực tiếp có thể gây lỗi khởi tạo; vòng gián tiếp dài hơn không được liệt kê ở đây.</p>
+        <div class="kv mt">
+          <span class="k">Cạnh import</span><span>${fmt(edges.length)}</span>
+          <span class="k">Module nguồn</span><span>${fmt(g.nodes.length)}</span>
+          <span class="k">Cạnh nhiều nhất</span><span class="mono">${edges[0] ? esc(edges[0].from + " → " + edges[0].to + " (" + edges[0].count + ")") : "—"}</span>
+        </div>
+      </div>
+    </div>
+    <div class="panel mt">
+      <div class="panel-head"><h3>Bảng cạnh import</h3><span class="tiny dim">bấm để mở module nguồn</span></div>
+      <div class="table-wrap"><table class="tbl"><thead><tr><th>Từ</th><th></th><th>Đến</th><th class="num">Lần</th></tr></thead><tbody>${edgeRows || `<tr><td colspan="4"><div class="empty">Không có import nội bộ.</div></td></tr>`}</tbody></table></div>
+    </div>
+  </section>`;
+  view.querySelectorAll("tr.rowlink").forEach(tr => {
+    if (tr.dataset.path) tr.addEventListener("click", () => { location.hash = linkCode(tr.dataset.path); });
+  });
+}
+
+/* ---------- tests ---------- */
+function renderTests() {
+  const m = DATA.metrics;
+  const rows = DATA.test_files.map(t => `
+    <tr class="rowlink" data-path="${esc(t.path)}">
+      <td class="mono">${esc(t.path)}</td>
+      <td class="num">${t.functions.length}</td>
+      <td class="num">${fmt(t.lines)}</td>
+      <td class="mono tiny">${t.deps.length ? t.deps.map(d => esc(d)).join("<br>") : '<span class="dim">—</span>'}</td>
+    </tr>`).join("");
+  const src = DATA.files.filter(f => f.module && f.path.startsWith("src/") && !f.path.endsWith("__init__.py"));
+  const mapRows = src.map(f => `
+    <tr class="rowlink" data-path="${esc(f.path)}">
+      <td class="mono">${esc(f.module)}</td>
+      <td>${f.tests.length ? f.tests.map(fileChip).join("") : '<span class="pill red">chưa map</span>'}</td>
+    </tr>`).join("");
+  view.innerHTML = `<section class="section">
+    ${sectionHead("Test & độ phủ theo import", "Map test → module dựa trên import, không phải đo coverage runtime")}
+    <div class="kpis">
+      <div class="kpi green"><div class="k-label">Tệp test</div><strong>${fmt(m.tests)}</strong><div class="k-sub">${fmt(m.test_functions)} hàm <code>test_*</code></div></div>
+      <div class="kpi"><div class="k-label">Module nguồn</div><strong>${fmt(m.modules)}</strong><div class="k-sub">trong <code>src/kb</code></div></div>
+      <div class="kpi red"><div class="k-label">Chưa map test</div><strong>${fmt(m.uncovered)}</strong><div class="k-sub">không test nào import trực tiếp</div></div>
+      <div class="kpi blue"><div class="k-label">Tỉ lệ map</div><strong>${pct(m.modules - m.uncovered, m.modules)}</strong><div class="k-sub">chỉ là tín hiệu, không phải coverage</div></div>
+    </div>
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-head"><h3>Tệp test</h3><span class="tiny dim">${DATA.test_files.length} tệp</span></div>
+        <div class="table-wrap"><table class="tbl"><thead><tr><th>Tệp</th><th class="num">Hàm</th><th class="num">Dòng</th><th>Module nguồn import</th></tr></thead><tbody>${rows}</tbody></table></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Module chưa được test import</h3><span class="tiny dim">${DATA.uncovered.length}</span></div>
+        ${DATA.uncovered.length ? `<div class="tag-list">${DATA.uncovered.map(fileChip).join("")}</div>` : `<div class="empty">Mọi module đều có test import trực tiếp.</div>`}
+        <p class="note mt">Một module có thể vẫn được test qua CLI, subprocess hoặc import động; danh sách này chỉ dựa trên import tĩnh.</p>
+      </div>
+    </div>
+    <div class="panel mt">
+      <div class="panel-head"><h3>Map module → test</h3><span class="tiny dim">${src.length} module</span></div>
+      <div class="table-wrap"><table class="tbl"><thead><tr><th>Module</th><th>Test import</th></tr></thead><tbody>${mapRows}</tbody></table></div>
+    </div>
+  </section>`;
+  view.querySelectorAll("tr.rowlink").forEach(tr => tr.addEventListener("click", () => {
+    location.hash = linkCode(tr.dataset.path);
+  }));
+}
+
+/* ---------- CLI ---------- */
+function renderCli() {
+  const rows = DATA.commands.map(c => `
+    <tr class="rowlink" data-path="${esc(c.path)}" data-line="${c.line}">
+      <td class="mono"><b>kb ${esc(c.name)}</b></td>
+      <td>${esc(c.help)}</td>
+      <td class="num">${c.args}</td>
+      <td class="mono tiny">${esc(c.handler || "—")}</td>
+      <td class="num tiny">${c.line}</td>
+    </tr>`).join("");
+  view.innerHTML = `<section class="section">
+    ${sectionHead("CLI", "Tên lệnh, help, số tham số ước lượng và handler")}
+    <div class="panel">
+      <div class="kpis" style="margin-bottom:0">
+        <div class="kpi"><div class="k-label">Lệnh</div><strong>${fmt(DATA.metrics.commands)}</strong><div class="k-sub">subcommand argparse</div></div>
+        <div class="kpi blue"><div class="k-label">Nguồn</div><strong style="font-size:16px">commands/parser.py</strong><div class="k-sub">parse bằng AST, không chạy lệnh</div></div>
+        <div class="kpi green"><div class="k-label">Handler</div><strong>${fmt(DATA.commands.filter(c => c.handler).length)}</strong><div class="k-sub">có <code>set_defaults(func=…)</code></div></div>
+        <div class="kpi violet"><div class="k-label">Tham số</div><strong>${fmt(DATA.commands.reduce((a, c) => a + c.args, 0))}</strong><div class="k-sub">tổng add_argument trong khối</div></div>
+      </div>
+      <p class="note mt">Số tham số là ước lượng theo khoảng dòng giữa hai <code>add_parser</code>; dùng để soát bề mặt CLI, không thay <code>--help</code>.</p>
+    </div>
+    <div class="table-wrap mt">
+      <table class="tbl"><thead><tr><th>Lệnh</th><th>Help</th><th class="num">Tham số</th><th>Handler</th><th class="num">Dòng</th></tr></thead><tbody>${rows || `<tr><td colspan="5"><div class="empty">Không đọc được parser.</div></td></tr>`}</tbody></table>
+    </div>
+  </section>`;
+  view.querySelectorAll("tr.rowlink").forEach(tr => tr.addEventListener("click", () => {
+    location.hash = linkCode(tr.dataset.path, tr.dataset.line);
+  }));
+}
+
+/* ---------- schema & config ---------- */
+function prettyJson(text) {
+  try { return JSON.stringify(JSON.parse(text), null, 2); } catch (e) { return text; }
+}
+
+function renderSchema() {
+  const schemas = DATA.schemas.map(s => {
+    const f = BY_PATH.get(s.path);
+    if (!f) return "";
+    return `<details class="box"><summary>${esc(s.path)} <span class="dim">· ${f.lines} dòng</span></summary><pre>${highlightBlock(prettyJson(f.text), "json")}</pre></details>`;
+  }).join("");
+  const configs = DATA.configs.map(c => {
+    const f = BY_PATH.get(c.path);
+    if (!f) return "";
+    return `<details class="box"><summary>${esc(c.path)} <span class="dim">· ${f.lines} dòng</span></summary><pre>${highlightBlock(f.text, f.lang)}</pre></details>`;
+  }).join("");
+  view.innerHTML = `<section class="section">
+    ${sectionHead("Schema & cấu hình", "Hợp đồng dữ liệu và cấu hình đang dùng")}
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-head"><h3>JSON Schema</h3><span class="tiny dim">${DATA.schemas.length} tệp</span></div>
+        ${schemas || '<div class="empty">Chưa có schema.</div>'}
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Cấu hình & metadata</h3><span class="tiny dim">${DATA.configs.length} tệp</span></div>
+        ${configs || '<div class="empty">Chưa có cấu hình.</div>'}
+      </div>
+    </div>
+    <p class="note mt">Không hiển thị <code>API.txt</code>, <code>.env</code>, <code>data/.openrouter_key</code> hay bất kỳ giá trị khoá nào.</p>
+  </section>`;
+}
+
+/* ---------- router ---------- */
+function parseHash() {
+  const raw = location.hash.replace(/^#/, "") || "overview";
+  const slash = raw.indexOf("/");
+  if (slash < 0) return {tab: raw || "overview"};
+  const tab = raw.slice(0, slash);
+  let rest = raw.slice(slash + 1);
+  let line = null;
+  const at = rest.lastIndexOf("@L");
+  if (at >= 0) {
+    line = parseInt(rest.slice(at + 2), 10) || null;
+    rest = rest.slice(0, at);
+  }
+  let path = rest;
+  try { path = decodeURIComponent(rest); } catch (e) { /* giữ nguyên */ }
+  return {tab, path, line};
+}
+
+function render() {
+  const r = parseHash();
+  const known = TABS.some(([id]) => id === r.tab);
+  const tab = known ? r.tab : "overview";
+  renderTabs(tab);
+  if (tab === "overview") renderOverview();
+  else if (tab === "code") renderCode(r.path || DATA.files[0]?.path, r.line);
+  else if (tab === "search") renderSearch();
+  else if (tab === "risks") renderRisks();
+  else if (tab === "arch") renderArch();
+  else if (tab === "tests") renderTests();
+  else if (tab === "cli") renderCli();
+  else renderSchema();
+  if (tab !== "code" || !r.line) window.scrollTo({top: 0, behavior: "instant"});
+}
+
+function init() {
+  const m = DATA.metrics;
+  document.getElementById("pkg").textContent = DATA.package;
+  document.getElementById("gen").textContent = DATA.generated_at;
+  document.getElementById("heroChips").innerHTML = [
+    `<span class="chip"><b>${fmt(m.files)}</b> tệp</span>`,
+    `<span class="chip"><b>${fmt(m.lines)}</b> dòng</span>`,
+    `<span class="chip"><b>${fmt(m.functions)}</b> hàm · <b>${fmt(m.classes)}</b> lớp</span>`,
+    `<span class="chip"><b>${fmt(m.test_functions)}</b> test / ${m.tests} tệp</span>`,
+    `<span class="chip"><span class="dot ${m.high ? "red" : "amber"}"></span><b>${fmt(m.high)}</b> mức cao</span>`,
+    `<span class="chip"><b>${fmt(m.commands)}</b> lệnh CLI</span>`,
+  ].join("");
+  window.addEventListener("hashchange", render);
+  render();
+}
+
+init();
+</script>
+</body>
+</html>

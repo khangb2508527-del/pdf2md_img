@@ -1,0 +1,14 @@
+phân loại font theo: name (font khớp danh sách tên chiếm 99% ký tự)
+ký tự font thân: 5652670 | ký tự font ký hiệu: 56226 | số font ký hiệu: 42
+  WWDOC01                      ký tự=  45062 trang=1444
+  WWDOC14                      ký tự=   9736 trang=761
+  WWDOC08                      ký tự=   6560 trang=794
+  MathematicalPi-One           ký tự=   3654 trang=560
+  Grk                          ký tự=   1253 trang=388
+  MetaOT-Medium                ký tự=   1086 trang=392
+  WWDOC04                      ký tự=    999 trang=173
+  BundesbahnPi-Three           ký tự=    935 trang=78
+  WWDOC11                      ký tự=    882 trang=135
+  WWDOC07                      ký tự=    868 trang=197
+cặp (font,ký tự) khác nhau: 283 | cần 115 cặp để phủ 99% ký tự ký hiệu
+-> pkg/data/fontcensus/A_Serway.pairs.json (dùng để lập bảng mẫu glyph cho hiệu chỉnh)

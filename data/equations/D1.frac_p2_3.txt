@@ -1,0 +1,6 @@
+=== trang 2 ===
+   q_{e}=\frac{C_{o}− C_{e}}{m}× V
+=== trang 3 ===
+   ⟦NEEDS_VISION⟧ q_{e}=\frac{Q^{o}maxK_{L}C_{e}}{1+K_{L}C_{e}}  (3)
+   ⟦NEEDS_VISION⟧ q_{e}=\frac{Q_{max}K_{s }C_{e}}{1⁄ns}  (5)
+   ε = RTln\frac{C_{s}}{C_{e}}  (7)

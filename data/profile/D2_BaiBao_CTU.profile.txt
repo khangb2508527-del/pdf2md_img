@@ -1,0 +1,9 @@
+phân loại font theo: name (font khớp danh sách tên chiếm 100% ký tự)
+8 trang. Phân loại:
+  TEXT               6  (75%)
+  FIGURE             2  (25%)
+trang có chữ Việt mã cũ (VNI/TCVN3): 0 | ký tự: 0
+ảnh tổng: 30 | ảnh thật (>=100px): 4 | mảnh nhỏ: 26
+trang nhiều mảnh nhỏ nhất: [(3, 11), (5, 7), (6, 6), (4, 2), (1, 0)]
+trang nhiều lệnh vẽ nhất: [(5, 40), (6, 32), (3, 15), (4, 13), (1, 6)]
+-> pkg/data/profile/D2_BaiBao_CTU.profile.json

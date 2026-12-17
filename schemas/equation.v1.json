@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "equations.v1.json",
+  "title": "Equation candidate S4",
+  "type": "object",
+  "required": ["eq_id", "page", "bbox", "kind", "needs_vision", "priority"],
+  "properties": {
+    "eq_id": {"type": "string", "minLength": 1},
+    "page": {"type": "integer", "minimum": 1},
+    "bbox": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {"type": "number"}
+    },
+    "kind": {"type": "string"},
+    "reasons": {"type": "array", "items": {"type": "string"}},
+    "block": {"type": ["integer", "null"]},
+    "local_latex": {"type": "string"},
+    "needs_vision": {"type": "boolean"},
+    "priority": {"type": "integer", "minimum": 1, "maximum": 4},
+    "equation_number": {"type": ["string", "null"]}
+  },
+  "additionalProperties": true
+}

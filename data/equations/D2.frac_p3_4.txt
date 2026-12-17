@@ -1,0 +1,6 @@
+=== trang 3 ===
+   X (%) =\frac{m_{1}−m_{2}}{m_{1}}× 100  (1)
+=== trang 4 ===
+   H (%)=\frac{M_{2}- M_{0}}{M_{1}- M_{0}}× 100  (2)
+   %C = (\frac{100−%_{tro}}{1,724})  (4)
+   ⟦NEEDS_VISION⟧ A_{2}(ml) =^{A}\frac{tâm, được tính theo công thức (5):}{Khả năng trao đổi cation CEC được tính theo}1(30+W402−W1)  (5)

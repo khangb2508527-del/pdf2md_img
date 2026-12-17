@@ -1,0 +1,16 @@
+LƯU : 3. Năng suất phát xạtoàn phần (độtrưng của vật phát xạ): là NL 
+DỰNG: 3. Năng suất phát xạ toàn phần (độ trưng của vật phát xạ): là NL 
+LƯU : do vật bức xạtừmột đơn vịdiện tích bềmặt của nó trong một đơn vị
+DỰNG: do vật bức xạ từ một đơn vị diện tích bề mặt của nó trong một đơn vị
+LƯU : 4. Hệsốphát xạđơn sắc
+DỰNG: 4. Hệ số phát xạ đơn sắc
+LƯU : Gọi Wlà NL do diện tích dS của vật phát ra trong 1đvtg theo mọi
+DỰNG: Gọi W là NL do diện tích dS của vật phát ra trong 1đvtg theo mọi
+LƯU : phương ứng với đơn sắc + d : W= RdSd(2)
+DỰNG: phương ứng với đơn sắc  + d :  W = RdSd (2)
+LƯU : R,T : hệsốphát xạđơn sắc ở nhiệt độT(W/m3 )
+DỰNG: R,T : hệ số phát xạ đơn sắc ở nhiệt độ T(W/m3 )
+LƯU : 
+DỰNG:  
+LƯU : 
+DỰNG:  

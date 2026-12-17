@@ -1,0 +1,911 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KB Pipeline Monitor — pdf2md_kb_package</title>
+<style>
+:root{
+  color-scheme: dark;
+  --bg:#070c17; --bg2:#0b1324; --panel:#101a2d; --panel2:#0d1626;
+  --line:#1e2c47; --line2:#2a3c5e;
+  --text:#e9eff9; --muted:#93a5c4; --dim:#6f82a3;
+  --cyan:#3ddbc0; --cyan2:#1b9f8c;
+  --amber:#f5b545; --red:#ff7183; --violet:#9d8bff; --green:#5fe08d; --blue:#61a8ff;
+  --radius:14px;
+  --mono:"Cascadia Code",ui-monospace,Consolas,"Cambria Math","Segoe UI Symbol","Courier New",monospace;
+  --sans:"Segoe UI Variable","Segoe UI","Cambria Math","Segoe UI Symbol",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:
+    radial-gradient(1100px 520px at 12% -12%, rgba(61,219,192,.10), transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, rgba(157,139,255,.10), transparent 55%),
+    var(--bg);
+  color:var(--text); font-family:var(--sans); font-size:15px; line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:var(--cyan);text-decoration:none}
+a:hover{text-decoration:underline}
+code,.mono{font-family:var(--mono);font-size:.86em}
+.wrap{max-width:1280px;margin:0 auto;padding:0 26px}
+.muted{color:var(--muted)}
+.dim{color:var(--dim)}
+.small{font-size:13px}
+.tiny{font-size:12px}
+.nowrap{white-space:nowrap}
+
+/* hero */
+.hero{border-bottom:1px solid var(--line);padding:26px 0 18px;background:linear-gradient(180deg,rgba(13,22,38,.65),transparent)}
+.hero-top{display:flex;align-items:flex-start;justify-content:space-between;gap:22px;flex-wrap:wrap}
+.brand{display:flex;gap:16px;align-items:center}
+.logo{
+  width:52px;height:52px;border-radius:15px;display:grid;place-items:center;
+  background:linear-gradient(145deg,#163a4d,#0d2036);border:1px solid #2a5870;
+  color:var(--cyan);font-weight:800;letter-spacing:.5px;font-size:19px;
+  box-shadow:0 0 0 1px rgba(61,219,192,.06), 0 12px 30px -12px rgba(61,219,192,.45);
+}
+h1{margin:0;font-size:26px;letter-spacing:-.3px;font-weight:700}
+.sub{margin:2px 0 0;color:var(--muted);font-size:13px}
+.sub code{color:#b9c8e2}
+.hero-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.gen{font-size:12px;color:var(--dim);text-align:right;line-height:1.4}
+.btn{
+  border:1px solid var(--line2);background:#111d33;color:var(--text);
+  padding:8px 13px;border-radius:10px;font-size:13px;cursor:pointer;font-family:inherit;
+}
+.btn:hover{border-color:var(--cyan2);color:var(--cyan)}
+.chips{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+.chip{
+  display:inline-flex;align-items:center;gap:7px;font-size:12.5px;
+  border:1px solid var(--line);background:rgba(16,26,45,.75);
+  padding:6px 11px;border-radius:999px;color:#c6d4ea;
+}
+.chip b{font-weight:650;color:#fff}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px rgba(95,224,141,.7)}
+.dot.amber{background:var(--amber);box-shadow:0 0 8px rgba(245,181,69,.65)}
+.dot.red{background:var(--red);box-shadow:0 0 8px rgba(255,113,131,.6)}
+
+/* tabs */
+.tabs{
+  position:sticky;top:0;z-index:40;display:flex;gap:4px;overflow-x:auto;
+  padding-top:12px;padding-bottom:12px;margin-bottom:8px;
+  background:linear-gradient(180deg,rgba(7,12,23,.96) 62%,rgba(7,12,23,.72));
+  backdrop-filter:blur(10px);border-bottom:1px solid rgba(30,44,71,.7);
+  scrollbar-width:none;
+}
+.tabs::-webkit-scrollbar{display:none}
+.tab{
+  border:1px solid transparent;background:transparent;color:var(--muted);
+  padding:9px 15px;border-radius:10px;font-size:13.5px;font-weight:550;cursor:pointer;
+  font-family:inherit;white-space:nowrap;
+}
+.tab:hover{color:var(--text);background:#0e1729}
+.tab.active{color:#08131a;background:linear-gradient(135deg,var(--cyan),#7ef0dc);border-color:transparent;font-weight:700}
+
+main{padding-bottom:50px}
+.section{padding:18px 0 8px;animation:fade .18s ease}
+@keyframes fade{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:none}}
+.section-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:6px 0 16px}
+h2{margin:0;font-size:20px;letter-spacing:-.2px}
+h3{margin:0 0 12px;font-size:15px;letter-spacing:-.1px}
+.section-head p{margin:0;color:var(--muted);font-size:13px}
+
+/* kpi */
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:18px}
+.kpi{
+  position:relative;overflow:hidden;background:linear-gradient(180deg,var(--panel),rgba(13,22,38,.8));
+  border:1px solid var(--line);border-radius:var(--radius);padding:14px 15px 13px;
+}
+.kpi:before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:var(--cyan);opacity:.7}
+.kpi.amber:before{background:var(--amber)} .kpi.violet:before{background:var(--violet)}
+.kpi.green:before{background:var(--green)} .kpi.blue:before{background:var(--blue)} .kpi.red:before{background:var(--red)}
+.kpi .k-label{font-size:11.5px;text-transform:uppercase;letter-spacing:.7px;color:var(--dim)}
+.kpi strong{display:block;font-size:28px;line-height:1.15;margin:5px 0 2px;letter-spacing:-.6px}
+.kpi .k-sub{font-size:12px;color:var(--muted)}
+.kpi .k-sub b{color:#d9e5f7;font-weight:600}
+
+/* panels + grids */
+.grid-2{display:grid;grid-template-columns:1.25fr .95fr;gap:14px}
+.grid-2.even{grid-template-columns:1fr 1fr}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:17px 18px;min-width:0}
+.panel.tight{padding:14px 16px}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.panel-head h3{margin:0}
+.panel + .panel{margin-top:0}
+.stack{display:flex;flex-direction:column;gap:12px}
+
+/* tables */
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px}
+table.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{
+  text-align:left;padding:10px 12px;font-size:11.5px;text-transform:uppercase;letter-spacing:.6px;
+  color:var(--dim);background:#0c1525;border-bottom:1px solid var(--line);font-weight:600;white-space:nowrap;
+}
+.tbl td{padding:10px 12px;border-bottom:1px solid rgba(30,44,71,.65);vertical-align:middle}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tbody tr:hover{background:rgba(61,219,192,.035)}
+.tbl .num{text-align:right;font-family:var(--mono);font-size:12.5px;white-space:nowrap}
+.tbl td .sub-id{display:block;color:var(--dim);font-family:var(--mono);font-size:11px}
+
+/* pills */
+.pill{
+  display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;
+  font-size:11.5px;font-weight:600;border:1px solid transparent;white-space:nowrap;
+}
+.pill.green{color:#8ff0b3;background:rgba(95,224,141,.09);border-color:rgba(95,224,141,.3)}
+.pill.amber{color:#ffd189;background:rgba(245,181,69,.09);border-color:rgba(245,181,69,.3)}
+.pill.red{color:#ffa7b2;background:rgba(255,113,131,.09);border-color:rgba(255,113,131,.32)}
+.pill.cyan{color:#8ff3e4;background:rgba(61,219,192,.09);border-color:rgba(61,219,192,.3)}
+.pill.violet{color:#c3b8ff;background:rgba(157,139,255,.09);border-color:rgba(157,139,255,.3)}
+.pill.dim{color:var(--muted);background:rgba(147,165,196,.08);border-color:var(--line2)}
+
+/* meters */
+.meter{height:7px;background:#0a1220;border-radius:999px;overflow:hidden;border:1px solid rgba(30,44,71,.8)}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan2),var(--cyan));border-radius:999px}
+.meter.amber i{background:linear-gradient(90deg,#b37622,var(--amber))}
+.meter.red i{background:linear-gradient(90deg,#a83a4a,var(--red))}
+.mini-bar{display:inline-block;vertical-align:middle;width:92px;height:6px;background:#0a1220;border-radius:999px;overflow:hidden;margin-right:7px;border:1px solid rgba(30,44,71,.8)}
+.mini-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan2),var(--cyan))}
+.split{display:flex;height:9px;border-radius:999px;overflow:hidden;background:#0a1220;border:1px solid rgba(30,44,71,.8)}
+.split i{display:block;height:100%}
+.split .s-clean{background:linear-gradient(90deg,#2fb774,var(--green))}
+.split .s-glyph{background:linear-gradient(90deg,#b37622,var(--amber))}
+.split .s-rest{background:#1b2942}
+.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:11.5px;margin-top:7px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:8px;height:8px;border-radius:2px;display:inline-block}
+.sw.clean{background:var(--green)} .sw.glyph{background:var(--amber)} .sw.rest{background:#29405f}
+
+/* gauge */
+.gauge{display:block}
+.gauge .bg{fill:none;stroke:#0a1220;stroke-width:9}
+.gauge .fg{fill:none;stroke:var(--cyan);stroke-width:9;stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%}
+.gauge text{fill:var(--text);font:700 19px var(--sans)}
+
+/* stage cards */
+.stages{display:grid;grid-template-columns:repeat(auto-fill,minmax(285px,1fr));gap:12px}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 15px;display:flex;flex-direction:column;gap:8px}
+.stage-head{display:flex;align-items:center;gap:9px}
+.stage-id{
+  font-family:var(--mono);font-size:11.5px;font-weight:700;color:#08131a;
+  background:var(--cyan);padding:2px 7px;border-radius:6px;letter-spacing:.3px
+}
+.stage:nth-child(4n+2) .stage-id{background:var(--amber)}
+.stage:nth-child(4n+3) .stage-id{background:var(--violet)}
+.stage:nth-child(4n+4) .stage-id{background:var(--green)}
+.stage h3{font-size:14px;margin:0;flex:1}
+.stage p{margin:0;color:var(--muted);font-size:12.5px;line-height:1.5}
+.stage code{color:#b6c8e4;font-size:11.5px;word-break:break-word}
+.matrix{display:flex;flex-wrap:wrap;gap:5px;margin-top:2px}
+.ms{font-size:11px;padding:3px 7px;border-radius:7px;border:1px solid var(--line);color:var(--muted);background:#0b1424}
+.ms.ok{color:#a6f3c1;border-color:rgba(95,224,141,.28);background:rgba(95,224,141,.06)}
+.ms.no{color:#8b9ab5;border-color:var(--line);opacity:.75}
+.ms b{font-weight:600;color:inherit}
+
+/* book cards */
+.books{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.book{background:linear-gradient(180deg,#111c31,#0d1626);border:1px solid var(--line);border-radius:16px;padding:17px 18px;display:flex;flex-direction:column;gap:12px}
+.book-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.book h3{margin:0;font-size:16px;line-height:1.35}
+.book .sub-id{margin-top:3px;font-family:var(--mono);font-size:11px;color:var(--dim)}
+.book .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.book .stat{background:#0b1424;border:1px solid rgba(30,44,71,.8);border-radius:10px;padding:8px 9px}
+.book .stat b{display:block;font-size:16px;letter-spacing:-.3px}
+.book .stat span{font-size:10.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px}
+.book .metrics{display:flex;flex-wrap:wrap;gap:6px}
+.book .ba{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;color:var(--muted)}
+.book .ba div{background:#0b1424;border:1px solid rgba(30,44,71,.7);border-radius:9px;padding:8px 10px}
+.book .ba b{color:#fff;font-weight:600}
+.book-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid rgba(30,44,71,.8);padding-top:10px;font-size:12px;color:var(--muted)}
+
+/* timeline */
+.tl{position:relative;padding-left:20px;margin-left:4px;border-left:1px dashed var(--line2)}
+.tl-group{margin:0 0 10px;font-size:12px;color:var(--dim);letter-spacing:.4px;text-transform:uppercase}
+.tl-item{position:relative;padding:0 0 12px 4px}
+.tl-item:before{content:"";position:absolute;left:-25px;top:5px;width:9px;height:9px;border-radius:50%;background:var(--cyan);box-shadow:0 0 0 3px rgba(61,219,192,.12)}
+.tl-item.s4:before{background:var(--amber);box-shadow:0 0 0 3px rgba(245,181,69,.12)}
+.tl-item.s5:before{background:var(--amber);box-shadow:0 0 0 3px rgba(245,181,69,.12)}
+.tl-item.c1:before{background:var(--violet);box-shadow:0 0 0 3px rgba(157,139,255,.12)}
+.tl-item.bench:before{background:var(--blue);box-shadow:0 0 0 3px rgba(97,168,255,.12)}
+.tl-time{font-family:var(--mono);font-size:11px;color:var(--dim)}
+.tl-main{font-size:13px;margin-top:1px}
+.tl-main b{font-weight:600;color:#dfe9f8}
+.tl-main .mono{color:var(--muted);font-size:11px}
+
+/* lists */
+.clean-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
+.clean-list li{display:flex;gap:10px;font-size:13px;color:#cbd8ea;line-height:1.5}
+.clean-list .mk{flex:0 0 auto;width:18px;text-align:center;color:var(--cyan);font-weight:700}
+.clean-list.amber .mk{color:var(--amber)}
+.clean-list.red .mk{color:var(--red)}
+.blocker{border:1px solid rgba(255,113,131,.22);background:rgba(255,113,131,.045);border-radius:11px;padding:10px 12px}
+.blocker b{display:block;font-size:13px;margin-bottom:2px}
+.blocker p{margin:0;font-size:12.5px;color:var(--muted);line-height:1.5}
+
+/* flow */
+.flow{display:grid;grid-template-columns:repeat(6,1fr);gap:9px;padding:4px 2px 10px}
+.flow-col{flex:1 0 128px;min-width:128px}
+.flow-col .lbl{font-size:10.5px;text-transform:uppercase;letter-spacing:.7px;color:var(--dim);margin-bottom:6px}.flow-col .node{
+  background:linear-gradient(180deg,#122038,#0c1627);border:1px solid var(--line2);border-radius:11px;
+  padding:11px 12px;font-size:12.5px;line-height:1.4;height:100%;
+}
+.flow-col .node b{display:block;font-size:13px;margin-bottom:2px;color:#e8f1ff}
+.flow-col .node span{color:var(--muted)}
+.flow-arrow{align-self:center;color:#37527a;font-size:18px;flex:0 0 auto}
+
+/* modules */
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.search{
+  flex:1;min-width:220px;background:#0a1322;border:1px solid var(--line2);border-radius:10px;
+  color:var(--text);padding:9px 12px;font:13px var(--sans);outline:none;
+}
+.search:focus{border-color:var(--cyan2)}
+.count{font-size:12px;color:var(--dim);font-family:var(--mono)}
+.mod-table td.doc{color:var(--muted);font-size:12.5px}
+.pkg-chip{font-family:var(--mono);font-size:10.5px;padding:2px 7px;border-radius:6px;background:#0b1424;border:1px solid var(--line);color:#a9bcd9;white-space:nowrap}
+
+/* details */
+details{background:#0b1424;border:1px solid rgba(30,44,71,.8);border-radius:10px;padding:9px 12px}
+details + details{margin-top:8px}
+summary{cursor:pointer;font-size:12.5px;color:#c6d4ea;font-weight:600}
+details .fontrow{display:flex;align-items:center;gap:10px;margin-top:8px}
+details .fontrow .nm{flex:0 0 190px;font-family:var(--mono);font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+details .fontrow .meter{flex:1}
+details .fontrow .n{font-family:var(--mono);font-size:11.5px;color:var(--dim);width:38px;text-align:right}
+
+pre.tree{
+  margin:0;background:#08111f;border:1px solid var(--line);border-radius:12px;padding:14px 16px;
+  overflow:auto;color:#b9c9e2;font-family:var(--mono);font-size:12px;line-height:1.65;
+}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:6px 12px;font-size:13px}
+.kv dt{color:var(--dim);font-family:var(--mono);font-size:11.5px}
+.kv dd{margin:0;color:#cfdbee}
+.note{border-left:3px solid var(--cyan2);background:rgba(61,219,192,.05);padding:10px 13px;border-radius:0 10px 10px 0;font-size:13px;color:#c4d2e7}
+.note.amber{border-left-color:var(--amber);background:rgba(245,181,69,.05)}
+.note.red{border-left-color:var(--red);background:rgba(255,113,131,.05)}
+.note b{color:#fff}
+
+footer{border-top:1px solid var(--line);color:var(--dim);font-size:12px;padding:18px 0 28px}
+.footer-in{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+
+@media (max-width:1080px){
+  .kpis{grid-template-columns:repeat(3,1fr)}
+  .grid-2,.grid-2.even{grid-template-columns:1fr}
+  .books{grid-template-columns:1fr}
+  .flow{grid-template-columns:repeat(3,1fr)}
+}
+@media (max-width:620px){
+  .wrap{padding:0 16px}
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .hero-top{flex-direction:column}
+  .gen{text-align:left}
+  h1{font-size:22px}
+  .book .stats{grid-template-columns:repeat(2,1fr)}
+  .flow{grid-template-columns:repeat(2,1fr)}
+  .kv{grid-template-columns:1fr}
+}
+@media print{
+  body{background:#fff;color:#111}
+  .tabs,.hero-actions,.search{display:none}
+  .panel,.stage,.book,.kpi{border-color:#ddd;background:#fff;break-inside:avoid}
+  .tbl th{background:#f3f4f6;color:#333}
+  a{color:#0a6b5e}
+  .section{display:block !important}
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="hero-top">
+      <div class="brand">
+        <div class="logo">KB</div>
+        <div>
+          <h1>KB Pipeline Monitor</h1>
+          <p class="sub">pdf2md → md2chunk · <code id="root-path">D:\Wd\PC\Desktop\pdf2md_kb_package</code></p>
+        </div>
+      </div>
+      <div class="hero-actions">
+        <div class="gen">
+          snapshot <b id="gen-at">—</b><br>
+          <span id="gen-ver" class="dim"></span>
+        </div>
+        <button class="btn" id="print-btn" type="button">In / PDF</button>
+      </div>
+    </div>
+    <div class="chips" id="chips"></div>
+  </div>
+</header>
+
+<nav class="tabs wrap" id="tabs" aria-label="Mục dashboard"></nav>
+
+<main class="wrap" id="app"></main>
+
+<footer>
+  <div class="wrap footer-in">
+    <span>Dữ liệu đọc cục bộ từ artifact trong dự án · 0 request mạng · không đọc key.</span>
+    <span class="mono" id="foot-file"></span>
+  </div>
+</footer>
+
+<script>
+const KB = {"generated_at": "2026-12-17T09:26:42", "project": {"root": "D:\\Wd\\PC\\Desktop\\pdf2md_kb_package", "version": "0.1.0", "python": "3.13.17", "log_file": "kb-20261216.jsonl"}, "kpi": {"books": 4, "pages": 2125, "chunks": 2435, "figures": 780, "tests": 179, "test_files": 38, "repro_pass": 11, "repro_total": 11, "quota_used": 0, "quota_limit": 1000, "clean_chunks": 2136, "clean_pct": 0.8772, "glyph_chunks": 258, "api_txt": true, "doctor_checks": 20, "doctor_failed": 1}, "books": [{"id": "hoa-dai-cuong-1", "title": "Hóa đại cương 1", "subject": "chemistry", "lang": "vi", "pages": 203, "chapters": 1, "chunks": 172, "figures": 124, "status": "flagged", "classes": {"TEXT_MATH": 89, "FIGURE": 73, "TEXT": 40, "BLANK": 1}, "types": {"equations": 122, "concept": 50}, "avg_tokens": 631.5, "avg_confidence": 0.6552, "needs_review": 92, "clean": 80, "clean_pct": 0.4651, "glyph_chunks": 92, "glyph_pct": 0.5349, "placeholders": 1432, "pua": 0, "glued": 43, "fonts": [{"name": "CIDFont+F7", "count": 822}, {"name": "CIDFont+F6", "count": 582}, {"name": "CIDFont+F12", "count": 21}, {"name": "CIDFont+F8", "count": 6}, {"name": "CIDFont+F2", "count": 1}], "qa": {"chunks": 172, "needs_review": 92, "low_confidence": 92, "unresolved_glyph": 92, "pua_char": 0, "empty_text": 0, "over_max_tokens": 2, "flagged_chunks": 92, "issues": {"hoa-dai-cuong-1:ch00:sec:0006:148f79": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0011:9d4bb7": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0012:e1f9f6": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0013:0d185f": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0014:a9ff86": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0015:ca0559": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0016:531038": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0019:ed7292": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0020:04f738": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0022:33f75d": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0023:8cb7f2": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0024:2a13c7": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0025:c25098": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0026:2b333e": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0027:3295b0": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0028:a25d07": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0029:dc003e": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0031:45c497": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0032:16d862": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0033:95bd06": ["low_confidence", "unresolved_glyph", "over_max_tokens"], "hoa-dai-cuong-1:ch00:sec:0034:60960b": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0035:f16389": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0036:214a35": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0037:91c3db": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0040:2972f8": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0047:821937": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0050:e2bba3": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0053:1c6583": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0054:a06c9f": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0058:0c5f58": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0059:02eb89": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0060:e0ac78": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0068:0b4bc1": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0069:fcfad3": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0073:8277e4": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0074:23846c": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0075:ffc184": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0076:13ce9b": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0077:c7f678": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0078:29414a": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0084:4c86b8": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0100:c31fbc": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0103:f4755c": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0104:dafaaa": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0105:430003": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0106:c3a0c7": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0107:17baf5": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0108:da926e": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0109:9e7846": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0110:c4c65a": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0111:f09f10": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0112:93b462": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0113:d497f7": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0114:2b30a3": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0115:a6bcbf": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0116:b20bba": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0117:068e92": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0118:4492a6": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0119:1e083e": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0120:484b90": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0121:22012c": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0122:11de24": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0123:8ee5ed": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0124:3d7c46": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0125:8597f0": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0127:fdde1f": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0130:24170d": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0131:5b2d86": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0132:29fb55": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0133:dc7bc4": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0134:47403d": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0135:4267b4": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0137:f79580": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0138:3cbf0e": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0139:366ebe": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0143:ba0bc5": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0144:2d34dc": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0146:b43913": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0153:4d1f1a": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0155:ddc18d": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0157:4df89c": ["low_confidence", "unresolved_glyph", "over_max_tokens"], "hoa-dai-cuong-1:ch00:sec:0158:589937": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0159:469a3e": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0160:cdf5df": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0161:399fb5": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0162:7e1a57": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0164:c5e6d7": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0165:4a3734": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0166:4d6159": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0167:acbe8a": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0168:011df8": ["low_confidence", "unresolved_glyph"], "hoa-dai-cuong-1:ch00:sec:0169:7064e4": ["low_confidence", "unresolved_glyph"]}, "ok": true}, "release": {"verified": 0, "auto_clean": 0, "flagged": 1, "errata": 0, "review_present": false, "reasons": [{"code": "unresolved_glyph_chunks", "count": 92}, {"code": "low_confidence_chunks", "count": 92}, {"code": "needs_review_chunks", "count": 92}]}, "before": {"chunks": 172, "placeholder_chunks": 92, "placeholders": 1517, "pua_chars": 603, "glued_tokens": 43}, "after": {"chunks": 172, "placeholder_chunks": 92, "placeholders": 1432, "pua_chars": 0, "glued_tokens": 43}, "recall_before": {"recall": 1.0, "mrr": 0.8778, "hits": 30, "queries": 30}, "recall_after": {"recall": 0.9667, "mrr": 0.8667, "hits": 29, "queries": 30}, "formulas": {"sample": 30, "passed": 13, "pass_rate": 0.4333, "problems": [{"code": "unresolved_glyph", "count": 17}]}, "migration": {"matched": 172, "changed": 91, "unmatched_old": 0, "unmatched_new": 0}, "artifacts": [{"name": "blocks.jsonl", "stage": "S3 text", "bytes": 1791448, "mtime": "2026-12-16T11:03:37"}, {"name": "book.v1.json", "stage": "S1 structure", "bytes": 28028, "mtime": "2026-12-13T09:44:11"}, {"name": "chunk_id_migration.json", "stage": "Migration id", "bytes": 14889, "mtime": "2026-12-16T11:04:03"}, {"name": "chunks.v2.jsonl", "stage": "C1 chunk", "bytes": 895686, "mtime": "2026-12-16T11:03:55"}, {"name": "equations.v1.jsonl", "stage": "S4 formulas", "bytes": 115547, "mtime": "2026-12-16T11:03:52"}, {"name": "figures.v1.jsonl", "stage": "S5 figures", "bytes": 54158, "mtime": "2026-12-16T11:03:45"}, {"name": "pages.jsonl", "stage": "S2 pages", "bytes": 49085, "mtime": "2026-12-16T11:03:27"}, {"name": "profile.v1.json", "stage": "S0 probe", "bytes": 43126, "mtime": "2026-12-12T10:37:02"}, {"name": "qa.summary.json", "stage": "S8 QA", "bytes": 9642, "mtime": "2026-12-17T09:25:35"}, {"name": "recall.summary.json", "stage": "Eval recall", "bytes": 16075, "mtime": "2026-12-16T11:04:00"}, {"name": "release.v1.json", "stage": "S8 release v1", "bytes": 899, "mtime": "2026-12-14T13:17:21"}, {"name": "release.v2.json", "stage": "S8 release", "bytes": 1160, "mtime": "2026-12-17T09:25:36"}, {"name": "summaries.summary.json", "stage": "M6 summarize", "bytes": 980, "mtime": "2026-12-14T13:20:48"}, {"name": "verify.summary.json", "stage": "S8 verify", "bytes": 343, "mtime": "2026-12-17T09:25:36"}, {"name": "chunks.jsonl", "stage": "Library", "bytes": 895686, "mtime": "2026-12-16T11:03:55"}, {"name": "index.sqlite", "stage": "Library", "bytes": 3629056, "mtime": "2026-12-16T11:04:00"}], "blocks": 2628, "equations": 344, "figure_rows": 124, "vision_rows": 0, "md_files": ["ch00.md"], "figure_files": 124, "pdf_name": "HOÁ ĐC 1 GIÁO TRÌNH.pdf", "library_dir": "library/chemistry/hoa-dai-cuong-1"}, {"id": "dong-hoc-chat-diem", "title": "Động Học Chất Điểm", "subject": "physics", "lang": "vi", "pages": 16, "chapters": 1, "chunks": 5, "figures": 0, "status": "flagged", "classes": {"TEXT_MATH": 12, "FIGURE": 4}, "types": {"equations": 5}, "avg_tokens": 608.8, "avg_confidence": 0.75, "needs_review": 4, "clean": 1, "clean_pct": 0.2, "glyph_chunks": 0, "glyph_pct": 0.0, "placeholders": 0, "pua": 0, "glued": 0, "fonts": [], "qa": {"chunks": 5, "needs_review": 4, "low_confidence": 0, "unresolved_glyph": 0, "pua_char": 0, "empty_text": 0, "over_max_tokens": 0, "flagged_chunks": 0, "issues": {}, "ok": true}, "release": {"verified": 0, "auto_clean": 0, "flagged": 1, "errata": 0, "review_present": false, "reasons": [{"code": "needs_review_chunks", "count": 4}]}, "before": {"chunks": 5, "placeholder_chunks": 5, "placeholders": 50, "pua_chars": 50, "glued_tokens": 11}, "after": {"chunks": 5, "placeholder_chunks": 0, "placeholders": 0, "pua_chars": 0, "glued_tokens": 0}, "recall_before": {"recall": 1.0, "mrr": 1.0, "hits": 4, "queries": 4}, "recall_after": {"recall": 1.0, "mrr": 0.875, "hits": 4, "queries": 4}, "formulas": {"sample": 5, "passed": 5, "pass_rate": 1.0, "problems": []}, "migration": {"matched": 5, "changed": 5, "unmatched_old": 0, "unmatched_new": 0}, "artifacts": [{"name": "blocks.jsonl", "stage": "S3 text", "bytes": 114283, "mtime": "2026-12-16T11:01:05"}, {"name": "book.v1.json", "stage": "S1 structure", "bytes": 3266, "mtime": "2026-12-13T09:43:43"}, {"name": "chunk_id_migration.json", "stage": "Migration id", "bytes": 721, "mtime": "2026-12-16T11:02:32"}, {"name": "chunks.v2.jsonl", "stage": "C1 chunk", "bytes": 25618, "mtime": "2026-12-16T11:01:51"}, {"name": "equations.v1.jsonl", "stage": "S4 formulas", "bytes": 18237, "mtime": "2026-12-16T11:01:50"}, {"name": "figures.v1.jsonl", "stage": "S5 figures", "bytes": 0, "mtime": "2026-12-16T11:01:48"}, {"name": "pages.jsonl", "stage": "S2 pages", "bytes": 3894, "mtime": "2026-12-16T11:00:17"}, {"name": "profile.v1.json", "stage": "S0 probe", "bytes": 6197, "mtime": "2026-12-12T10:32:34"}, {"name": "qa.summary.json", "stage": "S8 QA", "bytes": 200, "mtime": "2026-12-16T11:01:53"}, {"name": "recall.summary.json", "stage": "Eval recall", "bytes": 2644, "mtime": "2026-12-16T11:01:53"}, {"name": "release.v1.json", "stage": "S8 release v1", "bytes": 904, "mtime": "2026-12-14T13:17:22"}, {"name": "release.v2.json", "stage": "S8 release", "bytes": 1127, "mtime": "2026-12-16T11:23:49"}, {"name": "summaries.summary.json", "stage": "M6 summarize", "bytes": 904, "mtime": "2026-12-14T13:20:49"}, {"name": "verify.summary.json", "stage": "S8 verify", "bytes": 187, "mtime": "2026-12-13T10:16:37"}, {"name": "chunks.jsonl", "stage": "Library", "bytes": 25618, "mtime": "2026-12-16T11:01:51"}, {"name": "index.sqlite", "stage": "Library", "bytes": 176128, "mtime": "2026-12-16T11:01:53"}], "blocks": 500, "equations": 56, "figure_rows": 0, "vision_rows": 0, "md_files": ["ch00.md"], "figure_files": 0, "pdf_name": "Động Học Chất Điểm.pdf", "library_dir": "library/physics/dong-hoc-chat-diem"}, {"id": "serway-9", "title": "Serway Physics for Scientists and Engineers, 9th", "subject": "physics", "lang": "en", "pages": 1622, "chapters": 46, "chunks": 2130, "figures": 656, "status": "built", "classes": {"TEXT_MATH": 1109, "FIGURE": 338, "TEXT": 130, "INDEX": 38, "BLANK": 6, "IMAGE_ONLY": 1}, "types": {"equations": 1158, "concept": 194, "summary": 767, "example": 8, "problem": 3}, "avg_tokens": 501.5, "avg_confidence": 0.7522, "needs_review": 203, "clean": 1927, "clean_pct": 0.9047, "glyph_chunks": 166, "glyph_pct": 0.0779, "placeholders": 400, "pua": 104, "glued": 75, "fonts": [{"name": "Grk", "count": 94}, {"name": "WWDOC01", "count": 63}, {"name": "MathematicalPi-One", "count": 59}, {"name": "WWDOC04", "count": 51}, {"name": "WWDOC08", "count": 48}, {"name": "WWDOC03", "count": 24}, {"name": "WWDOC15", "count": 8}, {"name": "WWDOC09", "count": 8}], "qa": {"chunks": 2130, "needs_review": 203, "low_confidence": 166, "unresolved_glyph": 166, "pua_char": 27, "empty_text": 0, "over_max_tokens": 0, "flagged_chunks": 179, "issues": {"serway-9:ch:sec:0034:12b85b": ["low_confidence", "unresolved_glyph"], "serway-9:ch03:3.3:0121:bf5d37": ["low_confidence", "unresolved_glyph"], "serway-9:ch03:3.3:0122:bcf0f1": ["low_confidence", "unresolved_glyph", "pua_char"], "serway-9:ch03:3.4:0123:f462f5": ["low_confidence", "unresolved_glyph"], "serway-9:ch03:3.4:0128:2559b2": ["low_confidence", "unresolved_glyph", "pua_char"], "serway-9:ch03:ch03-s06:0133:d0e1c3": ["low_confidence", "unresolved_glyph", "pua_char"], "serway-9:ch03:ch03-s06:0134:ae6e07": ["low_confidence", "unresolved_glyph", "pua_char"], "serway-9:ch03:ch03-s06:0136:088d6c": ["low_confidence", "unresolved_glyph", "pua_char"], "serway-9:ch04:4.1:0141:1c954c": ["low_confidence", "unresolved_glyph"], "serway-9:ch04:4.3:0150:ce0d3f": ["pua_char"], "serway-9:ch04:4.4:0158:0b2d1b": ["low_confidence", "unresolved_glyph"], "serway-9:ch05:5.6:0202:29a546": ["low_confidence", "unresolved_glyph"], "serway-9:ch05:5.7:0206:27ae75": ["low_confidence", "unresolved_glyph"], "serway-9:ch05:5.7:0217:684fa1": ["low_confidence", "unresolved_glyph"], "serway-9:ch05:5.7:0218:ef8554": ["low_confidence", "unresolved_glyph"], "serway-9:ch05:ch05-s09:0232:ed5f7a": ["low_confidence", "unresolved_glyph"], "serway-9:ch05:ch05-s09:0242:8172cd": ["low_confidence", "unresolved_glyph"], "serway-9:ch06:6.4:0261:81f9ca": ["low_confidence", "unresolved_glyph"], "serway-9:ch07:7.9:0315:78f8a2": ["low_confidence", "unresolved_glyph"], "serway-9:ch07:ch07-s10:0319:2b2cf6": ["low_confidence", "unresolved_glyph"], "serway-9:ch07:ch07-s10:0327:7856f6": ["pua_char"], "serway-9:ch09:9.6:0404:61da61": ["low_confidence", "unresolved_glyph"], "serway-9:ch09:ch09-s11:0441:a6c9ea": ["low_confidence", "unresolved_glyph"], "serway-9:ch10:10.1:0446:8fa110": ["low_confidence", "unresolved_glyph"], "serway-9:ch10:10.2:0447:8949a7": ["low_confidence", "unresolved_glyph"], "serway-9:ch10:10.8:0471:0d0896": ["low_confidence", "unresolved_glyph"], "serway-9:ch10:ch10-s11:0483:81b316": ["low_confidence", "unresolved_glyph"], "serway-9:ch10:ch10-s11:0499:a096f6": ["low_confidence", "unresolved_glyph"], "serway-9:ch11:ch11-s07:0525:ab70c0": ["low_confidence", "unresolved_glyph"], "serway-9:ch11:ch11-s07:0526:89064d": ["low_confidence", "unresolved_glyph"], "serway-9:ch11:ch11-s07:0533:1c3c0c": ["low_confidence", "unresolved_glyph"], "serway-9:ch12:12.2:0544:11cc34": ["low_confidence", "unresolved_glyph"], "serway-9:ch12:ch12-s06:0558:d6d8a4": ["low_confidence", "unresolved_glyph"], "serway-9:ch13:13.6:0593:5a4caa": ["low_confidence", "unresolved_glyph"], "serway-9:ch14:14.2:0616:3622f2": ["low_confidence", "unresolved_glyph"], "serway-9:ch14:14.6:0632:b1fd1a": ["pua_char"], "serway-9:ch14:ch14-s09:0641:16fa03": ["pua_char"], "serway-9:ch14:ch14-s09:0648:bc72b3": ["low_confidence", "unresolved_glyph"], "serway-9:ch:sec:0655:33e51f": ["low_confidence", "unresolved_glyph"], "serway-9:ch15:15.2:0663:da232d": ["low_confidence", "unresolved_glyph"], "serway-9:ch16:16.3:0715:c75060": ["low_confidence", "unresolved_glyph"], "serway-9:ch17:17.3:0747:25027b": ["low_confidence", "unresolved_glyph"], "serway-9:ch17:17.3:0748:07d411": ["low_confidence", "unresolved_glyph"], "serway-9:ch17:17.4:0749:35e7b8": ["low_confidence", "unresolved_glyph"], "serway-9:ch17:17.4:0753:946f08": ["low_confidence", "unresolved_glyph"], "serway-9:ch17:17.4:0754:c20d26": ["low_confidence", "unresolved_glyph"], "serway-9:ch18:18.1:0774:acd2d2": ["low_confidence", "unresolved_glyph", "pua_char"], "serway-9:ch18:18.1:0777:ddea36": ["low_confidence", "unresolved_glyph", "pua_char"], "serway-9:ch18:ch18-s10:0802:34f3e5": ["low_confidence", "unresolved_glyph", "pua_char"], "serway-9:ch18:ch18-s10:0805:41a15e": ["low_confidence", "unresolved_glyph", "pua_char"], "serway-9:ch18:ch18-s10:0806:5881c4": ["low_confidence", "unresolved_glyph", "pua_char"], "serway-9:ch:sec:0819:4e0174": ["low_confidence", "unresolved_glyph"], "serway-9:ch19:19.3:0824:f5e8ba": ["low_confidence", "unresolved_glyph"], "serway-9:ch19:19.4:0828:49b444": ["low_confidence", "unresolved_glyph"], "serway-9:ch20:20.6:0871:2bde85": ["low_confidence", "unresolved_glyph"], "serway-9:ch20:20.6:0872:0c057a": ["low_confidence", "unresolved_glyph"], "serway-9:ch21:21.2:0909:373749": ["low_confidence", "unresolved_glyph"], "serway-9:ch22:22.4:0947:9caa18": ["low_confidence", "unresolved_glyph"], "serway-9:ch22:22.7:0962:75cfad": ["low_confidence", "unresolved_glyph"], "serway-9:ch22:ch22-s10:0981:317250": ["low_confidence", "unresolved_glyph"], "serway-9:ch:sec:0982:ba041c": ["low_confidence", "unresolved_glyph"], "serway-9:ch23:23.5:1004:066ee8": ["low_confidence", "unresolved_glyph"], "serway-9:ch23:ch23-s09:1020:cc01a3": ["low_confidence", "unresolved_glyph"], "serway-9:ch24:24.1:1031:6db6f1": ["low_confidence", "unresolved_glyph", "pua_char"], "serway-9:ch24:24.2:1033:7fa9e9": ["pua_char"], "serway-9:ch24:24.2:1034:2305ef": ["low_confidence", "unresolved_glyph", "pua_char"], "serway-9:ch24:24.2:1035:76a7be": ["low_confidence", "unresolved_glyph"], "serway-9:ch24:24.4:1043:ac7fb4": ["pua_char"], "serway-9:ch24:24.4:1044:146a14": ["pua_char"], "serway-9:ch24:24.4:1045:f775a6": ["pua_char"], "serway-9:ch24:ch24-s06:1050:9e2a35": ["low_confidence", "unresolved_glyph", "pua_char"], "serway-9:ch24:ch24-s06:1052:c24256": ["pua_char"], "serway-9:ch24:ch24-s06:1057:a97394": ["low_confidence", "unresolved_glyph"], "serway-9:ch25:25.5:1073:ea396d": ["low_confidence", "unresolved_glyph"], "serway-9:ch26:26.1:1104:4eb920": ["low_confidence", "unresolved_glyph"], "serway-9:ch26:26.5:1120:0487d3": ["low_confidence", "unresolved_glyph"], "serway-9:ch26:26.5:1121:9f1c59": ["low_confidence", "unresolved_glyph"], "serway-9:ch26:26.7:1129:0d0c16": ["low_confidence", "unresolved_glyph"], "serway-9:ch26:ch26-s09:1131:3d8f60": ["low_confidence", "unresolved_glyph"], "serway-9:ch26:ch26-s09:1146:ffe9a9": ["low_confidence", "unresolved_glyph"], "serway-9:ch26:ch26-s09:1147:d09c6f": ["low_confidence", "unresolved_glyph"], "serway-9:ch27:27.2:1155:5f8482": ["low_confidence", "unresolved_glyph"], "serway-9:ch27:27.3:1160:92299b": ["low_confidence", "unresolved_glyph"], "serway-9:ch27:27.4:1162:55066d": ["low_confidence", "unresolved_glyph"], "serway-9:ch27:ch27-s08:1169:36ff07": ["low_confidence", "unresolved_glyph"], "serway-9:ch27:ch27-s08:1178:f91f5b": ["low_confidence", "unresolved_glyph"], "serway-9:ch28:ch28-s01:1184:0ea927": ["low_confidence", "unresolved_glyph"], "serway-9:ch28:ch28-s07:1225:c9782a": ["low_confidence", "unresolved_glyph"], "serway-9:ch29:29.2:1236:48211b": ["low_confidence", "unresolved_glyph"], "serway-9:ch29:29.5:1248:5fcd98": ["low_confidence", "unresolved_glyph"], "serway-9:ch29:29.5:1249:0f36e6": ["pua_char"], "serway-9:ch29:ch29-s08:1269:bd6da0": ["low_confidence", "unresolved_glyph"], "serway-9:ch29:ch29-s08:1270:ab1908": ["low_confidence", "unresolved_glyph"], "serway-9:ch30:30.2:1277:61de1d": ["low_confidence", "unresolved_glyph"], "serway-9:ch30:30.2:1278:3f5eaa": ["low_confidence", "unresolved_glyph"], "serway-9:ch30:30.3:1281:61fd1e": ["low_confidence", "unresolved_glyph"], "serway-9:ch30:30.3:1283:b89859": ["low_confidence", "unresolved_glyph"], "serway-9:ch30:30.4:1284:8b0a03": ["low_confidence", "unresolved_glyph"], "serway-9:ch30:ch30-s08:1293:3bee87": ["low_confidence", "unresolved_glyph"], "serway-9:ch30:ch30-s08:1309:504749": ["low_confidence", "unresolved_glyph"], "serway-9:ch31:31.4:1324:258277": ["low_confidence", "unresolved_glyph"], "serway-9:ch32:32.2:1357:40b348": ["low_confidence", "unresolved_glyph"], "serway-9:ch32:32.4:1362:6e3132": ["low_confidence", "unresolved_glyph"], "serway-9:ch32:32.6:1371:815cc4": ["low_confidence", "unresolved_glyph"], "serway-9:ch33:33.8:1410:a98319": ["low_confidence", "unresolved_glyph"], "serway-9:ch33:33.9:1411:7cf070": ["low_confidence", "unresolved_glyph"], "serway-9:ch34:34.1:1429:335f4f": ["low_confidence", "unresolved_glyph"], "serway-9:ch:sec:1466:cec604": ["low_confidence", "unresolved_glyph"], "serway-9:ch35:35.4:1474:5fd6cf": ["low_confidence", "unresolved_glyph"], "serway-9:ch35:35.5:1476:e77f8d": ["pua_char"], "serway-9:ch35:35.5:1477:68abbd": ["pua_char"], "serway-9:ch35:35.5:1478:27a826": ["low_confidence", "unresolved_glyph"], "serway-9:ch35:35.5:1480:c9673b": ["low_confidence", "unresolved_glyph"], "serway-9:ch35:35.5:1481:ab90c3": ["low_confidence", "unresolved_glyph"], "serway-9:ch35:35.5:1482:a58c58": ["low_confidence", "unresolved_glyph"], "serway-9:ch35:35.6:1483:c14e5a": ["low_confidence", "unresolved_glyph"], "serway-9:ch35:ch35-s09:1494:994208": ["low_confidence", "unresolved_glyph"], "serway-9:ch35:ch35-s09:1504:e76d48": ["low_confidence", "unresolved_glyph"], "serway-9:ch36:36.3:1520:8b2792": ["low_confidence", "unresolved_glyph"], "serway-9:ch36:36.10:1543:5fd924": ["low_confidence", "unresolved_glyph"], "serway-9:ch37:37.2:1567:e838ed": ["low_confidence", "unresolved_glyph"], "serway-9:ch37:ch37-s08:1590:e4b41c": ["low_confidence", "unresolved_glyph"], "serway-9:ch37:ch37-s08:1595:2c0dc6": ["low_confidence", "unresolved_glyph"], "serway-9:ch38:38.4:1610:5e71de": ["low_confidence", "unresolved_glyph"], "serway-9:ch38:ch38-s08:1629:05b3f9": ["low_confidence", "unresolved_glyph"], "serway-9:ch:sec:1640:69cf2d": ["low_confidence", "unresolved_glyph"], "serway-9:ch39:39.4:1653:409eaf": ["low_confidence", "unresolved_glyph"], "serway-9:ch39:39.5:1665:015735": ["low_confidence", "unresolved_glyph"], "serway-9:ch40:40.2:1707:18faf3": ["low_confidence", "unresolved_glyph"], "serway-9:ch40:40.3:1711:ebcfa0": ["low_confidence", "unresolved_glyph"], "serway-9:ch40:40.6:1719:4875f6": ["low_confidence", "unresolved_glyph"], "serway-9:ch40:ch40-s10:1734:ac5858": ["low_confidence", "unresolved_glyph"], "serway-9:ch40:ch40-s10:1737:c25869": ["low_confidence", "unresolved_glyph"], "serway-9:ch41:41.1:1741:e2b088": ["low_confidence", "unresolved_glyph"], "serway-9:ch41:41.1:1743:b21268": ["low_confidence", "unresolved_glyph", "pua_char"], "serway-9:ch41:41.2:1750:070dd4": ["low_confidence", "unresolved_glyph"], "serway-9:ch42:42.5:1798:f38c37": ["low_confidence", "unresolved_glyph"], "serway-9:ch42:42.6:1801:375fd8": ["low_confidence", "unresolved_glyph"], "serway-9:ch42:42.6:1809:848a07": ["low_confidence", "unresolved_glyph"], "serway-9:ch42:42.7:1811:74f1d8": ["low_confidence", "unresolved_glyph"], "serway-9:ch42:42.7:1812:0d1a94": ["low_confidence", "unresolved_glyph"], "serway-9:ch42:42.8:1817:2b007f": ["low_confidence", "unresolved_glyph"], "serway-9:ch42:42.8:1818:fc4c66": ["low_confidence", "unresolved_glyph"], "serway-9:ch42:42.8:1820:88f35a": ["low_confidence", "unresolved_glyph"], "serway-9:ch43:43.2:1857:5d474b": ["low_confidence", "unresolved_glyph"], "serway-9:ch43:43.4:1863:34b4d5": ["low_confidence", "unresolved_glyph"], "serway-9:ch43:43.4:1864:ee4552": ["low_confidence", "unresolved_glyph"], "serway-9:ch43:43.6:1873:1974fb": ["low_confidence", "unresolved_glyph"], "serway-9:ch43:43.8:1881:375959": ["low_confidence", "unresolved_glyph"], "serway-9:ch43:ch43-s10:1888:4bb2d7": ["low_confidence", "unresolved_glyph"], "serway-9:ch43:ch43-s10:1889:af0ccd": ["low_confidence", "unresolved_glyph"], "serway-9:ch43:ch43-s10:1893:aee082": ["low_confidence", "unresolved_glyph"], "serway-9:ch44:44.4:1910:7cb162": ["low_confidence", "unresolved_glyph"], "serway-9:ch44:44.5:1921:080cb3": ["low_confidence", "unresolved_glyph"], "serway-9:ch44:44.6:1926:deaaf2": ["low_confidence", "unresolved_glyph"], "serway-9:ch44:44.6:1927:2dc539": ["low_confidence", "unresolved_glyph"], "serway-9:ch45:45.4:1961:874205": ["low_confidence", "unresolved_glyph"], "serway-9:ch46:46.3:1996:782dcf": ["low_confidence", "unresolved_glyph"], "serway-9:ch46:46.4:1997:88c07f": ["low_confidence", "unresolved_glyph"], "serway-9:ch46:46.5:1999:76b294": ["low_confidence", "unresolved_glyph"], "serway-9:ch46:46.6:2004:e80825": ["low_confidence", "unresolved_glyph"], "serway-9:ch46:46.7:2006:64f082": ["low_confidence", "unresolved_glyph"], "serway-9:ch46:46.8:2007:3871f9": ["low_confidence", "unresolved_glyph"], "serway-9:ch46:46.8:2009:bf0b72": ["low_confidence", "unresolved_glyph"], "serway-9:ch46:46.8:2010:11ccdf": ["low_confidence", "unresolved_glyph"], "serway-9:ch46:46.10:2014:bef366": ["low_confidence", "unresolved_glyph"], "serway-9:ch46:ch46-s14:2026:741cee": ["low_confidence", "unresolved_glyph"], "serway-9:ch46:ch46-s14:2028:1c58c9": ["low_confidence", "unresolved_glyph"], "serway-9:ch46:ch46-s14:2029:4af70f": ["low_confidence", "unresolved_glyph"], "serway-9:ch46:ch46-s14:2030:9a9c04": ["low_confidence", "unresolved_glyph"], "serway-9:ch46:ch46-s14:2034:88721a": ["low_confidence", "unresolved_glyph"], "serway-9:ch:sec:2037:982f4b": ["low_confidence", "unresolved_glyph"], "serway-9:ch:sec:2046:8a2f8d": ["low_confidence", "unresolved_glyph"], "serway-9:ch:sec:2047:f3e9c1": ["low_confidence", "unresolved_glyph"], "serway-9:ch:sec:2053:24508a": ["low_confidence", "unresolved_glyph"], "serway-9:ch:sec:2081:332722": ["pua_char"], "serway-9:ch:sec:2100:155090": ["low_confidence", "unresolved_glyph"], "serway-9:ch:sec:2127:7bb602": ["low_confidence", "unresolved_glyph"], "serway-9:ch:sec:2129:f7ff8c": ["low_confidence", "unresolved_glyph"]}, "ok": true}, "release": {"verified": 0, "auto_clean": 2, "flagged": 44, "errata": 0, "review_present": false, "reasons": [{"code": "needs_review_chunks", "count": 179}, {"code": "unresolved_glyph_chunks", "count": 153}, {"code": "low_confidence_chunks", "count": 153}]}, "before": {"chunks": 2130, "placeholder_chunks": 166, "placeholders": 400, "pua_chars": 105, "glued_tokens": 75}, "after": {"chunks": 2130, "placeholder_chunks": 166, "placeholders": 400, "pua_chars": 104, "glued_tokens": 75}, "recall_before": {"recall": 0.9, "mrr": 0.8042, "hits": 27, "queries": 30}, "recall_after": {"recall": 0.9, "mrr": 0.8042, "hits": 27, "queries": 30}, "formulas": {"sample": 30, "passed": 27, "pass_rate": 0.9, "problems": [{"code": "unresolved_glyph", "count": 3}]}, "migration": {"matched": 2130, "changed": 31, "unmatched_old": 0, "unmatched_new": 0}, "artifacts": [{"name": "audit.summary.json", "stage": "S8 audit", "bytes": 18531, "mtime": "2026-12-13T10:16:39"}, {"name": "blocks.jsonl", "stage": "S3 text", "bytes": 21402206, "mtime": "2026-12-16T11:06:34"}, {"name": "book.v1.json", "stage": "S1 structure", "bytes": 444485, "mtime": "2026-12-12T10:59:46"}, {"name": "chunk_id_migration.json", "stage": "Migration id", "bytes": 161009, "mtime": "2026-12-16T11:18:11"}, {"name": "chunks.v2.jsonl", "stage": "C1 chunk", "bytes": 8968150, "mtime": "2026-12-16T11:17:41"}, {"name": "equations.v1.jsonl", "stage": "S4 formulas", "bytes": 2490715, "mtime": "2026-12-16T11:16:56"}, {"name": "figures.v1.jsonl", "stage": "S5 figures", "bytes": 251523, "mtime": "2026-12-16T11:13:20"}, {"name": "pages.jsonl", "stage": "S2 pages", "bytes": 402343, "mtime": "2026-12-16T11:04:07"}, {"name": "profile.v1.json", "stage": "S0 probe", "bytes": 255959, "mtime": "2026-12-12T10:47:44"}, {"name": "qa.summary.json", "stage": "S8 QA", "bytes": 17380, "mtime": "2026-12-16T11:17:57"}, {"name": "recall.summary.json", "stage": "Eval recall", "bytes": 16454, "mtime": "2026-12-16T11:18:05"}, {"name": "release.v1.json", "stage": "S8 release v1", "bytes": 24710, "mtime": "2026-12-14T13:30:52"}, {"name": "release.v2.json", "stage": "S8 release", "bytes": 28955, "mtime": "2026-12-16T11:23:46"}, {"name": "run_ch1_2.json", "stage": "Run log", "bytes": 779, "mtime": "2026-12-12T10:46:33"}, {"name": "s6.summary.json", "stage": "S6 vision", "bytes": 300, "mtime": "2026-12-12T10:55:51"}, {"name": "verify.summary.json", "stage": "S8 verify", "bytes": 231, "mtime": "2026-12-13T10:16:36"}, {"name": "vision.v1.jsonl", "stage": "S6 vision", "bytes": 429, "mtime": "2026-12-12T10:55:51"}, {"name": "chunks.jsonl", "stage": "Library", "bytes": 8968150, "mtime": "2026-12-16T11:17:41"}, {"name": "index.sqlite", "stage": "Library", "bytes": 36282368, "mtime": "2026-12-16T11:21:31"}], "blocks": 56774, "equations": 7547, "figure_rows": 656, "vision_rows": 1, "md_files": ["ch01.md", "ch02.md", "ch03.md", "ch04.md", "ch05.md", "ch06.md", "ch07.md", "ch08.md", "ch09.md", "ch10.md", "ch11.md", "ch12.md", "ch13.md", "ch14.md", "ch15.md", "ch16.md", "ch17.md", "ch18.md", "ch19.md", "ch20.md", "ch21.md", "ch22.md", "ch23.md", "ch24.md", "ch25.md", "ch26.md", "ch27.md", "ch28.md", "ch29.md", "ch30.md", "ch31.md", "ch32.md", "ch33.md", "ch34.md", "ch35.md", "ch36.md", "ch37.md", "ch38.md", "ch39.md", "ch40.md", "ch41.md", "ch42.md", "ch43.md", "ch44.md", "ch45.md", "ch46.md"], "figure_files": 656, "pdf_name": "Serway_Physics_for_Scientists_Engineers_Modern_Physics_9th_Ed_Serway_Jewett.pdf", "library_dir": "library/physics/serway-9"}, {"id": "ktct-mac-lenin", "title": "Giáo trình Kinh tế Chính trị Mác - Lênin (không chuyên)", "subject": "political-economy", "lang": "vi", "pages": 284, "chapters": 1, "chunks": 128, "figures": 0, "status": "flagged", "classes": {"FIGURE": 283, "IMAGE_ONLY": 1}, "types": {"concept": 115, "equations": 13}, "avg_tokens": 659.4, "avg_confidence": 0.8895, "needs_review": 0, "clean": 128, "clean_pct": 1.0, "glyph_chunks": 0, "glyph_pct": 0.0, "placeholders": 0, "pua": 0, "glued": 8, "fonts": [], "qa": {"chunks": 128, "needs_review": 0, "low_confidence": 0, "unresolved_glyph": 0, "pua_char": 0, "empty_text": 0, "over_max_tokens": 0, "flagged_chunks": 0, "issues": {}, "ok": true}, "release": {"verified": 0, "auto_clean": 0, "flagged": 1, "errata": 0, "review_present": false, "reasons": [{"code": "image_only_pages", "count": 1}]}, "before": {"chunks": 128, "placeholder_chunks": 0, "placeholders": 0, "pua_chars": 0, "glued_tokens": 8}, "after": {"chunks": 128, "placeholder_chunks": 0, "placeholders": 0, "pua_chars": 0, "glued_tokens": 8}, "recall_before": {"recall": 1.0, "mrr": 0.9667, "hits": 30, "queries": 30}, "recall_after": {"recall": 1.0, "mrr": 0.9667, "hits": 30, "queries": 30}, "formulas": {"sample": 13, "passed": 10, "pass_rate": 0.7692, "problems": [{"code": "empty_subscript", "count": 3}, {"code": "empty_superscript", "count": 2}]}, "migration": {"matched": 128, "changed": 5, "unmatched_old": 0, "unmatched_new": 0}, "artifacts": [{"name": "audit.summary.json", "stage": "S8 audit", "bytes": 1123, "mtime": "2026-12-13T09:48:33"}, {"name": "blocks.jsonl", "stage": "S3 text", "bytes": 1317759, "mtime": "2026-12-16T11:03:00"}, {"name": "book.v1.json", "stage": "S1 structure", "bytes": 42098, "mtime": "2026-12-12T10:37:39"}, {"name": "chunk_id_migration.json", "stage": "Migration id", "bytes": 10892, "mtime": "2026-12-16T11:03:22"}, {"name": "chunks.v2.jsonl", "stage": "C1 chunk", "bytes": 635968, "mtime": "2026-12-16T11:03:14"}, {"name": "equations.v1.jsonl", "stage": "S4 formulas", "bytes": 0, "mtime": "2026-12-16T11:03:11"}, {"name": "figures.v1.jsonl", "stage": "S5 figures", "bytes": 0, "mtime": "2026-12-16T11:03:02"}, {"name": "fontcensus.summary.json", "stage": "Font census", "bytes": 430, "mtime": "2026-12-14T13:20:33"}, {"name": "pages.jsonl", "stage": "S2 pages", "bytes": 70009, "mtime": "2026-12-16T11:02:51"}, {"name": "profile.v1.json", "stage": "S0 probe", "bytes": 61198, "mtime": "2026-12-12T10:32:37"}, {"name": "qa.summary.json", "stage": "S8 QA", "bytes": 202, "mtime": "2026-12-16T11:03:16"}, {"name": "recall.summary.json", "stage": "Eval recall", "bytes": 15810, "mtime": "2026-12-16T11:03:18"}, {"name": "release.v1.json", "stage": "S8 release v1", "bytes": 958, "mtime": "2026-12-14T13:17:24"}, {"name": "release.v2.json", "stage": "S8 release", "bytes": 1184, "mtime": "2026-12-16T11:23:51"}, {"name": "summaries.summary.json", "stage": "M6 summarize", "bytes": 986, "mtime": "2026-12-14T13:20:49"}, {"name": "verify.summary.json", "stage": "S8 verify", "bytes": 231, "mtime": "2026-12-13T10:16:38"}, {"name": "chunks.jsonl", "stage": "Library", "bytes": 635968, "mtime": "2026-12-16T11:03:14"}, {"name": "index.sqlite", "stage": "Library", "bytes": 2699264, "mtime": "2026-12-16T11:03:18"}], "blocks": 1916, "equations": 0, "figure_rows": 0, "vision_rows": 0, "md_files": ["ch00.md"], "figure_files": 0, "pdf_name": "GIÁO TRÌNH KINH TẾ CHÍNH TRỊ MÁC - LÊ NIN (KHÔNG CHUYÊN).pdf", "library_dir": "library/political-economy/ktct-mac-lenin"}], "stages": [{"id": "S0", "name": "probe", "desc": "Khám nghiệm PDF: font, trang, phân loại sơ bộ; ghi profile.v1.json", "artifact": "profile.v1.json", "network": "0", "states": {"hoa-dai-cuong-1": {"done": true, "text": "203 trang"}, "dong-hoc-chat-diem": {"done": true, "text": "16 trang"}, "serway-9": {"done": true, "text": "1622 trang"}, "ktct-mac-lenin": {"done": true, "text": "284 trang"}}}, {"id": "S1", "name": "structure", "desc": "Dựng cây chương/mục từ outline hoặc suy luận", "artifact": "book.v1.json", "network": "0", "states": {"hoa-dai-cuong-1": {"done": true, "text": "1 chương"}, "dong-hoc-chat-diem": {"done": true, "text": "1 chương"}, "serway-9": {"done": true, "text": "46 chương"}, "ktct-mac-lenin": {"done": true, "text": "1 chương"}}}, {"id": "S2", "name": "pages", "desc": "Phân loại từng trang (TEXT/MATH/FIGURE/INDEX/BLANK)", "artifact": "pages.jsonl", "network": "0", "states": {"hoa-dai-cuong-1": {"done": true, "text": "203 trang"}, "dong-hoc-chat-diem": {"done": true, "text": "16 trang"}, "serway-9": {"done": true, "text": "1622 trang"}, "ktct-mac-lenin": {"done": true, "text": "284 trang"}}}, {"id": "S3", "name": "text/math", "desc": "Trích văn bản theo hình học, ghép span, chuẩn hóa công thức local", "artifact": "blocks.jsonl", "network": "0", "states": {"hoa-dai-cuong-1": {"done": true, "text": "2628 khối"}, "dong-hoc-chat-diem": {"done": true, "text": "500 khối"}, "serway-9": {"done": true, "text": "56774 khối"}, "ktct-mac-lenin": {"done": true, "text": "1916 khối"}}}, {"id": "S4", "name": "formulas", "desc": "Phát hiện công thức khó (phân số, stacked, glyph lạ) để xếp hàng vision", "artifact": "equations.v1.jsonl", "network": "0", "states": {"hoa-dai-cuong-1": {"done": true, "text": "344 CT"}, "dong-hoc-chat-diem": {"done": true, "text": "56 CT"}, "serway-9": {"done": true, "text": "7547 CT"}, "ktct-mac-lenin": {"done": true, "text": "0 CT"}}}, {"id": "S5", "name": "figures", "desc": "Cắt hình + ghép caption, xuất figures.v1.jsonl và PNG", "artifact": "figures.v1.jsonl", "network": "0", "states": {"hoa-dai-cuong-1": {"done": true, "text": "124 hình"}, "dong-hoc-chat-diem": {"done": true, "text": "0 hình"}, "serway-9": {"done": true, "text": "656 hình"}, "ktct-mac-lenin": {"done": true, "text": "0 hình"}}}, {"id": "S6", "name": "vision", "desc": "Gửi crop/trang scan lên model vision free (chỉ khi bật)", "artifact": "vision.v1.jsonl", "network": "có", "states": {"hoa-dai-cuong-1": {"done": false, "text": "0 mục"}, "dong-hoc-chat-diem": {"done": false, "text": "0 mục"}, "serway-9": {"done": true, "text": "1 mục"}, "ktct-mac-lenin": {"done": false, "text": "0 mục"}}}, {"id": "S7", "name": "merge", "desc": "Ghép block thành Markdown chương + chunks.jsonl vào library", "artifact": "library/<môn>/<sách>/ch*.md", "network": "0", "states": {"hoa-dai-cuong-1": {"done": true, "text": "1 .md"}, "dong-hoc-chat-diem": {"done": true, "text": "1 .md"}, "serway-9": {"done": true, "text": "46 .md"}, "ktct-mac-lenin": {"done": true, "text": "1 .md"}}}, {"id": "S8", "name": "qa/verify/release", "desc": "QA chunk, kiểm hash, chốt release.v2", "artifact": "qa.summary.json + release.v2.json", "network": "0", "states": {"hoa-dai-cuong-1": {"done": true, "text": "đủ"}, "dong-hoc-chat-diem": {"done": true, "text": "đủ"}, "serway-9": {"done": true, "text": "đủ"}, "ktct-mac-lenin": {"done": true, "text": "đủ"}}}, {"id": "C1", "name": "chunk", "desc": "Chia chunk.v2 theo token, bảo vệ code/math/bảng", "artifact": "chunks.v2.jsonl", "network": "0", "states": {"hoa-dai-cuong-1": {"done": true, "text": "172 chunk"}, "dong-hoc-chat-diem": {"done": true, "text": "5 chunk"}, "serway-9": {"done": true, "text": "2130 chunk"}, "ktct-mac-lenin": {"done": true, "text": "128 chunk"}}}, {"id": "C4", "name": "index", "desc": "SQLite FTS5/BM25 cho tìm kiếm", "artifact": "index.sqlite", "network": "0", "states": {"hoa-dai-cuong-1": {"done": true, "text": "FTS5"}, "dong-hoc-chat-diem": {"done": true, "text": "FTS5"}, "serway-9": {"done": true, "text": "FTS5"}, "ktct-mac-lenin": {"done": true, "text": "FTS5"}}}], "timeline": [{"ts": "2026-12-17T09:26:41", "book": "—", "stage": "Bench", "file": "data/bench/source_review_data.json", "bytes": 1427671}, {"ts": "2026-12-17T09:25:36", "book": "hoa-dai-cuong-1", "stage": "S8 release", "file": "release.v2.json", "bytes": 1160}, {"ts": "2026-12-17T09:25:36", "book": "hoa-dai-cuong-1", "stage": "S8 verify", "file": "verify.summary.json", "bytes": 343}, {"ts": "2026-12-17T09:25:35", "book": "hoa-dai-cuong-1", "stage": "S8 QA", "file": "qa.summary.json", "bytes": 9642}, {"ts": "2026-12-16T11:34:49", "book": "—", "stage": "Bench", "file": "data/bench/agent_report.md", "bytes": 11692}, {"ts": "2026-12-16T11:34:28", "book": "—", "stage": "Bench", "file": "data/bench/doctor_after.json", "bytes": 2824}, {"ts": "2026-12-16T11:23:51", "book": "ktct-mac-lenin", "stage": "S8 release", "file": "release.v2.json", "bytes": 1184}, {"ts": "2026-12-16T11:23:49", "book": "dong-hoc-chat-diem", "stage": "S8 release", "file": "release.v2.json", "bytes": 1127}, {"ts": "2026-12-16T11:23:46", "book": "serway-9", "stage": "S8 release", "file": "release.v2.json", "bytes": 28955}, {"ts": "2026-12-16T11:21:31", "book": "serway-9", "stage": "Library", "file": "index.sqlite", "bytes": 36282368}, {"ts": "2026-12-16T11:20:34", "book": "—", "stage": "Bench", "file": "data/bench/after_repro.json", "bytes": 1284}, {"ts": "2026-12-16T11:18:11", "book": "serway-9", "stage": "Migration id", "file": "chunk_id_migration.json", "bytes": 161009}, {"ts": "2026-12-16T11:18:05", "book": "serway-9", "stage": "Eval recall", "file": "recall.summary.json", "bytes": 16454}, {"ts": "2026-12-16T11:17:57", "book": "serway-9", "stage": "S8 QA", "file": "qa.summary.json", "bytes": 17380}, {"ts": "2026-12-16T11:17:41", "book": "serway-9", "stage": "C1 chunk", "file": "chunks.v2.jsonl", "bytes": 8968150}, {"ts": "2026-12-16T11:17:41", "book": "serway-9", "stage": "Library", "file": "chunks.jsonl", "bytes": 8968150}, {"ts": "2026-12-16T11:16:56", "book": "serway-9", "stage": "S4 formulas", "file": "equations.v1.jsonl", "bytes": 2490715}, {"ts": "2026-12-16T11:13:20", "book": "serway-9", "stage": "S5 figures", "file": "figures.v1.jsonl", "bytes": 251523}, {"ts": "2026-12-16T11:06:34", "book": "serway-9", "stage": "S3 text", "file": "blocks.jsonl", "bytes": 21402206}, {"ts": "2026-12-16T11:04:07", "book": "serway-9", "stage": "S2 pages", "file": "pages.jsonl", "bytes": 402343}, {"ts": "2026-12-16T11:04:03", "book": "hoa-dai-cuong-1", "stage": "Migration id", "file": "chunk_id_migration.json", "bytes": 14889}, {"ts": "2026-12-16T11:04:00", "book": "hoa-dai-cuong-1", "stage": "Eval recall", "file": "recall.summary.json", "bytes": 16075}, {"ts": "2026-12-16T11:04:00", "book": "hoa-dai-cuong-1", "stage": "Library", "file": "index.sqlite", "bytes": 3629056}, {"ts": "2026-12-16T11:03:55", "book": "hoa-dai-cuong-1", "stage": "C1 chunk", "file": "chunks.v2.jsonl", "bytes": 895686}, {"ts": "2026-12-16T11:03:55", "book": "hoa-dai-cuong-1", "stage": "Library", "file": "chunks.jsonl", "bytes": 895686}, {"ts": "2026-12-16T11:03:52", "book": "hoa-dai-cuong-1", "stage": "S4 formulas", "file": "equations.v1.jsonl", "bytes": 115547}, {"ts": "2026-12-16T11:03:45", "book": "hoa-dai-cuong-1", "stage": "S5 figures", "file": "figures.v1.jsonl", "bytes": 54158}, {"ts": "2026-12-16T11:03:37", "book": "hoa-dai-cuong-1", "stage": "S3 text", "file": "blocks.jsonl", "bytes": 1791448}, {"ts": "2026-12-16T11:03:27", "book": "hoa-dai-cuong-1", "stage": "S2 pages", "file": "pages.jsonl", "bytes": 49085}, {"ts": "2026-12-16T11:03:22", "book": "ktct-mac-lenin", "stage": "Migration id", "file": "chunk_id_migration.json", "bytes": 10892}, {"ts": "2026-12-16T11:03:18", "book": "ktct-mac-lenin", "stage": "Eval recall", "file": "recall.summary.json", "bytes": 15810}, {"ts": "2026-12-16T11:03:18", "book": "ktct-mac-lenin", "stage": "Library", "file": "index.sqlite", "bytes": 2699264}, {"ts": "2026-12-16T11:03:16", "book": "ktct-mac-lenin", "stage": "S8 QA", "file": "qa.summary.json", "bytes": 202}, {"ts": "2026-12-16T11:03:14", "book": "ktct-mac-lenin", "stage": "C1 chunk", "file": "chunks.v2.jsonl", "bytes": 635968}, {"ts": "2026-12-16T11:03:14", "book": "ktct-mac-lenin", "stage": "Library", "file": "chunks.jsonl", "bytes": 635968}, {"ts": "2026-12-16T11:03:11", "book": "ktct-mac-lenin", "stage": "S4 formulas", "file": "equations.v1.jsonl", "bytes": 0}, {"ts": "2026-12-16T11:03:02", "book": "ktct-mac-lenin", "stage": "S5 figures", "file": "figures.v1.jsonl", "bytes": 0}, {"ts": "2026-12-16T11:03:00", "book": "ktct-mac-lenin", "stage": "S3 text", "file": "blocks.jsonl", "bytes": 1317759}, {"ts": "2026-12-16T11:02:51", "book": "ktct-mac-lenin", "stage": "S2 pages", "file": "pages.jsonl", "bytes": 70009}, {"ts": "2026-12-16T11:02:32", "book": "dong-hoc-chat-diem", "stage": "Migration id", "file": "chunk_id_migration.json", "bytes": 721}, {"ts": "2026-12-16T11:01:53", "book": "dong-hoc-chat-diem", "stage": "S8 QA", "file": "qa.summary.json", "bytes": 200}, {"ts": "2026-12-16T11:01:53", "book": "dong-hoc-chat-diem", "stage": "Eval recall", "file": "recall.summary.json", "bytes": 2644}, {"ts": "2026-12-16T11:01:53", "book": "dong-hoc-chat-diem", "stage": "Library", "file": "index.sqlite", "bytes": 176128}, {"ts": "2026-12-16T11:01:51", "book": "dong-hoc-chat-diem", "stage": "C1 chunk", "file": "chunks.v2.jsonl", "bytes": 25618}, {"ts": "2026-12-16T11:01:51", "book": "dong-hoc-chat-diem", "stage": "Library", "file": "chunks.jsonl", "bytes": 25618}, {"ts": "2026-12-16T11:01:50", "book": "dong-hoc-chat-diem", "stage": "S4 formulas", "file": "equations.v1.jsonl", "bytes": 18237}, {"ts": "2026-12-16T11:01:48", "book": "dong-hoc-chat-diem", "stage": "S5 figures", "file": "figures.v1.jsonl", "bytes": 0}, {"ts": "2026-12-16T11:01:05", "book": "dong-hoc-chat-diem", "stage": "S3 text", "file": "blocks.jsonl", "bytes": 114283}, {"ts": "2026-12-16T11:00:17", "book": "dong-hoc-chat-diem", "stage": "S2 pages", "file": "pages.jsonl", "bytes": 3894}, {"ts": "2026-12-16T10:57:57", "book": "—", "stage": "Bench", "file": "data/bench/before_repro.json", "bytes": 1622}, {"ts": "2026-12-14T13:20:33", "book": "ktct-mac-lenin", "stage": "Font census", "file": "fontcensus.summary.json", "bytes": 430}, {"ts": "2026-12-13T10:16:39", "book": "serway-9", "stage": "S8 audit", "file": "audit.summary.json", "bytes": 18531}, {"ts": "2026-12-13T10:16:38", "book": "ktct-mac-lenin", "stage": "S8 verify", "file": "verify.summary.json", "bytes": 231}, {"ts": "2026-12-13T10:16:37", "book": "dong-hoc-chat-diem", "stage": "S8 verify", "file": "verify.summary.json", "bytes": 187}, {"ts": "2026-12-13T10:16:36", "book": "serway-9", "stage": "S8 verify", "file": "verify.summary.json", "bytes": 231}, {"ts": "2026-12-13T09:48:33", "book": "ktct-mac-lenin", "stage": "S8 audit", "file": "audit.summary.json", "bytes": 1123}, {"ts": "2026-12-13T09:44:11", "book": "hoa-dai-cuong-1", "stage": "S1 structure", "file": "book.v1.json", "bytes": 28028}, {"ts": "2026-12-13T09:43:43", "book": "dong-hoc-chat-diem", "stage": "S1 structure", "file": "book.v1.json", "bytes": 3266}, {"ts": "2026-12-12T10:59:46", "book": "serway-9", "stage": "S1 structure", "file": "book.v1.json", "bytes": 444485}, {"ts": "2026-12-12T10:55:51", "book": "serway-9", "stage": "S6 vision", "file": "s6.summary.json", "bytes": 300}, {"ts": "2026-12-12T10:55:51", "book": "serway-9", "stage": "S6 vision", "file": "vision.v1.jsonl", "bytes": 429}, {"ts": "2026-12-12T10:47:44", "book": "serway-9", "stage": "S0 probe", "file": "profile.v1.json", "bytes": 255959}, {"ts": "2026-12-12T10:37:39", "book": "ktct-mac-lenin", "stage": "S1 structure", "file": "book.v1.json", "bytes": 42098}, {"ts": "2026-12-12T10:37:02", "book": "hoa-dai-cuong-1", "stage": "S0 probe", "file": "profile.v1.json", "bytes": 43126}, {"ts": "2026-12-12T10:32:37", "book": "ktct-mac-lenin", "stage": "S0 probe", "file": "profile.v1.json", "bytes": 61198}, {"ts": "2026-12-12T10:32:34", "book": "dong-hoc-chat-diem", "stage": "S0 probe", "file": "profile.v1.json", "bytes": 6197}], "logs": [{"ts": "2026-12-16T03:57:17.438022+00:00", "event": "runtime_limit_lowered", "task": "text", "model": "test/vision:free", "detail": "configured=100, runtime=41"}, {"ts": "2026-12-16T03:57:42.248187+00:00", "event": "runtime_limit_lowered", "task": "text", "model": "test/vision:free", "detail": "configured=100, runtime=41"}, {"ts": "2026-12-16T04:19:22.532413+00:00", "event": "runtime_limit_lowered", "task": "text", "model": "test/vision:free", "detail": "configured=100, runtime=41"}, {"ts": "2026-12-16T04:20:28.241083+00:00", "event": "runtime_limit_lowered", "task": "text", "model": "test/vision:free", "detail": "configured=100, runtime=41"}, {"ts": "2026-12-16T04:24:00.642365+00:00", "event": "runtime_limit_lowered", "task": "text", "model": "test/vision:free", "detail": "configured=100, runtime=41"}, {"ts": "2026-12-16T04:34:15.366648+00:00", "event": "runtime_limit_lowered", "task": "text", "model": "test/vision:free", "detail": "configured=100, runtime=41"}, {"ts": "2026-12-16T04:38:40.167321+00:00", "event": "runtime_limit_lowered", "task": "text", "model": "test/vision:free", "detail": "configured=100, runtime=41"}, {"ts": "2026-12-16T04:54:18.354619+00:00", "event": "runtime_limit_lowered", "task": "text", "model": "test/vision:free", "detail": "configured=100, runtime=41"}], "ledger": [{"ts_iso": "2026-12-12T11:01:19", "day": "2026-12-12", "provider": "openrouter", "model": "nvidia/nemotron-3.5-super-vl:free", "role": "vision", "stage": "bench", "ok": 1, "http_status": 200, "request_sent": 1}, {"ts_iso": "2026-12-12T10:55:51", "day": "2026-12-12", "provider": "openrouter", "model": "nvidia/nemotron-3.5-super-vl:free", "role": "vision", "stage": "S6-equation", "ok": 1, "http_status": 200, "request_sent": 1}], "bench": [{"path": "data/bench/source_review_data.json", "bytes": 1427671, "mtime": "2026-12-17T09:26:41"}, {"path": "data/bench/dashboard_data.json", "bytes": 111772, "mtime": "2026-12-16T11:37:33"}, {"path": "data/bench/agent_report.md", "bytes": 11692, "mtime": "2026-12-16T11:34:49"}, {"path": "data/bench/doctor_after.json", "bytes": 2824, "mtime": "2026-12-16T11:34:28"}, {"path": "data/bench/after/ktct-mac-lenin/release.v2.json", "bytes": 1184, "mtime": "2026-12-16T11:23:51"}, {"path": "data/bench/after/dong-hoc-chat-diem/release.v2.json", "bytes": 1127, "mtime": "2026-12-16T11:23:49"}, {"path": "data/bench/after/hoa-dai-cuong-1/release.v2.json", "bytes": 1160, "mtime": "2026-12-16T11:23:48"}, {"path": "data/bench/after/serway-9/release.v2.json", "bytes": 28955, "mtime": "2026-12-16T11:23:46"}, {"path": "data/bench/after_repro.json", "bytes": 1284, "mtime": "2026-12-16T11:20:34"}, {"path": "data/bench/before/ktct-mac-lenin/recall.json", "bytes": 16448, "mtime": "2026-12-16T11:19:05"}, {"path": "data/bench/before/dong-hoc-chat-diem/recall.json", "bytes": 2922, "mtime": "2026-12-16T11:19:03"}, {"path": "data/bench/before/hoa-dai-cuong-1/recall.json", "bytes": 16757, "mtime": "2026-12-16T11:19:03"}, {"path": "data/bench/before/serway-9/recall.json", "bytes": 17082, "mtime": "2026-12-16T11:19:01"}, {"path": "data/bench/after/metrics.json", "bytes": 1319, "mtime": "2026-12-16T11:18:12"}, {"path": "data/bench/after/serway-9/chunk_id_migration.json", "bytes": 161009, "mtime": "2026-12-16T11:18:11"}, {"path": "data/bench/after/serway-9/recall.json", "bytes": 16454, "mtime": "2026-12-16T11:18:05"}, {"path": "data/bench/serway-9/eval.json", "bytes": 24536, "mtime": "2026-12-16T11:18:05"}, {"path": "data/bench/serway-9/recall.json", "bytes": 16454, "mtime": "2026-12-16T11:18:05"}, {"path": "data/bench/after/serway-9/qa.summary.json", "bytes": 17380, "mtime": "2026-12-16T11:17:57"}, {"path": "data/bench/after/serway-9/chunks.v2.jsonl", "bytes": 8968150, "mtime": "2026-12-16T11:17:41"}, {"path": "data/bench/after/hoa-dai-cuong-1/chunk_id_migration.json", "bytes": 14889, "mtime": "2026-12-16T11:04:03"}, {"path": "data/bench/after/hoa-dai-cuong-1/recall.json", "bytes": 16075, "mtime": "2026-12-16T11:04:00"}, {"path": "data/bench/hoa-dai-cuong-1/eval.json", "bytes": 23579, "mtime": "2026-12-16T11:04:00"}, {"path": "data/bench/hoa-dai-cuong-1/recall.json", "bytes": 16075, "mtime": "2026-12-16T11:04:00"}], "modules": [{"pkg": "(gốc)", "path": "src/kb/__init__.py", "lines": 2, "doc": "pdf2md + md2chunk package.", "funcs": 0, "classes": 0}, {"pkg": "(gốc)", "path": "src/kb/__main__.py", "lines": 4, "doc": "—", "funcs": 0, "classes": 0}, {"pkg": "(gốc)", "path": "src/kb/batch.py", "lines": 373, "doc": "M5: chạy lô nhiều tài liệu, có resume theo sha256 và báo cáo từng sách.", "funcs": 10, "classes": 0}, {"pkg": "(gốc)", "path": "src/kb/cli.py", "lines": 509, "doc": "CLI `kb` — probe/S1–S8 pdf2md, C1/C4/C6 md2chunk, quota và audit.", "funcs": 53, "classes": 0}, {"pkg": "commands", "path": "src/kb/commands/__init__.py", "lines": 1, "doc": "Nhóm lệnh CLI của kb; ``cli.main`` vẫn là điểm vào duy nhất.", "funcs": 0, "classes": 0}, {"pkg": "commands", "path": "src/kb/commands/formulas.py", "lines": 846, "doc": "Nhóm lệnh công thức/hình/vision/font/OCR.", "funcs": 8, "classes": 0}, {"pkg": "commands", "path": "src/kb/commands/health.py", "lines": 256, "doc": "Nhóm lệnh sức khỏe hệ thống: doctor, models, quota.", "funcs": 5, "classes": 0}, {"pkg": "commands", "path": "src/kb/commands/parser.py", "lines": 343, "doc": "Khai báo toàn bộ subcommand của ``kb`` (tách khỏi cli.py).", "funcs": 1, "classes": 0}, {"pkg": "commands", "path": "src/kb/commands/probe.py", "lines": 598, "doc": "Nhóm lệnh đầu vào: probe, plan, status, structure, pages, text.", "funcs": 6, "classes": 0}, {"pkg": "commands", "path": "src/kb/commands/release_ops.py", "lines": 906, "doc": "Nhóm lệnh import/batch, phát hành và tổng hợp.", "funcs": 7, "classes": 0}, {"pkg": "commands", "path": "src/kb/commands/retrieval.py", "lines": 1026, "doc": "Nhóm lệnh chunk, index, search, hỏi đáp và báo cáo chất lượng.", "funcs": 12, "classes": 0}, {"pkg": "core", "path": "src/kb/core/__init__.py", "lines": 0, "doc": "—", "funcs": 0, "classes": 0}, {"pkg": "core", "path": "src/kb/core/cache.py", "lines": 113, "doc": "Cache JSON trong SQLite, khóa bằng SHA-256 canonical.", "funcs": 10, "classes": 1}, {"pkg": "core", "path": "src/kb/core/config.py", "lines": 106, "doc": "Nạp và truy cập cấu hình YAML.", "funcs": 11, "classes": 1}, {"pkg": "core", "path": "src/kb/core/errors.py", "lines": 38, "doc": "Lỗi có ngữ nghĩa cho toàn package.", "funcs": 0, "classes": 9}, {"pkg": "core", "path": "src/kb/core/jobs.py", "lines": 209, "doc": "SQLite điều phối: pages, jobs, artifacts. Idempotent theo (stage, key).", "funcs": 15, "classes": 1}, {"pkg": "core", "path": "src/kb/core/ledger.py", "lines": 270, "doc": "Ledger SQLite: đếm request theo ngày UTC, hạn mức, cache hit.", "funcs": 20, "classes": 1}, {"pkg": "core", "path": "src/kb/core/logging.py", "lines": 49, "doc": "Log console + JSONL, có che key.", "funcs": 4, "classes": 0}, {"pkg": "core", "path": "src/kb/core/paths.py", "lines": 63, "doc": "Đường dẫn chuẩn của project, có thể override bằng biến môi trường.", "funcs": 8, "classes": 0}, {"pkg": "core", "path": "src/kb/core/router.py", "lines": 94, "doc": "Router theo role: cache -> budget -> invoke -> ledger, fallback provider.", "funcs": 3, "classes": 2}, {"pkg": "core", "path": "src/kb/core/schema.py", "lines": 102, "doc": "Hash, JSON/JSONL, thời gian UTC và validate schema.", "funcs": 15, "classes": 0}, {"pkg": "core", "path": "src/kb/core/secrets.py", "lines": 69, "doc": "Quét bí mật trong văn bản cấu hình/log (không quét nhị phân).", "funcs": 3, "classes": 0}, {"pkg": "core", "path": "src/kb/core/sqlite.py", "lines": 37, "doc": "Kết nối SQLite có đóng tài nguyên: context manager + busy_timeout/WAL.", "funcs": 2, "classes": 0}, {"pkg": "importers", "path": "src/kb/importers/__init__.py", "lines": 699, "doc": "M5: nhập DOCX / PPTX / EPUB / Markdown / TXT, chỉ dùng thư viện chuẩn.", "funcs": 30, "classes": 2}, {"pkg": "ingest", "path": "src/kb/ingest/__init__.py", "lines": 0, "doc": "—", "funcs": 0, "classes": 0}, {"pkg": "md2chunk", "path": "src/kb/md2chunk/__init__.py", "lines": 0, "doc": "—", "funcs": 0, "classes": 0}, {"pkg": "md2chunk", "path": "src/kb/md2chunk/chunker.py", "lines": 329, "doc": "md2chunk: chia Markdown/blocks thành chunk.v2 có metadata và citation.", "funcs": 13, "classes": 0}, {"pkg": "md2chunk", "path": "src/kb/md2chunk/evaluate.py", "lines": 332, "doc": "Đo chất lượng C1/C4/M3, 0 request mặc định.", "funcs": 13, "classes": 0}, {"pkg": "md2chunk", "path": "src/kb/md2chunk/index.py", "lines": 188, "doc": "C4: chỉ mục BM25/FTS5 cho chunk, mặc định 0 request.", "funcs": 8, "classes": 0}, {"pkg": "md2chunk", "path": "src/kb/md2chunk/qa.py", "lines": 118, "doc": "S8/C2 QA + verify: kiểm tra chunk và hash nguồn, 0 request.", "funcs": 2, "classes": 0}, {"pkg": "md2chunk", "path": "src/kb/md2chunk/summarize.py", "lines": 239, "doc": "M6: tóm tắt phân cấp chương/sách, có cache + ledger; hỗ trợ chế độ offline.", "funcs": 4, "classes": 0}, {"pkg": "pdf2md", "path": "src/kb/pdf2md/__init__.py", "lines": 0, "doc": "—", "funcs": 0, "classes": 0}, {"pkg": "pdf2md", "path": "src/kb/pdf2md/classify.py", "lines": 162, "doc": "Đặc trưng trang và phân loại (port logic từ scripts/kb_triage.py).", "funcs": 12, "classes": 1}, {"pkg": "pdf2md", "path": "src/kb/pdf2md/equations.py", "lines": 332, "doc": "S4: phát hiện công thức khó cần vision, 0 request.", "funcs": 13, "classes": 0}, {"pkg": "pdf2md", "path": "src/kb/pdf2md/figures.py", "lines": 244, "doc": "S5: cắt hình + neo caption, 0 request.", "funcs": 11, "classes": 0}, {"pkg": "pdf2md", "path": "src/kb/pdf2md/fontcensus.py", "lines": 173, "doc": "S0+: font census cho sách mới, 0 request.", "funcs": 7, "classes": 0}, {"pkg": "pdf2md", "path": "src/kb/pdf2md/fontmap.py", "lines": 157, "doc": "Nạp bản đồ font theo sách; ký tự chưa xác nhận phải được đánh dấu, không đoán.", "funcs": 9, "classes": 1}, {"pkg": "pdf2md", "path": "src/kb/pdf2md/legacy_vn.py", "lines": 94, "doc": "Giải mã font tiếng Việt mã cũ (VNI, TCVN3) ở mức span.", "funcs": 6, "classes": 0}, {"pkg": "pdf2md", "path": "src/kb/pdf2md/merge.py", "lines": 180, "doc": "S7 (nền): ghép blocks S3 thành Markdown theo chương/mục, 0 request.", "funcs": 6, "classes": 0}, {"pkg": "pdf2md", "path": "src/kb/pdf2md/ocr.py", "lines": 277, "doc": "OCR trang scan bằng Tesseract CLI, 0 request cloud.", "funcs": 11, "classes": 0}, {"pkg": "pdf2md", "path": "src/kb/pdf2md/pack_plan.py", "lines": 208, "doc": "Chia pack theo ngân sách token/byte và ước tính request cho kb plan.", "funcs": 10, "classes": 2}, {"pkg": "pdf2md", "path": "src/kb/pdf2md/pages.py", "lines": 111, "doc": "S2: chuẩn hóa nhãn trang và ghi pages.jsonl, 0 request.", "funcs": 6, "classes": 0}, {"pkg": "pdf2md", "path": "src/kb/pdf2md/probe.py", "lines": 161, "doc": "S0 Probe: đọc PDF, phân loại trang, ghi profile.v1.json. 0 request.", "funcs": 5, "classes": 0}, {"pkg": "pdf2md", "path": "src/kb/pdf2md/release.py", "lines": 270, "doc": "Phát hành từng chương: auto_clean / flagged / errata / verified, 0 request.", "funcs": 8, "classes": 0}, {"pkg": "pdf2md", "path": "src/kb/pdf2md/structure.py", "lines": 343, "doc": "S1: dựng cấu trúc sách (book.v1.json) từ outline S0, 0 request.", "funcs": 12, "classes": 0}, {"pkg": "pdf2md", "path": "src/kb/pdf2md/symbol_tables.py", "lines": 73, "doc": "Bảng Symbol/Wingdings và quy ước ký tự vùng riêng (PUA).", "funcs": 4, "classes": 0}, {"pkg": "pdf2md", "path": "src/kb/pdf2md/textmath.py", "lines": 597, "doc": "S3: trích văn bản + toán local, 0 request.", "funcs": 23, "classes": 3}, {"pkg": "pdf2md", "path": "src/kb/pdf2md/vision.py", "lines": 443, "doc": "S6: vision queue có ngân sách, cache và resume (free model only).", "funcs": 14, "classes": 0}, {"pkg": "providers", "path": "src/kb/providers/__init__.py", "lines": 0, "doc": "—", "funcs": 0, "classes": 0}, {"pkg": "providers", "path": "src/kb/providers/catalog.py", "lines": 256, "doc": "Catalog model OpenRouter: tải /models, cache TTL, lọc free + modality.", "funcs": 21, "classes": 2}, {"pkg": "providers", "path": "src/kb/providers/free_gate.py", "lines": 55, "doc": "Free-only gate: chặn model trả phí, sai modality, ngoài allowlist.", "funcs": 5, "classes": 1}, {"pkg": "providers", "path": "src/kb/providers/openai_compat.py", "lines": 251, "doc": "Client tổng quát cho API kiểu OpenAI (chat/vision/embed), không khóa cứng OpenRouter.", "funcs": 11, "classes": 1}, {"pkg": "providers", "path": "src/kb/providers/or_client.py", "lines": 558, "doc": "OpenRouter free-only client: key, pacing, retry, fallback, cache, ledger, JSON.", "funcs": 24, "classes": 2}, {"pkg": "providers", "path": "src/kb/providers/routed.py", "lines": 114, "doc": "Điều phối provider theo ``roles`` trong providers.yaml, có fallback và ngân sách.", "funcs": 8, "classes": 1}, {"pkg": "(gốc)", "path": "src/kb/synth.py", "lines": 263, "doc": "M6: tổng hợp một chương mới từ nhiều nguồn, có trích dẫn chunk_id.", "funcs": 5, "classes": 0}], "commands": [{"name": "doctor", "help": "kiểm tra môi trường, key, catalog, quota"}, {"name": "models", "help": "liệt kê model free/vision/text"}, {"name": "quota", "help": "xem ledger/ngân sách ngày"}, {"name": "probe", "help": "S0: khám nghiệm PDF, 0 request"}, {"name": "plan", "help": "ước tính pack/request, 0 request"}, {"name": "status", "help": "tiến độ work.sqlite của một sách"}, {"name": "structure", "help": "S1: dựng book.v1.json từ profile, 0 request"}, {"name": "pages", "help": "S2: ghi pages.jsonl từ profile, 0 request"}, {"name": "text", "help": "S3: văn bản + toán local, 0 request"}, {"name": "vision", "help": "S6: gửi crop/trang scan lên model free vision"}, {"name": "describe", "help": "mô tả lazy một hình bằng vision"}, {"name": "formulas", "help": "S4: phát hiện công thức khó, 0 request"}, {"name": "figures", "help": "S5: cắt hình + caption, 0 request"}, {"name": "merge", "help": "S7: ghép blocks thành Markdown theo chương, 0 request"}, {"name": "fontmap", "help": "font map: suggest từ census hoặc calibrate"}, {"name": "fontcensus", "help": "S0+: đếm cặp font/ký tự cho sách mới, 0 request"}, {"name": "ocr", "help": "OCR trang scan bằng Tesseract, 0 request"}, {"name": "import", "help": "M5: nhập DOCX/PPTX/EPUB/MD/TXT"}, {"name": "batch", "help": "M5: xử lý cả thư mục, resume theo sha256"}, {"name": "release", "help": "chốt trạng thái verified/flagged/errata từng chương"}, {"name": "eval", "help": "đo recall@k và cấu trúc công thức, 0 request"}, {"name": "summarize", "help": "M6: tóm tắt chương/sách (offline hoặc cloud)"}, {"name": "compose", "help": "M6: tổng hợp chương mới từ nhiều nguồn có trích dẫn"}, {"name": "run", "help": "chạy S0→S3 + S7; --chunk thêm C1+C4"}, {"name": "chunk", "help": "C1: chia chunk.v2 từ blocks, 0 request"}, {"name": "index", "help": "C4: dựng SQLite FTS5/BM25, 0 request"}, {"name": "search", "help": "C4: tìm BM25, in JSON cho Claude Code"}, {"name": "show", "help": "C7: in đầy đủ một chunk"}, {"name": "outline", "help": "C5/C7: in cây chương/mục"}, {"name": "qa", "help": "S8: QA chunk, 0 request"}, {"name": "verify", "help": "S8: kiểm hash nguồn/chunk, 0 request"}, {"name": "stats", "help": "C6: quét library, ghi catalog.json"}, {"name": "report", "help": "báo cáo artifact + quota"}, {"name": "review", "help": "liệt kê chunk cần duyệt"}, {"name": "audit", "help": "S8: gộp QA + verify + quota"}, {"name": "bench", "help": "smoke bench vision có giới hạn request"}], "inventory": [{"path": "src/kb/", "kind": "thư mục", "bytes": 429002, "files": 55, "purpose": "Mã nguồn package: CLI, pipeline pdf2md → md2chunk, hạ tầng core."}, {"path": "tests/", "kind": "thư mục", "bytes": 122289, "files": 44, "purpose": "Test pytest (đơn vị + hồi quy + golden). Không gọi mạng."}, {"path": "configs/", "kind": "thư mục", "bytes": 9301, "files": 5, "purpose": "Cấu hình pipeline, provider, sách và fontmap đã xác nhận."}, {"path": "schemas/", "kind": "thư mục", "bytes": 8932, "files": 6, "purpose": "JSON Schema cho artifact (profile, book, page, chunk, equation)."}, {"path": "data/work/", "kind": "thư mục", "bytes": 131187004, "files": 863, "purpose": "Artifact trung gian từng sách: profile → blocks → chunks → release."}, {"path": "data/bench/", "kind": "thư mục", "bytes": 23316322, "files": 54, "purpose": "Đo trước/sau: metrics, recall, repro, báo cáo agent_report.md."}, {"path": "data/cache/", "kind": "thư mục", "bytes": 1487896, "files": 2, "purpose": "Cache model OpenRouter và cache vision theo sha256."}, {"path": "data/logs/", "kind": "thư mục", "bytes": 55858, "files": 6, "purpose": "Log JSONL theo ngày + header rate-limit quan sát được."}, {"path": "data/profile/", "kind": "thư mục", "bytes": 294952, "files": 21, "purpose": "Profile PDF thô từ S0 cho các lần khám nghiệm."}, {"path": "data/fontcensus/", "kind": "thư mục", "bytes": 147362, "files": 16, "purpose": "Kết quả đếm cặp font/ký tự cho fontmap."}, {"path": "data/ocr/", "kind": "thư mục", "bytes": 83784, "files": 6, "purpose": "Kết quả OCR Tesseract cho trang scan."}, {"path": "data/decode/", "kind": "thư mục", "bytes": 3053, "files": 6, "purpose": "Dữ liệu giải mã font legacy (VNI/TCVN3)."}, {"path": "data/equations/", "kind": "thư mục", "bytes": 2468, "files": 5, "purpose": "Artifact công thức tách riêng khi cần."}, {"path": "data/samples/", "kind": "thư mục", "bytes": 1120, "files": 1, "purpose": "Mẫu nhỏ dùng cho test/bench."}, {"path": "data/batch/", "kind": "thư mục", "bytes": 5753, "files": 3, "purpose": "Trạng thái batch import hàng loạt."}, {"path": "data/batch_demo/", "kind": "thư mục", "bytes": 2416, "files": 3, "purpose": "Bản demo batch."}, {"path": "library/", "kind": "thư mục", "bytes": 151848979, "files": 864, "purpose": "Kho cuối: Markdown chương, chunks.jsonl, index.sqlite, figures, catalog."}, {"path": "tools/", "kind": "thư mục", "bytes": 182349308, "files": 66, "purpose": "Script đo/kiểm + tesseract OCR (không commit): repro, metrics, migration, eval, dashboard."}, {"path": "scripts/", "kind": "thư mục", "bytes": 46115, "files": 4, "purpose": "Tiện ích một lần: triage, vnmath, pick_golden, snapshot_code."}, {"path": "snapshots/", "kind": "thư mục", "bytes": 251490, "files": 2, "purpose": "Ảnh chụp mã nguồn (.zip + sha256)."}, {"path": "tessdata/", "kind": "thư mục", "bytes": 15210631, "files": 35, "purpose": "Dữ liệu ngôn ngữ Tesseract (eng, vie, osd) — không commit."}], "root_files": [{"path": "README.md", "kind": "tệp", "bytes": 14475, "files": 1, "purpose": "Hướng dẫn cài đặt, luồng chạy, quy ước an toàn."}, {"path": "plan.md", "kind": "tệp", "bytes": 98911, "files": 1, "purpose": "Nhật ký quyết định và tiến độ theo ngày."}, {"path": "PLAN_pdf2md_md2chunk_v2.md", "kind": "tệp", "bytes": 117798, "files": 1, "purpose": "Kế hoạch gốc (đã đánh dấu historical)."}, {"path": "pyproject.toml", "kind": "tệp", "bytes": 595, "files": 1, "purpose": "Metadata package, dependency, entrypoint `kb`."}, {"path": "kb.cmd", "kind": "tệp", "bytes": 113, "files": 1, "purpose": "Wrapper chạy CLI trên Windows."}, {"path": ".env.example", "kind": "tệp", "bytes": 281, "files": 1, "purpose": "Mẫu biến môi trường (không chứa key thật)."}, {"path": ".gitignore", "kind": "tệp", "bytes": 257, "files": 1, "purpose": "Chặn commit data/library/PDF/key/tesseract."}, {"path": "API.txt", "kind": "tệp", "bytes": 103, "files": 1, "purpose": "Khóa legacy còn sót — KHÔNG đọc; doctor FAIL tới khi xóa."}], "tests": [{"name": "test_batch.py", "area": "vận hành (batch/CLI)", "funcs": 2, "lines": 36}, {"name": "test_cache.py", "area": "core (hạ tầng)", "funcs": 4, "lines": 37}, {"name": "test_catalog.py", "area": "vận hành (batch/CLI)", "funcs": 4, "lines": 58}, {"name": "test_chunk_migration.py", "area": "khác", "funcs": 4, "lines": 71}, {"name": "test_chunker.py", "area": "md2chunk (C1, S8)", "funcs": 8, "lines": 128}, {"name": "test_chunker_atoms.py", "area": "md2chunk (C1, S8)", "funcs": 3, "lines": 36}, {"name": "test_cli_split.py", "area": "vận hành (batch/CLI)", "funcs": 4, "lines": 62}, {"name": "test_dashboard.py", "area": "vận hành (batch/CLI)", "funcs": 2, "lines": 51}, {"name": "test_equations.py", "area": "pdf2md (S0–S6)", "funcs": 4, "lines": 53}, {"name": "test_equations_detect.py", "area": "pdf2md (S0–S6)", "funcs": 2, "lines": 29}, {"name": "test_evaluate_golden.py", "area": "md2chunk (C1, S8)", "funcs": 2, "lines": 85}, {"name": "test_figures.py", "area": "pdf2md (S0–S6)", "funcs": 3, "lines": 34}, {"name": "test_fontmap_symbol.py", "area": "pdf2md (S0–S6)", "funcs": 7, "lines": 49}, {"name": "test_free_gate.py", "area": "core (hạ tầng)", "funcs": 7, "lines": 92}, {"name": "test_golden.py", "area": "md2chunk (C1, S8)", "funcs": 3, "lines": 64}, {"name": "test_importers.py", "area": "vận hành (batch/CLI)", "funcs": 3, "lines": 110}, {"name": "test_ledger.py", "area": "core (hạ tầng)", "funcs": 6, "lines": 82}, {"name": "test_ledger_atomic.py", "area": "core (hạ tầng)", "funcs": 3, "lines": 41}, {"name": "test_merge.py", "area": "md2chunk (C1, S8)", "funcs": 3, "lines": 90}, {"name": "test_ocr.py", "area": "pdf2md (S0–S6)", "funcs": 3, "lines": 41}, {"name": "test_omml.py", "area": "pdf2md (S0–S6)", "funcs": 9, "lines": 108}, {"name": "test_or_client.py", "area": "core (hạ tầng)", "funcs": 11, "lines": 245}, {"name": "test_pack_plan.py", "area": "pdf2md (S0–S6)", "funcs": 8, "lines": 116}, {"name": "test_pdf_resource_regressions.py", "area": "pdf2md (S0–S6)", "funcs": 2, "lines": 32}, {"name": "test_probe.py", "area": "pdf2md (S0–S6)", "funcs": 3, "lines": 57}, {"name": "test_quality.py", "area": "md2chunk (C1, S8)", "funcs": 7, "lines": 141}, {"name": "test_release_v2.py", "area": "khác", "funcs": 7, "lines": 95}, {"name": "test_resume.py", "area": "vận hành (batch/CLI)", "funcs": 4, "lines": 46}, {"name": "test_routed_provider.py", "area": "core (hạ tầng)", "funcs": 8, "lines": 147}, {"name": "test_schema.py", "area": "core (hạ tầng)", "funcs": 4, "lines": 61}, {"name": "test_secret_scan.py", "area": "core (hạ tầng)", "funcs": 5, "lines": 36}, {"name": "test_source_review.py", "area": "khác", "funcs": 4, "lines": 85}, {"name": "test_sqlite_resources.py", "area": "core (hạ tầng)", "funcs": 2, "lines": 31}, {"name": "test_structure.py", "area": "pdf2md (S0–S6)", "funcs": 4, "lines": 97}, {"name": "test_textmath.py", "area": "pdf2md (S0–S6)", "funcs": 11, "lines": 167}, {"name": "test_textmath_geometry.py", "area": "pdf2md (S0–S6)", "funcs": 5, "lines": 38}, {"name": "test_verify_latex.py", "area": "khác", "funcs": 5, "lines": 23}, {"name": "test_vision_images.py", "area": "pdf2md (S0–S6)", "funcs": 5, "lines": 74}, {"name": "test_vision_resume.py", "area": "pdf2md (S0–S6)", "funcs": 2, "lines": 92}, {"name": "test_webui.py", "area": "khác", "funcs": 8, "lines": 252}], "tests_by_area": [{"area": "pdf2md (S0–S6)", "files": 14, "funcs": 68}, {"area": "core (hạ tầng)", "files": 9, "funcs": 50}, {"area": "vận hành (batch/CLI)", "files": 6, "funcs": 19}, {"area": "md2chunk (C1, S8)", "files": 6, "funcs": 26}, {"area": "khác", "files": 5, "funcs": 28}], "schemas": [{"name": "book.v1.json", "title": "Book S1", "bytes": 1889}, {"name": "chunk.v2.json", "title": "Chunk cho RAG/BM25", "bytes": 1839}, {"name": "equation.v1.json", "title": "Equation candidate S4", "bytes": 834}, {"name": "page.v1.json", "title": "Page S2", "bytes": 1087}, {"name": "profile.v1.json", "title": "Profile S0", "bytes": 2473}, {"name": "run_summary.v1.json", "title": "Tóm tắt chạy", "bytes": 810}], "guardrails": ["Chạy lại cục bộ 0 request mạng; ledger ngày hiện tại = 0.", "Không đọc/không in API.txt, .env, data/.openrouter_key. doctor FAIL <code>secrets:key_files<\/code> tới khi xóa API.txt.", "Không đoán glyph: ký tự lạ thành placeholder <code>font:F0XX<\/code> và bị gắn cờ.", "<code>verified<\/code> chỉ khi có <code>review.v1.json<\/code> đạt ngưỡng; mặc định là <code>auto_clean<\/code> hoặc <code>flagged<\/code>.", "Sửa văn bản làm đổi <code>chunk_id<\/code> → phải lưu <code>data/work/&lt;sách&gt;/chunk_id_migration.json<\/code>.", "Không commit PDF gốc, library/, data/work/, key, tools/tesseract/."], "blockers": [{"title": "Glyph chưa xác nhận", "detail": "Serway 166 chunk / Hóa 92 chunk còn placeholder font do font CID/chưa có bảng xác nhận. Không đoán; cần fontcensus + fontmap calibrate có người duyệt.", "severity": "cao"}, {"title": "Chưa đo CER/WER", "detail": "Không có bản đối chiếu tay toàn văn. Mọi tỉ lệ hiện tại là theo chunk/artifact, không phải độ chính xác ký tự.", "severity": "cao"}, {"title": "A7/B8 mới kiểm bằng fixture", "detail": "429/ngày kiểm bằng fixture; ảnh kiểm bằng PNG/JPEG tổng hợp, chưa đo ảnh scan thật.", "severity": "vừa"}, {"title": "Chưa có golden set thật", "detail": "Recall hiện là tự giám sát (câu sinh từ corpus); bộ vàng người viết mới có demo.", "severity": "vừa"}, {"title": "doctor FAIL vì API.txt", "detail": "Cần thu hồi khóa cũ, tạo khóa mới qua biến môi trường, rồi xóa API.txt.", "severity": "cao"}], "timings": [{"stage": "text (S3)", "book": "serway-9", "seconds": 147}, {"stage": "figures (S5)", "book": "serway-9", "seconds": 403}, {"stage": "formulas (S4)", "book": "serway-9", "seconds": 216}, {"stage": "chunk (C1)", "book": "serway-9", "seconds": 41}, {"stage": "release (S8)", "book": "serway-9", "seconds": 13}, {"stage": "text (S3)", "book": "hoa-dai-cuong-1", "seconds": 10}, {"stage": "figures (S5)", "book": "hoa-dai-cuong-1", "seconds": 8}, {"stage": "formulas (S4)", "book": "hoa-dai-cuong-1", "seconds": 7}]};
+
+const TABS = [
+  ["overview", "Tổng quan"],
+  ["pipeline", "Pipeline"],
+  ["books", "Sách"],
+  ["quality", "Chất lượng"],
+  ["activity", "Hoạt động"],
+  ["architecture", "Kiến trúc"],
+  ["ops", "Vận hành"],
+  ["map", "Bản đồ dự án"],
+];
+
+const $ = (sel, el = document) => el.querySelector(sel);
+const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const nf = new Intl.NumberFormat("vi-VN");
+const fmt = (n) => (n === null || n === undefined || Number.isNaN(n)) ? "—" : nf.format(n);
+const pct = (x, digits = 1) => (x === null || x === undefined || Number.isNaN(x)) ? "—" : (x * 100).toFixed(digits).replace(".", ",") + "%";
+const bytes = (b) => {
+  if (b === null || b === undefined) return "—";
+  if (b >= 1024 * 1024 * 1024) return (b / 1024 / 1024 / 1024).toFixed(1).replace(".", ",") + " GB";
+  if (b >= 1024 * 1024) return (b / 1024 / 1024).toFixed(1).replace(".", ",") + " MB";
+  if (b >= 1024) return (b / 1024).toFixed(0) + " KB";
+  return b + " B";
+};
+const tone = (status) => {
+  const s = String(status || "").toLowerCase();
+  if (s === "auto_clean" || s === "verified" || s === "ok" || s === "pass") return "green";
+  if (s === "flagged" || s === "warn") return "amber";
+  if (s === "errata" || s === "fail" || s === "error") return "red";
+  if (s === "built") return "cyan";
+  return "dim";
+};
+const pill = (text, t) => `<span class="pill ${t || tone(text)}">${esc(text)}</span>`;
+const list = (items, cls = "") => `<ul class="clean-list ${cls}">${items.map((x) => `<li><span class="mk">${x[0]}</span><span>${x[1]}</span></li>`).join("")}</ul>`;
+const shortBook = (id) => String(id).replace("hoa-dai-cuong-1", "Hóa").replace("dong-hoc-chat-diem", "Động học").replace("ktct-mac-lenin", "KTCT").replace("serway-9", "Serway");
+
+function gauge(value, color) {
+  const r = 40, c = 2 * Math.PI * r, off = c * (1 - Math.max(0, Math.min(1, value || 0)));
+  return `<svg viewBox="0 0 100 100" width="94" height="94" class="gauge" aria-hidden="true">
+    <circle class="bg" cx="50" cy="50" r="${r}"></circle>
+    <circle class="fg" cx="50" cy="50" r="${r}" stroke="${color || "var(--cyan)"}" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"></circle>
+    <text x="50" y="56" text-anchor="middle">${pct(value, 0)}</text>
+  </svg>`;
+}
+
+function renderChips() {
+  const k = KB.kpi;
+  const doctorOk = k.doctor_checks - k.doctor_failed;
+  const items = [
+    ["green", `repro <b>${k.repro_pass}/${k.repro_total}</b>`],
+    ["green", `<b>${k.tests}</b> test / ${k.test_files} file`],
+    [k.quota_used === 0 ? "green" : "amber", `quota <b>${fmt(k.quota_used)}/${fmt(k.quota_limit)}</b>`],
+    [k.doctor_failed ? "amber" : "green", `doctor <b>${doctorOk}/${k.doctor_checks}</b>`],
+    [k.api_txt ? "red" : "green", k.api_txt ? "API.txt còn tồn tại" : "không còn API.txt"],
+    ["green", `<b>${k.books}</b> sách · <b>${fmt(k.chunks)}</b> chunk`],
+  ];
+  $("#chips").innerHTML = items.map(([t, html]) => `<span class="chip"><span class="dot ${t}"></span>${html}</span>`).join("");
+  $("#gen-at").textContent = KB.generated_at.replace("T", " ");
+  $("#gen-ver").textContent = `v${KB.project.version} · Python ${KB.project.python}`;
+  $("#root-path").textContent = KB.project.root;
+  $("#foot-file").textContent = KB.project.log_file ? `log: ${KB.project.log_file}` : "";
+}
+
+function renderOverview() {
+  const k = KB.kpi;
+  const kpis = [
+    ["Sách", k.books, "3 môn · 4 PDF gốc", "cyan"],
+    ["Trang PDF", fmt(k.pages), "đã phân loại", "blue"],
+    ["Chunk", fmt(k.chunks), `${pct(k.clean_pct)} sạch hoàn toàn`, "green"],
+    ["Hình", fmt(k.figures), "caption + PNG", "violet"],
+    ["Test", fmt(k.tests), `${k.test_files} file pytest`, "amber"],
+    ["Repro", `${k.repro_pass}/${k.repro_total}`, "findings PASS", k.repro_pass === k.repro_total ? "green" : "red"],
+  ];
+  const health = KB.books.map((b) => `
+    <tr>
+      <td><a href="#books">${esc(b.title)}</a><span class="sub-id">${esc(b.id)} · ${b.pages} trang</span></td>
+      <td><div class="mini-bar"><i style="width:${(b.clean_pct || 0) * 100}%"></i></div><span class="mono">${pct(b.clean_pct)}</span></td>
+      <td class="num">${fmt(b.glyph_chunks)}</td>
+      <td class="num">${fmt(b.needs_review)}</td>
+      <td>${pill(b.status)}</td>
+    </tr>`).join("");
+  const doctorOk = k.doctor_checks - k.doctor_failed;
+  const checks = [
+    ["green", "✓", `<b>repro_findings.py</b> ${k.repro_pass}/${k.repro_total} PASS`],
+    ["green", "✓", `<b>pytest</b> ${k.tests} hàm trong ${k.test_files} file`],
+    [k.doctor_failed ? "amber" : "green", k.doctor_failed ? "!" : "✓", `<b>doctor</b> ${doctorOk}/${k.doctor_checks} check · FAIL: secrets:key_files`],
+    ["green", "✓", `<b>quota</b> ${fmt(k.quota_used)}/${fmt(k.quota_limit)} request hôm nay`],
+    ["green", "✓", `<b>mạng</b> 0 request trong lần chạy lại`],
+    ["green", "✓", `<b>chunk_id</b> migration đủ 4/4 sách, 0 lệch`],
+  ];
+  const latest = KB.timeline.slice(0, 7).map((x) => `
+    <div class="tl-item ${x.stage.startsWith("S4") || x.stage.startsWith("S5") ? "s4" : x.stage.startsWith("C1") ? "c1" : x.stage === "Bench" ? "bench" : ""}">
+      <div class="tl-time">${esc(x.ts.replace("T", " "))}</div>
+      <div class="tl-main"><b>${esc(x.stage)}</b> · ${esc(shortBook(x.book))} <span class="mono">${esc(x.file)}</span></div>
+    </div>`).join("");
+  const blockers = KB.blockers.map((b) => `
+    <div class="blocker"><b>${esc(b.title)} ${pill(b.severity, b.severity === "cao" ? "red" : "amber")}</b><p>${esc(b.detail)}</p></div>`).join("");
+
+  return `<section class="section">
+    <div class="section-head"><h2>Tình trạng hiện tại</h2><p>Snapshot lúc ${esc(KB.generated_at.replace("T", " "))} — đọc từ artifact, không gọi mạng.</p></div>
+    <div class="kpis">${kpis.map(([l, v, s, c]) => `<div class="kpi ${c}"><span class="k-label">${l}</span><strong>${v}</strong><span class="k-sub">${s}</span></div>`).join("")}</div>
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-head"><h3>Sức khỏe kho</h3><span class="tiny dim">“sạch” = không placeholder, không needs_review, confidence ≥ 0,7</span></div>
+        <div class="table-wrap"><table class="tbl">
+          <thead><tr><th>Sách</th><th>Chunk sạch</th><th class="num">Glyph</th><th class="num">Review</th><th>Release</th></tr></thead>
+          <tbody>${health}</tbody>
+        </table></div>
+        <div class="legend" style="margin-top:12px"><span><i class="sw clean"></i>sạch</span><span><i class="sw glyph"></i>còn placeholder</span><span><i class="sw rest"></i>cờ khác</span></div>
+      </div>
+      <div class="stack">
+        <div class="panel">
+          <div class="panel-head"><h3>Mốc kiểm tra</h3>${pill("offline", "cyan")}</div>
+          ${list(checks.map(([t, mk, text]) => [mk, text]), "green")}
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>Đang chặn</h3><span class="tiny dim">${KB.blockers.length} mục</span></div>
+          <div class="stack">${blockers}</div>
+        </div>
+      </div>
+    </div>
+    <div class="grid-2 even" style="margin-top:14px">
+      <div class="panel">
+        <div class="panel-head"><h3>Hoạt động gần nhất</h3><a class="tiny" href="#activity">xem tất cả →</a></div>
+        <div class="tl">${latest || '<p class="muted">Chưa có mốc thời gian.</p>'}</div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Phân bố chunk</h3><span class="tiny dim">theo loại</span></div>
+        ${KB.books.map((b) => {
+          const total = Object.values(b.types || {}).reduce((a, x) => a + x, 0) || 1;
+          const colors = ["var(--cyan)", "var(--amber)", "var(--violet)", "var(--green)", "var(--blue)"];
+          const segs = Object.entries(b.types || {}).map(([name, n], i) => `<i title="${esc(name)}: ${n}" style="width:${(n / total) * 100}%;background:${colors[i % colors.length]}"></i>`).join("");
+          return `<div style="margin-bottom:13px">
+            <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px"><span>${esc(shortBook(b.id))}</span><span class="mono dim">${fmt(b.chunks)}</span></div>
+            <div class="split" style="height:8px">${segs}</div>
+            <div class="legend">${Object.entries(b.types || {}).map(([name, n], i) => `<span><i class="sw" style="background:${colors[i % colors.length]}"></i>${esc(name)} ${fmt(n)}</span>`).join("")}</div>
+          </div>`;
+        }).join("")}
+      </div>
+    </div>
+  </section>`;
+}
+
+function renderPipeline() {
+  const cards = KB.stages.map((s) => {
+    const states = KB.books.map((b) => {
+      const st = s.states[b.id] || { done: false, text: "—" };
+      return `<span class="ms ${st.done ? "ok" : "no"}">${esc(shortBook(b.id))} <b>${esc(st.text)}</b></span>`;
+    }).join("");
+    return `<div class="stage">
+      <div class="stage-head"><span class="stage-id">${esc(s.id)}</span><h3>${esc(s.name)}</h3>${pill(s.network === "0" ? "0 request" : "có request", s.network === "0" ? "green" : "amber")}</div>
+      <p>${esc(s.desc)}</p>
+      <code>${esc(s.artifact)}</code>
+      <div class="matrix">${states}</div>
+    </div>`;
+  }).join("");
+  const timingRows = KB.timings.map((t) => `<tr><td>${esc(t.stage)}</td><td>${esc(t.book)}</td><td class="num">${fmt(t.seconds)} s</td></tr>`).join("");
+  return `<section class="section">
+    <div class="section-head"><h2>Pipeline S0 → S8 → C1/C4</h2><p>Mỗi thẻ là một tầng; nhãn sách cho biết artifact đã có và quy mô.</p></div>
+    <div class="stages">${cards}</div>
+    <div class="grid-2 even" style="margin-top:16px">
+      <div class="panel">
+        <div class="panel-head"><h3>Thời gian đo được</h3><span class="tiny dim">lần chạy 2026-12-16, giây</span></div>
+        <div class="table-wrap"><table class="tbl"><thead><tr><th>Tầng</th><th>Sách</th><th class="num">Thời gian</th></tr></thead><tbody>${timingRows}</tbody></table></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Nguyên tắc chạy</h3></div>
+        ${list([
+          ["→", "Mặc định mọi tầng local đều <b>0 request</b>; chỉ S6/S8-cloud mới gọi model."],
+          ["→", "Artifact ghi vào <code>data/work/&lt;sách&gt;/</code>, kho cuối ở <code>library/</code>."],
+          ["→", "Mỗi tầng đọc artifact tầng trước; có thể chạy lại từng tầng độc lập."],
+          ["→", "Sửa văn bản làm đổi <code>chunk_id</code> → chạy <code>tools/chunk_id_migration.py</code> trước khi thay chunk."],
+          ["→", "Release chỉ <code>verified</code> khi có <code>review.v1.json</code>; còn lại <code>auto_clean</code>/<code>flagged</code>."],
+        ])}
+      </div>
+    </div>
+  </section>`;
+}
+
+function bookCard(b) {
+  const types = Object.entries(b.types || {}).map(([n, v]) => `<span class="pill dim">${esc(n)} ${fmt(v)}</span>`).join("");
+  const qaChips = [
+    `<span class="pill ${b.qa.unresolved_glyph ? "amber" : "green"}">glyph ${fmt(b.qa.unresolved_glyph || 0)}</span>`,
+    `<span class="pill ${b.qa.needs_review ? "amber" : "green"}">review ${fmt(b.qa.needs_review || 0)}</span>`,
+    `<span class="pill ${b.qa.pua_char ? "amber" : "green"}">PUA ${fmt(b.qa.pua_char || 0)}</span>`,
+    `<span class="pill ${b.qa.over_max_tokens ? "amber" : "green"}">quá token ${fmt(b.qa.over_max_tokens || 0)}</span>`,
+  ].join("");
+  const reasons = (b.release.reasons || []).map((r) => `<span class="pill dim">${esc(r.code)} ${fmt(r.count)}</span>`).join("") || `<span class="tiny dim">không có lý do bị cờ</span>`;
+  const before = b.before || {}, after = b.after || {};
+  const delta = (key, label) => {
+    const a = before[key], z = after[key];
+    if (a === null || a === undefined || z === null || z === undefined) return "";
+    const changed = a !== z;
+    return `<div>${label}: <b>${fmt(a)}</b> → <b style="color:${changed ? (z < a ? "var(--green)" : "var(--amber)") : "#fff"}">${fmt(z)}</b></div>`;
+  };
+  const recall = b.recall_after || {};
+  const prev = b.recall_before || {};
+  return `<article class="book">
+    <div class="book-top">
+      <div><h3>${esc(b.title)}</h3><div class="sub-id">${esc(b.id)} · ${esc(b.subject)} · ${esc((b.lang || "").toUpperCase())}${b.pdf_name ? " · " + esc(b.pdf_name) : ""}</div></div>
+      ${pill(b.status)}
+    </div>
+    <div class="stats">
+      <div class="stat"><b>${fmt(b.pages)}</b><span>trang</span></div>
+      <div class="stat"><b>${fmt(b.chunks)}</b><span>chunk</span></div>
+      <div class="stat"><b>${fmt(b.figures)}</b><span>hình</span></div>
+      <div class="stat"><b>${fmt(Math.round(b.avg_tokens || 0))}</b><span>token/chunk</span></div>
+    </div>
+    <div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px">
+        <span>Chunk sạch <b style="color:#fff">${fmt(b.clean)}/${fmt(b.chunks)}</b></span><span class="mono">${pct(b.clean_pct)}</span>
+      </div>
+      <div class="split"><i class="s-clean" style="width:${b.clean_pct * 100}%"></i><i class="s-glyph" style="width:${b.glyph_pct * 100}%"></i><i class="s-rest" style="width:${Math.max(0, 100 - b.clean_pct * 100 - b.glyph_pct * 100)}%"></i></div>
+      <div class="legend"><span><i class="sw clean"></i>sạch</span><span><i class="sw glyph"></i>glyph</span><span><i class="sw rest"></i>cờ review</span></div>
+    </div>
+    <div class="metrics">${types}</div>
+    <div class="metrics">${qaChips}</div>
+    <div class="ba">
+      ${delta("placeholders", "Placeholder") || "<div>Placeholder: —</div>"}
+      ${delta("pua_chars", "PUA") || "<div>PUA: —</div>"}
+      ${delta("glued_tokens", "Token dính") || "<div>Token dính: —</div>"}
+      <div>Recall@8: <b>${prev.recall === null || prev.recall === undefined ? "—" : pct(prev.recall)}</b> → <b>${recall.recall === null || recall.recall === undefined ? "—" : pct(recall.recall)}</b></div>
+    </div>
+    <div>
+      <div class="tiny dim" style="margin-bottom:6px">Release theo chương: verified ${fmt(b.release.verified)} · auto_clean ${fmt(b.release.auto_clean)} · flagged ${fmt(b.release.flagged)} · review ${b.release.review_present ? "có" : "chưa có"}</div>
+      <div class="metrics">${reasons}</div>
+    </div>
+    <div class="book-foot">
+      <span>Công thức: ${b.formulas.passed === null || b.formulas.passed === undefined ? "—" : `${b.formulas.passed}/${b.formulas.sample} (${pct(b.formulas.pass_rate)})`}</span>
+      <a href="${esc(b.library_dir)}/chunks.jsonl">chunks.jsonl →</a>
+    </div>
+  </article>`;
+}
+
+function renderBooks() {
+  return `<section class="section">
+    <div class="section-head"><h2>4 sách trong kho</h2><p>Trước → sau là số đo từ <code>tools/library_metrics.py</code>; “before” là artifact code cũ 13–14/12.</p></div>
+    <div class="books">${KB.books.map(bookCard).join("")}</div>
+  </section>`;
+}
+
+function renderQuality() {
+  const rows = KB.books.map((b) => `<tr>
+    <td><b>${esc(shortBook(b.id))}</b><span class="sub-id">${esc(b.title)}</span></td>
+    <td class="num">${fmt(b.chunks)}</td>
+    <td><div class="mini-bar"><i style="width:${b.clean_pct * 100}%"></i></div><span class="mono">${pct(b.clean_pct)}</span></td>
+    <td class="num">${fmt(b.glyph_chunks)} <span class="dim">(${pct(b.glyph_pct)})</span></td>
+    <td class="num">${fmt(b.placeholders)}</td>
+    <td class="num">${fmt(b.pua)}</td>
+    <td class="num">${fmt(b.glued)}</td>
+    <td class="num">${fmt(b.needs_review)}</td>
+    <td class="num">${b.formulas.passed === null || b.formulas.passed === undefined ? "—" : `${b.formulas.passed}/${b.formulas.sample}`}</td>
+    <td>${pill(b.status)}</td>
+  </tr>`).join("");
+
+  const fontBlocks = KB.books.map((b) => `<details>
+    <summary>${esc(b.title)} — ${b.fonts.length ? `${fmt(b.glyph_chunks)} chunk, top ${b.fonts.length} font` : "không còn glyph"}</summary>
+    ${b.fonts.length ? b.fonts.map((f) => {
+      const max = Math.max(...b.fonts.map((x) => x.count));
+      return `<div class="fontrow"><span class="nm" title="${esc(f.name)}">${esc(f.name)}</span><span class="meter amber"><i style="width:${(f.count / max) * 100}%"></i></span><span class="n">${fmt(f.count)}</span></div>`;
+    }).join("") : `<p class="small muted" style="margin:8px 0 0">Không có placeholder font trong chunk.</p>`}
+  </details>`).join("");
+
+  const baRows = KB.books.map((b) => {
+    const pick = (side, key) => (b[side] && b[side][key] !== null && b[side][key] !== undefined) ? b[side][key] : null;
+    const cell = (key) => `${fmt(pick("before", key))} → <b>${fmt(pick("after", key))}</b>`;
+    return `<tr><td>${esc(shortBook(b.id))}</td><td class="num">${cell("placeholder_chunks")}</td><td class="num">${cell("placeholders")}</td><td class="num">${cell("pua_chars")}</td><td class="num">${cell("glued_tokens")}</td></tr>`;
+  }).join("");
+
+  const probRows = KB.books.flatMap((b) => (b.formulas.problems || []).map((p) => `<tr><td>${esc(shortBook(b.id))}</td><td><code>${esc(p.code)}</code></td><td class="num">${fmt(p.count)}</td></tr>`)).join("") || `<tr><td colspan="3" class="muted">Không có mã lỗi cấu trúc.</td></tr>`;
+
+  return `<section class="section">
+    <div class="section-head"><h2>Chất lượng và độ lỗi còn lại</h2><p>Không có bản đối chiếu tay toàn văn → không thể tính CER/WER. Đây là các tỉ lệ theo chunk/artifact.</p></div>
+    <div class="note amber"><b>Đọc đúng ngữ cảnh:</b> “sạch” chỉ có nghĩa là không còn placeholder, không bị cờ review và confidence ≥ 0,7. Kiểm tra công thức chỉ so <i>cấu trúc LaTeX</i>, không chứng minh nội dung toán đúng.</div>
+    <div class="table-wrap" style="margin-top:14px"><table class="tbl">
+      <thead><tr><th>Sách</th><th class="num">Chunk</th><th>Sạch</th><th class="num">Chunk glyph</th><th class="num">Placeholder</th><th class="num">PUA</th><th class="num">Dính</th><th class="num">Review</th><th class="num">CT đạt</th><th>Release</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>
+    <div class="grid-2 even" style="margin-top:14px">
+      <div class="panel">
+        <div class="panel-head"><h3>Trước → sau (metrics)</h3><span class="tiny dim">before 13–14/12 → after 16/12</span></div>
+        <div class="table-wrap"><table class="tbl">
+          <thead><tr><th>Sách</th><th class="num">Chunk có placeholder</th><th class="num">Số placeholder</th><th class="num">PUA</th><th class="num">Token dính</th></tr></thead>
+          <tbody>${baRows}</tbody>
+        </table></div>
+        <p class="tiny dim" style="margin:10px 0 0">Động học sạch placeholder/PUA/token dính; Hóa giảm PUA 603 → 0 nhưng còn 92 chunk glyph; Serway gần như không đổi (166 chunk).</p>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Font chưa xác nhận</h3><span class="tiny dim">top 8 mỗi sách</span></div>
+        ${fontBlocks}
+      </div>
+    </div>
+    <div class="grid-2 even" style="margin-top:14px">
+      <div class="panel">
+        <div class="panel-head"><h3>Lỗi cấu trúc công thức</h3><span class="tiny dim">từ eval.json</span></div>
+        <div class="table-wrap"><table class="tbl"><thead><tr><th>Sách</th><th>Mã</th><th class="num">Số mẫu</th></tr></thead><tbody>${probRows}</tbody></table></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Vì sao vẫn còn cờ</h3></div>
+        ${list([
+          ["!", "<b>Serway</b>: 400 cụm thuộc 24 font (Grk 94, WWDOC01 63, MathematicalPi-One 59). Thiếu bảng map đã xác nhận — không đoán."],
+          ["!", "<b>Hóa</b>: 1.432 cụm gần như toàn bộ ở CIDFont+F6/F7; PUA đã về 0; 2 chunk vượt max_tokens."],
+          ["!", "<b>Động học</b>: 0 glyph/PUA/token dính, nhưng 4/5 chunk confidence 0,75 nên bị needs_review — cờ thận trọng."],
+          ["!", "<b>KTCT</b>: 0 glyph/PUA; 1 trang chỉ có ảnh gây flagged; 3/13 mẫu công thức chưa đạt cấu trúc."],
+        ], "amber")}
+      </div>
+    </div>
+  </section>`;
+}
+
+function renderActivity() {
+  const groups = {};
+  for (const item of KB.timeline) {
+    const date = item.ts.slice(0, 10);
+    (groups[date] = groups[date] || []).push(item);
+  }
+  const timeline = Object.entries(groups).map(([date, items]) => `
+    <div class="tl-group">${esc(date)}</div>
+    ${items.map((x) => {
+      const cls = x.stage.startsWith("S4") || x.stage.startsWith("S5") ? "s4" : x.stage.startsWith("C1") ? "c1" : x.stage === "Bench" ? "bench" : "";
+      return `<div class="tl-item ${cls}">
+        <div class="tl-time">${esc(x.ts.slice(11).replace("T", " "))} · ${bytes(x.bytes)}</div>
+        <div class="tl-main"><b>${esc(x.stage)}</b> · ${esc(shortBook(x.book))} <span class="mono">${esc(x.file)}</span></div>
+      </div>`;
+    }).join("")}`).join("");
+
+  const logs = KB.logs.map((l) => `<tr><td class="mono">${esc((l.ts || "").slice(11, 19))}</td><td>${esc(l.event)}</td><td class="mono">${esc(l.task)}</td><td class="mono">${esc(l.model)}</td><td class="tiny muted">${esc(l.detail)}</td></tr>`).join("") || `<tr><td colspan="5" class="muted">Chưa có log.</td></tr>`;
+  const ledger = KB.ledger.map((r) => `<tr><td class="mono">${esc(r.ts_iso || "")}</td><td>${esc(r.model)}</td><td>${esc(r.role)}</td><td class="mono">${esc(r.stage)}</td><td class="num">${esc(r.http_status)}</td><td>${r.ok ? pill("ok", "green") : pill("fail", "red")}</td></tr>`).join("") || `<tr><td colspan="6" class="muted">Ledger trống.</td></tr>`;
+  const bench = KB.bench.map((b) => `<tr><td><code>${esc(b.path)}</code></td><td class="num">${bytes(b.bytes)}</td><td class="mono">${esc(b.mtime.replace("T", " "))}</td></tr>`).join("");
+
+  return `<section class="section">
+    <div class="section-head"><h2>Hoạt động</h2><p>Dòng thời gian theo mtime artifact thật + log + ledger. Log hiện chủ yếu từ fixture test; chạy thật 0 request.</p></div>
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-head"><h3>Dòng thời gian artifact</h3><span class="tiny dim">${KB.timeline.length} mốc gần nhất</span></div>
+        <div class="tl" style="max-height:640px;overflow:auto;padding-right:6px">${timeline}</div>
+      </div>
+      <div class="stack">
+        <div class="panel">
+          <div class="panel-head"><h3>Log gần nhất</h3><span class="tiny mono dim">${esc(KB.project.log_file)}</span></div>
+          <div class="table-wrap"><table class="tbl"><thead><tr><th>Giờ</th><th>Event</th><th>Task</th><th>Model</th><th>Chi tiết</th></tr></thead><tbody>${logs}</tbody></table></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>Ledger API</h3><span class="tiny dim">lịch sử, không phải hôm nay</span></div>
+          <div class="table-wrap"><table class="tbl"><thead><tr><th>Thời điểm</th><th>Model</th><th>Role</th><th>Stage</th><th class="num">HTTP</th><th>Kết quả</th></tr></thead><tbody>${ledger}</tbody></table></div>
+          <p class="tiny dim" style="margin:9px 0 0">2 request ngày 2026-12-12 (bench). Hôm nay: 0 request; quota 0/1000.</p>
+        </div>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:14px">
+      <div class="panel-head"><h3>Artifact đo lường</h3><span class="tiny dim">data/bench</span></div>
+      <div class="table-wrap"><table class="tbl"><thead><tr><th>Đường dẫn</th><th class="num">Kích thước</th><th>mtime</th></tr></thead><tbody>${bench}</tbody></table></div>
+    </div>
+  </section>`;
+}
+
+function renderArchitecture() {
+  const flow = [
+    ["Nguồn", "PDF / DOCX / PPTX / EPUB", "pdf, docx, pptx, epub"],
+    ["Trích xuất", "pdf2md (S0–S7)", "probe · pages · text · formulas · figures"],
+    ["Đóng gói", "md2chunk (C1)", "chunk.v2 + token guard"],
+    ["Kho", "library/", "ch.md · chunks.jsonl"],
+    ["Truy xuất", "index.sqlite", "FTS5 / BM25"],
+    ["Kiểm soát", "release + qa + eval", "auto_clean / flagged"],
+  ];
+  const flowHtml = flow.map(([label, title, sub], i) => `
+    <div class="flow-col"><div class="lbl">${String(i + 1).padStart(2, "0")} · ${esc(label)}</div><div class="node"><b>${esc(title)}</b><span>${esc(sub)}</span></div></div>`).join("");
+
+  const pkgs = {};
+  for (const m of KB.modules) {
+    const p = pkgs[m.pkg] = pkgs[m.pkg] || { modules: 0, lines: 0 };
+    p.modules += 1;
+    p.lines += m.lines;
+  }
+  const pkgCards = Object.entries(pkgs).sort((a, b) => b[1].lines - a[1].lines).map(([name, s]) => `
+    <div class="side" style="background:#0b1424;border:1px solid rgba(30,44,71,.8);border-radius:11px;padding:11px 13px">
+      <div class="pkg-chip">${esc(name)}</div>
+      <div style="font-size:12.5px;color:var(--muted);margin-top:7px"><b style="color:#fff">${s.modules}</b> module · <b style="color:#fff">${fmt(s.lines)}</b> dòng</div>
+    </div>`).join("");
+
+  const rows = KB.modules.map((m) => `<tr data-key="${esc((m.path + " " + m.doc + " " + m.pkg).toLowerCase())}">
+    <td><code>${esc(m.path.replace("src/kb/", ""))}</code></td>
+    <td><span class="pkg-chip">${esc(m.pkg)}</span></td>
+    <td class="num">${fmt(m.lines)}</td>
+    <td class="num">${m.funcs}</td>
+    <td class="doc">${esc(m.doc)}</td>
+  </tr>`).join("");
+
+  return `<section class="section">
+    <div class="section-head"><h2>Kiến trúc</h2><p>Luồng dữ liệu một chiều, mỗi tầng ghi artifact có schema; code tách theo package.</p></div>
+    <div class="panel"><div class="flow">${flowHtml}</div></div>
+    <div class="panel" style="margin-top:14px">
+      <div class="panel-head"><h3>Package trong src/kb</h3><span class="tiny dim">${KB.modules.length} module Python</span></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:9px">${pkgCards}</div>
+    </div>
+    <div class="panel" style="margin-top:14px">
+      <div class="panel-head"><h3>Module</h3><span class="count" id="mod-count">${KB.modules.length} module</span></div>
+      <div class="toolbar"><input class="search" id="mod-search" type="search" placeholder="Tìm theo đường dẫn, package hoặc mô tả…" autocomplete="off"></div>
+      <div class="table-wrap" style="max-height:560px;overflow:auto"><table class="tbl mod-table">
+        <thead><tr><th>Đường dẫn</th><th>Package</th><th class="num">Dòng</th><th class="num">Hàm</th><th>Mô tả (docstring)</th></tr></thead>
+        <tbody id="mod-rows">${rows}</tbody>
+      </table></div>
+    </div>
+    <div class="grid-2 even" style="margin-top:14px">
+      <div class="panel">
+        <div class="panel-head"><h3>Hợp đồng artifact</h3><span class="tiny dim">schemas/</span></div>
+        <div class="table-wrap"><table class="tbl"><thead><tr><th>Schema</th><th>Title</th></tr></thead><tbody>${KB.schemas.map((s) => `<tr><td><code>${esc(s.name)}</code></td><td class="muted">${esc(s.title)}</td></tr>`).join("")}</tbody></table></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Quy ước an toàn</h3></div>
+        ${list(KB.guardrails.map((g) => ["✓", g]), "green")}
+      </div>
+    </div>
+  </section>`;
+}
+
+function renderOps() {
+  const cmds = KB.commands.map((c) => `<tr><td><code>kb ${esc(c.name)}</code></td><td class="muted">${esc(c.help)}</td></tr>`).join("");
+  return `<section class="section">
+    <div class="section-head"><h2>Vận hành</h2><p>Lệnh, quy trình làm mới dashboard và các điểm phải giữ khi sửa.</p></div>
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-head"><h3>Làm mới dashboard</h3></div>
+        ${list([
+          ["1", `Sinh lại HTML: <code>python tools/dashboard.py</code>`],
+          ["2", `Mở trực tiếp <code>dashboard.html</code> (file://) — không cần server.`],
+          ["3", `Nếu muốn xem qua HTTP: <code>python -m http.server 8765</code> rồi mở <code>localhost:8765/dashboard.html</code>.`],
+          ["4", `Snapshot dữ liệu: <code>data/bench/dashboard_data.json</code>.`],
+          ["5", `Số liệu before/after lấy từ <code>data/bench/agent_report.md</code>; dashboard không tự chạy pipeline.`],
+        ], "green")}
+        <div class="note" style="margin-top:12px">Dashboard chỉ đọc: <code>library/catalog.json</code>, <code>data/work/*</code>, <code>data/bench/*</code>, <code>data/logs/*</code>, <code>src/kb/*</code>, <code>tests/*</code>, <code>schemas/*</code>. Không mở <code>API.txt</code>, <code>.env</code>, <code>data/.openrouter_key</code>.</div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Điểm chặn cần xử lý</h3></div>
+        <div class="stack">${KB.blockers.map((b) => `<div class="blocker"><b>${esc(b.title)} ${pill(b.severity, b.severity === "cao" ? "red" : "amber")}</b><p>${esc(b.detail)}</p></div>`).join("")}</div>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:14px">
+      <div class="panel-head"><h3>Lệnh CLI</h3><span class="count">${KB.commands.length} lệnh</span></div>
+      <div class="table-wrap" style="max-height:420px;overflow:auto"><table class="tbl"><thead><tr><th>Lệnh</th><th>Mô tả</th></tr></thead><tbody>${cmds}</tbody></table></div>
+    </div>
+    <div class="grid-2 even" style="margin-top:14px">
+      <div class="panel">
+        <div class="panel-head"><h3>Thời gian đo theo tầng</h3></div>
+        <div class="table-wrap"><table class="tbl"><thead><tr><th>Tầng</th><th>Sách</th><th class="num">Giây</th></tr></thead><tbody>${KB.timings.map((t) => `<tr><td>${esc(t.stage)}</td><td>${esc(t.book)}</td><td class="num">${fmt(t.seconds)}</td></tr>`).join("")}</tbody></table></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Bảo trì chunk_id</h3></div>
+        ${list([
+          ["→", "Sửa văn bản/text fix làm đổi hash → <code>chunk_id</code> đổi."],
+          ["→", "Chạy <code>tools/chunk_id_migration.py --old ... --new ... --book ...</code>."],
+          ["→", "Lưu <code>data/work/&lt;sách&gt;/chunk_id_migration.json</code> trước khi thay chunk trong library."],
+          ["→", "Câu hỏi vàng khoá theo <code>(page, section)</code> nên không phụ thuộc id cũ."],
+        ])}
+      </div>
+    </div>
+  </section>`;
+}
+
+function renderMap() {
+  const inv = KB.inventory.map((i) => `<tr><td><code>${esc(i.path)}</code></td><td class="muted">${esc(i.purpose)}</td><td class="num">${fmt(i.files)}</td><td class="num">${bytes(i.bytes)}</td></tr>`).join("");
+  const roots = KB.root_files.map((i) => `<tr><td><code>${esc(i.path)}</code></td><td class="muted">${esc(i.purpose)}</td><td class="num">${bytes(i.bytes)}</td></tr>`).join("");
+  const areaRows = KB.tests_by_area.map((a) => `<tr><td>${esc(a.area)}</td><td class="num">${fmt(a.files)}</td><td class="num">${fmt(a.funcs)}</td></tr>`).join("");
+  const testRows = KB.tests.map((t) => `<tr><td><code>${esc(t.name)}</code></td><td><span class="pkg-chip">${esc(t.area)}</span></td><td class="num">${fmt(t.funcs)}</td><td class="num">${fmt(t.lines)}</td></tr>`).join("");
+  const tree = `pdf2md_kb_package/
+├─ src/kb/                  # package CLI + pipeline
+│  ├─ cli.py                # entrypoint mỏng (509 dòng)
+│  ├─ commands/             # parser, health, probe, formulas, retrieval, release_ops
+│  ├─ core/                 # config, paths, schema, ledger, sqlite, secrets, router
+│  ├─ pdf2md/               # S0–S7: probe, classify, structure, pages, textmath,
+│  │                        #        equations, figures, fontmap, omml, vision, release
+│  ├─ md2chunk/             # chunker, index, qa, evaluate, summarize
+│  ├─ importers/            # docx / pptx / epub / md / txt
+│  └─ batch.py, synth.py
+├─ tests/                   # 37 file pytest, 177 hàm test
+├─ configs/                 # pipeline.yaml, providers.yaml, books.yaml, fontmaps/
+├─ schemas/                 # profile/book/page/chunk/equation/run_summary
+├─ data/
+│  ├─ work/<sách>/          # profile → blocks → equations → chunks → release
+│  ├─ bench/                # before/after, metrics, repro, agent_report.md
+│  ├─ cache/ logs/ profile/ fontcensus/ ocr/ decode/ equations/ samples/
+├─ library/
+│  ├─ catalog.json          # 4 sách, 2435 chunk, 779 hình
+│  └─ <môn>/<sách>/         # ch*.md, chunks.jsonl, index.sqlite, figures/, release
+├─ tools/                   # repro, metrics, migration, eval snapshot, dashboard
+├─ scripts/                 # triage, vnmath, pick_golden, snapshot_code
+├─ snapshots/  tessdata/    # ảnh chụp mã / dữ liệu OCR (không commit)
+├─ README.md  plan.md  PLAN_pdf2md_md2chunk_v2.md
+└─ dashboard.html           # file này (sinh bởi tools/dashboard.py)`;
+
+  return `<section class="section">
+    <div class="section-head"><h2>Bản đồ toàn bộ dự án</h2><p>Thư mục, tệp gốc, test và schema — mọi thứ dashboard đọc để mô tả hệ thống.</p></div>
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-head"><h3>Thư mục</h3><span class="tiny dim">${KB.inventory.length} mục</span></div>
+        <div class="table-wrap"><table class="tbl"><thead><tr><th>Đường dẫn</th><th>Mục đích</th><th class="num">Tệp</th><th class="num">Dung lượng</th></tr></thead><tbody>${inv}</tbody></table></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Tệp gốc</h3></div>
+        <div class="table-wrap"><table class="tbl"><thead><tr><th>Tệp</th><th>Mục đích</th><th class="num">Size</th></tr></thead><tbody>${roots}</tbody></table></div>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:14px">
+      <div class="panel-head"><h3>Cấu trúc thư mục</h3></div>
+      <pre class="tree">${esc(tree)}</pre>
+    </div>
+    <div class="grid-2 even" style="margin-top:14px">
+      <div class="panel">
+        <div class="panel-head"><h3>Test theo khu vực</h3><span class="tiny dim">${KB.tests.length} file</span></div>
+        <div class="table-wrap"><table class="tbl"><thead><tr><th>Khu vực</th><th class="num">File</th><th class="num">Hàm</th></tr></thead><tbody>${areaRows}</tbody></table></div>
+        <p class="tiny dim" style="margin:9px 0 0">Tổng: ${fmt(KB.tests.reduce((a, t) => a + t.funcs, 0))} hàm test (doctor báo ${fmt(KB.kpi.tests)}).</p>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Schema artifact</h3></div>
+        <div class="table-wrap"><table class="tbl"><thead><tr><th>Tệp</th><th>Title</th><th class="num">Size</th></tr></thead><tbody>${KB.schemas.map((s) => `<tr><td><code>${esc(s.name)}</code></td><td class="muted">${esc(s.title)}</td><td class="num">${bytes(s.bytes)}</td></tr>`).join("")}</tbody></table></div>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:14px">
+      <div class="panel-head"><h3>Danh sách test</h3><span class="count">${KB.tests.length} file</span></div>
+      <div class="table-wrap" style="max-height:420px;overflow:auto"><table class="tbl"><thead><tr><th>File</th><th>Khu vực</th><th class="num">Hàm</th><th class="num">Dòng</th></tr></thead><tbody>${testRows}</tbody></table></div>
+    </div>
+  </section>`;
+}
+
+const RENDERERS = {
+  overview: renderOverview,
+  pipeline: renderPipeline,
+  books: renderBooks,
+  quality: renderQuality,
+  activity: renderActivity,
+  architecture: renderArchitecture,
+  ops: renderOps,
+  map: renderMap,
+};
+
+let current = "overview";
+
+function show(tab) {
+  if (!RENDERERS[tab]) tab = "overview";
+  current = tab;
+  document.querySelectorAll(".tab").forEach((el) => el.classList.toggle("active", el.dataset.tab === tab));
+  $("#app").innerHTML = RENDERERS[tab]();
+  if (tab === "architecture") {
+    const search = $("#mod-search");
+    search?.addEventListener("input", () => {
+      const q = search.value.trim().toLowerCase();
+      let shown = 0;
+      document.querySelectorAll("#mod-rows tr").forEach((tr) => {
+        const match = !q || tr.dataset.key.includes(q);
+        tr.style.display = match ? "" : "none";
+        if (match) shown += 1;
+      });
+      const counter = $("#mod-count");
+      if (counter) counter.textContent = `${shown}/${KB.modules.length} module`;
+    });
+  }
+  if (location.hash.slice(1) !== tab) history.replaceState(null, "", "#" + tab);
+  window.scrollTo({ top: 0, behavior: "instant" });
+}
+
+function init() {
+  renderChips();
+  $("#tabs").innerHTML = TABS.map(([id, label]) => `<button class="tab" type="button" data-tab="${id}">${label}</button>`).join("");
+  $("#tabs").addEventListener("click", (event) => {
+    const btn = event.target.closest(".tab");
+    if (btn) show(btn.dataset.tab);
+  });
+  $("#print-btn").addEventListener("click", () => window.print());
+  window.addEventListener("hashchange", () => show(location.hash.slice(1)));
+  show(location.hash.slice(1) || "overview");
+}
+
+init();
+</script>
+</body>
+</html>

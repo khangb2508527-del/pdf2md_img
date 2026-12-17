@@ -1,0 +1,9 @@
+phân loại font theo: share (font khớp danh sách tên chiếm 1% ký tự)
+7 trang. Phân loại:
+  FIGURE             5  (71%)
+  MATH               2  (29%)
+trang có chữ Việt mã cũ (VNI/TCVN3): 0 | ký tự: 0
+ảnh tổng: 6 | ảnh thật (>=100px): 5 | mảnh nhỏ: 1
+trang nhiều mảnh nhỏ nhất: [(5, 1), (1, 0), (2, 0), (3, 0), (4, 0)]
+trang nhiều lệnh vẽ nhất: [(6, 67), (1, 15), (3, 14), (2, 2), (4, 0)]
+-> pkg/data/profile/D1_BaiBao_JCA.profile.json

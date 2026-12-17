@@ -1,0 +1,90 @@
+# Tham số pipeline. Mọi ngưỡng đổi ở đây, không hardcode trong code.
+
+schema_version: "2026-12-11.1"
+
+paths:
+  data: data
+  library: library
+
+probe:
+  # Bỏ qua get_drawings() để probe nhanh hơn; mất số liệu vector.
+  skip_drawings: false
+  # null = quét toàn bộ; số nguyên = chỉ quét N trang đầu (chỉ dùng để thử).
+  sample: null
+
+classify:
+  blank_chars: 50
+  blank_draw: 20
+  image_only_chars: 50
+  math_sym_chars: 20
+  figure_draw: 50
+  legacy_chars: 5
+
+pack:
+  max_pages_dense: 25
+  max_pages_sparse: 8
+  max_input_tokens: 160000
+  max_output_tokens: 60000
+  max_payload_mb: 12
+  output_tokens_per_page: 2600
+  scan_output_tokens_per_page: 1600
+  reasoning_tokens_per_page: 500
+  image_tokens_per_page_1536: 1300
+  max_side_px: 1536
+  jpeg_quality: 82
+  split_depth: 6
+  min_coverage: 0.35
+  est_bytes_per_page: 260000
+
+estimate:
+  formula_page_fraction: 0.25     # tỷ lệ trang MATH cần gửi crop (giả định, đo lại ở M2)
+  formula_crops_per_page: 2
+  formula_crops_per_request: 6
+  figure_batch: 8
+  fontmap_requests: 10
+  qa_pages_per_request: 200
+  summary_requests_per_chapter: 1
+  summary_sections_per_request: 10
+  structure_requests_without_outline: 1
+
+text:
+  # Khoảng cách hình học giữa 2 ký tự/span > gap_ratio x cỡ chữ thì chèn khoảng trắng.
+  gap_ratio: 0.18
+  header_margin_pt: 60
+  footer_margin_pt: 50
+  repeat_sample: 40
+  repeat_min_pages: 3
+  repeat_min_share: 0.25
+
+vision:
+  temperature: 0
+  max_attempts_per_model: 1
+  retry_transport: 3
+  timeout_sec: 240
+
+release:
+  # verified chỉ khi review.v1.json đạt ngưỡng của đúng lớp tài liệu.
+  review:
+    textbook_en:
+      ocr_match_min: 0.97
+      min_sample: 10
+      max_sample_errors: 0
+    article:
+      ocr_match_min: 0.95
+      min_sample: 5
+      max_sample_errors: 0
+    handwritten_note:
+      ocr_match_min: 0.90
+      min_sample: 10
+      max_sample_errors: 1
+
+md2chunk:
+  target_tokens: 700
+  max_tokens: 1000
+  min_tokens: 300
+  embed: "off"                   # off | local_onnx | cloud (nếu provider có embed)
+  rerank: "off"                  # off | free_chat
+
+logging:
+  level: "INFO"
+  jsonl: true

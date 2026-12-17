@@ -1,0 +1,252 @@
+"""Test web UI nhập PDF: validate, upload, job lifecycle, không chạy pipeline thật."""
+
+import importlib.util
+import json
+import threading
+import urllib.error
+import urllib.parse
+import urllib.request
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+spec = importlib.util.spec_from_file_location("webui", ROOT / "tools" / "webui.py")
+webui = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(webui)
+
+
+@pytest.fixture
+def env(tmp_path, monkeypatch):
+    monkeypatch.setattr(webui, "ROOT", tmp_path)
+    monkeypatch.setattr(webui, "INBOX", tmp_path / "data" / "inbox")
+    monkeypatch.setattr(webui, "JOB_ROOT", tmp_path / "data" / "webui" / "jobs")
+    webui.JOBS.clear()
+    webui.ACTIVE.update({"job_id": None, "proc": None})
+    return tmp_path
+
+
+@pytest.fixture
+def server(env):
+    handler = type("QuietHandler", (webui.Handler,), {"log_message": lambda *a, **k: None})
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    httpd.daemon_threads = True
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield f"http://127.0.0.1:{httpd.server_port}"
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+        thread.join(timeout=5)
+
+
+def call(base, path, method="GET", body=None, headers=None):
+    req = urllib.request.Request(base + path, data=body, method=method, headers=headers or {})
+    try:
+        with urllib.request.urlopen(req, timeout=5) as res:
+            return res.status, res.read()
+    except urllib.error.HTTPError as exc:
+        return exc.code, exc.read()
+
+
+def call_json(base, path, method="GET", payload=None):
+    body = None
+    headers = {}
+    if payload is not None:
+        body = json.dumps(payload).encode("utf-8")
+        headers["Content-Type"] = "application/json"
+    status, raw = call(base, path, method, body, headers)
+    return status, json.loads(raw.decode("utf-8"))
+
+
+def test_slugify_and_safe_name():
+    assert webui.slugify("Động học chất điểm.pdf") == "dong-hoc-chat-diem-pdf"
+    assert webui.safe_pdf_name("../../Sách hay.PDF") == "S-ch-hay.pdf"
+    with pytest.raises(ValueError):
+        webui.safe_pdf_name("tailieu.docx")
+
+
+def test_build_plan_theo_thu_tu(env):
+    req = {
+        "book_id": "ab", "pdf": "data/inbox/x.pdf", "title": "X",
+        "subject": "physics", "lang": "vi", "stages": ["chunk", "probe", "text"],
+    }
+    plan = webui.build_plan(req)
+    assert [s["name"] for s in plan] == ["probe", "text", "chunk"]
+    assert all(s["status"] == "queued" for s in plan)
+    assert plan[0]["argv"][:2] == ["probe", "data/inbox/x.pdf"]
+
+
+def test_validate_run_cases(env):
+    inbox = env / "data" / "inbox"
+    inbox.mkdir(parents=True)
+    (inbox / "a.pdf").write_bytes(b"%PDF-1.4")
+
+    ok, err = webui.validate_run({"book_id": "ab", "stages": ["probe"], "pdf": "data/inbox/a.pdf"})
+    assert err is None and ok["stages"] == ["probe"] and ok["pdf"] == "data/inbox/a.pdf"
+
+    _, err = webui.validate_run({"book_id": "Bad_ID", "stages": ["probe"], "pdf": "data/inbox/a.pdf"})
+    assert "book_id" in err
+
+    _, err = webui.validate_run({"book_id": "ab", "stages": [], "pdf": "data/inbox/a.pdf"})
+    assert "ít nhất" in err
+
+    _, err = webui.validate_run({"book_id": "ab", "stages": ["launch"], "pdf": "data/inbox/a.pdf"})
+    assert "không hợp lệ" in err
+
+    _, err = webui.validate_run({"book_id": "ab", "stages": ["probe"], "pdf": "data/inbox/missing.pdf"})
+    assert "Không tìm thấy" in err
+
+    outside = env / "outside.pdf"
+    outside.write_bytes(b"%PDF")
+    _, err = webui.validate_run({"book_id": "ab", "stages": ["probe"], "pdf": "outside.pdf"})
+    assert "data/inbox" in err
+
+    (env / "data" / "work" / "ab").mkdir(parents=True)
+    _, err = webui.validate_run({"book_id": "ab", "stages": ["probe"], "pdf": "data/inbox/a.pdf"})
+    assert "tồn tại" in err
+    ok, err = webui.validate_run({
+        "book_id": "ab", "stages": ["probe"], "pdf": "data/inbox/a.pdf", "overwrite": True,
+    })
+    assert err is None and ok["overwrite"] is True
+
+    _, err = webui.validate_run({"book_id": "cd", "stages": ["text"]})
+    assert "Chạy probe trước" in err
+
+
+def test_upload_health_and_books(env, server):
+    status, raw = call(server, "/api/health")
+    health = json.loads(raw)
+    assert status == 200 and health["ok"] is True
+    assert len(health["stages"]) == 14
+    assert "probe" in health["default_stages"]
+
+    status, raw = call(server, "/")
+    assert status == 200 and "KB Ingest Studio" in raw.decode("utf-8")
+
+    body = b"%PDF-1.4\n% smoke\n"
+    status, raw = call(
+        server, "/api/upload?name=" + urllib.parse.quote("Sách mới.pdf"),
+        method="POST", body=body, headers={"Content-Type": "application/pdf"},
+    )
+    data = json.loads(raw)
+    assert status == 200 and data["ok"] is True
+    assert data["path"] == "data/inbox/S-ch-m-i.pdf"
+    assert (env / data["path"]).read_bytes() == body
+
+    work = env / "data" / "work" / "ab"
+    work.mkdir(parents=True)
+    (work / "book.v1.json").write_text(json.dumps({
+        "title": "Sách A", "subject": "physics", "lang": "vi", "chapters": [{"n": 1}],
+    }), encoding="utf-8")
+    (work / "pages.jsonl").write_text('{"page":1}\n{"page":2}\n', encoding="utf-8")
+    (work / "blocks.jsonl").write_text("{}\n{}\n{}\n", encoding="utf-8")
+    (work / "qa.summary.json").write_text(json.dumps({"needs_review": 1, "unresolved_glyph": 2}), encoding="utf-8")
+    (work / "chunks.summary.json").write_text(json.dumps({"chunks": 7}), encoding="utf-8")
+    (work / "release.v2.json").write_text(json.dumps({"status": "flagged", "totals": {}}), encoding="utf-8")
+
+    status, raw = call(server, "/api/books")
+    books = json.loads(raw)["books"]
+    assert status == 200 and len(books) == 1
+    assert books[0]["book_id"] == "ab" and books[0]["chunks"] == 7
+    assert books[0]["status"] == "flagged" and books[0]["needs_review"] == 1
+
+    status, raw = call(server, "/api/summary?book=ab")
+    assert status == 200 and json.loads(raw)["book"]["pages"] == 2
+
+
+def test_run_rejections_and_not_found(env, server):
+    status, data = call_json(server, "/api/run", "POST", {"book_id": "ab", "stages": []})
+    assert status == 400 and "ít nhất" in data["error"]
+
+    status, data = call_json(server, "/api/jobs/job-nope")
+    assert status == 404 and data["ok"] is False
+
+    webui.ACTIVE["job_id"] = "job-busy"
+    try:
+        status, data = call_json(server, "/api/run", "POST", {"book_id": "ab", "stages": ["qa"]})
+        assert status == 409 and "job-busy" in data["error"]
+    finally:
+        webui.ACTIVE["job_id"] = None
+
+    status, raw = call(server, "/khong-co")
+    assert status == 404 and json.loads(raw)["ok"] is False
+
+
+def test_execute_job_khong_treo_khi_stage_loi(env, monkeypatch):
+    job = {
+        "id": "job-test", "book_id": "ab", "pdf": None, "title": "A",
+        "subject": "physics", "lang": "vi", "status": "starting",
+        "created_at": webui.now_iso(), "started_at": None, "ended_at": None,
+        "error": None, "result": None,
+        "stages": [{"name": "probe", "code": "S0", "label": "Probe", "status": "queued",
+                    "seconds": None, "returncode": None, "argv": ["probe", "x.pdf"]}],
+    }
+    webui.job_dir(job["id"]).mkdir(parents=True, exist_ok=True)
+
+    def boom(_job, _stage):
+        raise OSError("python không chạy được")
+
+    monkeypatch.setattr(webui, "_run_stage", boom)
+    webui.execute_job(job)
+
+    assert job["status"] == "failed"
+    assert "python không chạy được" in job["error"]
+    assert job["stages"][0]["status"] == "failed"
+    assert webui.ACTIVE["job_id"] is None and webui.ACTIVE["proc"] is None
+    saved = json.loads((webui.job_dir(job["id"]) / "job.json").read_text(encoding="utf-8"))
+    assert saved["status"] == "failed"
+
+
+def _mkjob(job_id, stages):
+    return {
+        "id": job_id, "book_id": "ab", "pdf": None, "title": "A",
+        "subject": "physics", "lang": "vi", "status": "starting",
+        "created_at": webui.now_iso(), "started_at": None, "ended_at": None,
+        "error": None, "result": None,
+        "stages": [
+            {"name": name, "code": "S1", "label": name, "status": "queued",
+             "seconds": None, "returncode": None, "argv": [name, "ab"]}
+            for name in stages
+        ],
+    }
+
+
+def test_execute_job_co_canh_bao_van_tiep_tuc(env, monkeypatch):
+    job = _mkjob("job-warn", ["structure", "pages"])
+    webui.job_dir(job["id"]).mkdir(parents=True, exist_ok=True)
+    seen = []
+
+    def fake(_job, stage):
+        seen.append(stage["name"])
+        return 4 if stage["name"] == "structure" else 0
+
+    monkeypatch.setattr(webui, "_run_stage", fake)
+    webui.execute_job(job)
+
+    assert seen == ["structure", "pages"]
+    assert job["status"] == "done"
+    assert job["stages"][0]["status"] == "warned"
+    assert job["stages"][1]["status"] == "done"
+    assert job["warnings"] and "structure" in job["warnings"][0]
+
+
+def test_execute_job_loi_cli_khong_bi_coi_la_canh_bao(env, monkeypatch):
+    job = _mkjob("job-clierr", ["structure", "pages"])
+    webui.job_dir(job["id"]).mkdir(parents=True, exist_ok=True)
+    seen = []
+
+    def fake(_job, stage):
+        seen.append(stage["name"])
+        stage["cli_error"] = "Lỗi dữ liệu: hỏng"
+        return 4
+
+    monkeypatch.setattr(webui, "_run_stage", fake)
+    webui.execute_job(job)
+
+    assert seen == ["structure"]
+    assert job["status"] == "failed"
+    assert job["stages"][0]["status"] == "failed"
+    assert "Lỗi dữ liệu" in job["error"]
