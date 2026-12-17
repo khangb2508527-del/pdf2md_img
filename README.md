@@ -108,12 +108,14 @@ python -m kb vision serway-9 --mode pages --write-blocks   # vision trang scan �
 
 ## Web UI nhập PDF & chạy pipeline
 
-- Chạy server loopback: `python tools/webui.py --open` (mặc định `127.0.0.1:8765`, đổi cổng bằng `--port`). Không có đăng nhập, chỉ nghe loopback; đóng terminal để dừng.
-- Giao diện: `/` (KB Ingest Studio) để kéo-thả PDF vào `data/inbox/`, điền `book_id`/tiêu đề/môn/ngôn ngữ, chọn trong 14 tầng local (5 preset: Toàn bộ local, Chỉ đọc PDF, Từ văn bản, Chỉ QA/release, Bỏ chọn), theo dõi tiến độ/log/result, xem sách hiện có và job gần đây. `/dashboard` và `/review` mở hai trang HTML tĩnh cùng tên.
-- Mỗi lần chạy là một job trong `data/webui/jobs/<job_id>/` (`job.json` + `pipeline.log`); tầng chạy bằng subprocess `python -m kb <stage>` tuần tự, không gọi `vision`.
+- Chạy server loopback: `python tools/webui.py --open` (mặc định `127.0.0.1:8765`, đổi cổng bằng `--port`). Không cần đăng nhập; chỉ nghe loopback. Giữ cửa sổ terminal/server mở trong lúc xử lý; đóng terminal hoặc `Ctrl+C` để dừng.
+- **Chuyển đổi:** kéo-thả hoặc bấm để chọn một/nhiều PDF (mỗi file tối đa 400 MB). Mã sách và tiêu đề tự điền từ tên file; chỉ cần chọn **Môn học** rồi bấm **Bắt đầu**. Mục **Nâng cao** có ngôn ngữ, 5 preset và 14 bước kỹ thuật (mặc định chạy toàn bộ bước local, không gọi `vision`). File được đưa vào hàng chờ của server (`data/webui/queue.json`) và chạy lần lượt; **đóng trình duyệt giữa chừng vẫn chạy tiếp** — mở lại trang sẽ thấy tiến độ và kết quả. Nút **Huỷ** dừng cả hàng chờ. Lỗi hiển thị lý do, cách sửa và nút mở log; sách đã có sẽ hỏi xác nhận trước khi ghi đè.
+- **Kết quả:** cột trái là danh sách chương (kèm số đoạn cần kiểm tra), cột phải render Markdown có bảng, hình và công thức (KaTeX lưu offline trong `tools/vendor/katex/`, không CDN); chuyển được sang **Mã nguồn**. Hiện đường dẫn `library/<môn>/<mã sách>/` cùng các nút **Sao chép đường dẫn**, **Mở thư mục**, **Tải ZIP** (gồm `ch*.md`, `index.md`, `figures/`, `chunks.jsonl`, `book.v1.json`; không gồm `index.sqlite`). Đoạn bị gắn cờ `confidence thấp`/`mồ côi` được tô khung vàng “Cần kiểm tra”.
+- **Thư viện:** xem trạng thái, số trang, số chương, số chunk, số đoạn cần kiểm tra; **Mở** để xem kết quả; **Chạy lại** để xếp hàng chạy lại từ bước trích văn bản trở đi (giữ cấu trúc chương, dùng PDF gốc ở đường dẫn cũ). Muốn chạy lại từ đầu với PDF mới, dùng tab Chuyển đổi và chọn ghi đè.
+- Mỗi lần chạy là một job trong `data/webui/jobs/<job_id>/` (`job.json` + `pipeline.log`); tầng chạy bằng subprocess `python -m kb <stage>` tuần tự. Nếu tắt server khi đang chạy, mục đang chạy được đánh dấu “bị gián đoạn” khi mở lại (mục còn trong hàng chờ vẫn tiếp tục).
 - Mã thoát "xong nhưng có cờ" của CLI (`structure`/`text` mã 4, `release`/`qa`/`verify` mã 3) được hiển thị là **cảnh báo** (⚠) và pipeline đi tiếp nếu log không có dòng lỗi CLI; các mã khác hoặc có lỗi CLI là thất bại và dừng job.
-- Upload và job chỉ dành cho máy cục bộ; không mở `API.txt`, `.env`, `data/.openrouter_key`.
-- Test: `tests/test_webui.py` (upload, validate, API, job lỗi/cảnh báo không treo `running`).
+- An toàn: chỉ nhận request từ Host/Origin cục bộ; API đọc file chỉ phục vụ file nằm trong `library/<môn>/<mã sách>/` (chặn `..`, đường dẫn tuyệt đối và symlink thoát ra ngoài); không mở `API.txt`, `.env`, `data/.openrouter_key`.
+- `/dashboard` và `/review` vẫn mở hai trang HTML tĩnh cùng tên. Test: `tests/test_webui.py` (upload, validate, job lỗi/cảnh báo, hàng chờ server, API thư viện/ZIP/traversal, renderer offline).
 
 ## Source review (HTML tự chứa)
 

@@ -3,6 +3,8 @@ API.txt
 data/.openrouter_key
 .env
 data/work/
+data/inbox/
+data/webui/
 data/cache/
 data/logs/
 data/bench/

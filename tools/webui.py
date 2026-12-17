@@ -9,6 +9,7 @@ Server chỉ nghe loopback, chỉ chạy các tầng local (probe → qa). Khôn
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import os
 import re
@@ -20,6 +21,7 @@ import time
 import unicodedata
 import uuid
 import webbrowser
+import zipfile
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -59,6 +61,23 @@ DEFAULT_STAGES = [
     "probe", "structure", "pages", "text", "figures", "formulas",
     "merge", "chunk", "index", "release", "qa", "verify", "stats",
 ]
+# Tên bước dễ hiểu cho người không rành kỹ thuật (giao diện hiển thị tên này).
+FRIENDLY_LABELS = {
+    "probe": "Đọc thông tin PDF",
+    "structure": "Nhận diện chương",
+    "pages": "Phân loại trang",
+    "text": "Trích chữ và công thức",
+    "figures": "Cắt hình minh họa",
+    "formulas": "Nhận dạng công thức khó",
+    "merge": "Ghép thành Markdown",
+    "chunk": "Chia đoạn nội dung",
+    "index": "Tạo chỉ mục tìm kiếm",
+    "release": "Chốt bản phát hành",
+    "qa": "Kiểm tra chất lượng",
+    "verify": "Đối chiếu bản gốc",
+    "eval": "Đo chất lượng",
+    "stats": "Cập nhật thư viện",
+}
 # Mã thoát CLI báo "xong nhưng có cờ" (S1 flagged, S3 font chưa map, S8 flagged/QA/verify).
 # Chỉ coi là cảnh báo khi log không có dòng lỗi CLI; mã khác vẫn là thất bại.
 WARN_CODES = {
@@ -206,6 +225,182 @@ def list_books() -> list[dict]:
         out.append(book_summary(path.name))
     out.sort(key=lambda b: b["updated_at"], reverse=True)
     return out
+
+
+def library_root() -> Path:
+    return ROOT / "library"
+
+
+def find_book_dir(book_id: str) -> Path | None:
+    """Trả thư mục library/<môn>/<mã sách>/ đã resolve, hoặc None."""
+    if not BOOK_RE.match(str(book_id or "")):
+        return None
+    root = library_root()
+    try:
+        if not root.is_dir():
+            return None
+    except OSError:
+        return None
+    work_book = read_json(ROOT / "data" / "work" / book_id / "book.v1.json", {}) or {}
+    subject = str(work_book.get("subject") or "")
+    candidates: list[Path] = []
+    if subject and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,60}", subject):
+        candidates.append(root / subject / book_id)
+    try:
+        for sub in root.iterdir():
+            if sub.is_dir() and sub.name not in {"_global", subject}:
+                candidates.append(sub / book_id)
+    except OSError:
+        return None
+    root_real = root.resolve()
+    for cand in candidates:
+        try:
+            if not cand.is_dir():
+                continue
+            real = cand.resolve(strict=True)
+            real.relative_to(root_real)
+            return real
+        except (OSError, ValueError):
+            continue
+    return None
+
+
+def _bad_relative(rel: str) -> bool:
+    rel = str(rel or "").replace("\\", "/")
+    if not rel or rel.startswith("/") or "\x00" in rel or rel.startswith("~"):
+        return True
+    if re.match(r"^[A-Za-z]:", rel):
+        return True
+    parts = rel.split("/")
+    return any(p in {"", ".", ".."} for p in parts)
+
+
+def safe_library_file(book_id: str, rel: str) -> tuple[Path | None, int, str]:
+    """Đọc file bên trong library/<môn>/<mã sách>/; chặn .., tuyệt đối, symlink thoát ra."""
+    if _bad_relative(rel):
+        return None, 400, "Đường dẫn file không hợp lệ."
+    base = find_book_dir(book_id)
+    if base is None:
+        return None, 404, "Không thấy sách trong library."
+    try:
+        target = (base / rel.replace("\\", "/")).resolve(strict=True)
+        target.relative_to(base)
+    except (OSError, ValueError):
+        return None, 403, "File nằm ngoài thư mục sách hoặc không tồn tại."
+    if not target.is_file():
+        return None, 404, "Không tìm thấy file."
+    return target, 200, ""
+
+
+def library_manifest(book_id: str) -> tuple[dict | None, str | None]:
+    base = find_book_dir(book_id)
+    if base is None:
+        return None, "Không thấy sách trong library."
+    book = read_json(base / "book.v1.json", {}) or {}
+    chapters: list[dict] = []
+    seen: set[str] = set()
+    for ch in book.get("chapters") or []:
+        number = ch.get("number")
+        cid = str(ch.get("chapter_id") or "")
+        name = f"ch{int(number):02d}.md" if isinstance(number, int) else f"{cid or 'ch00'}.md"
+        if not (base / name).is_file() and cid and (base / f"{cid}.md").is_file():
+            name = f"{cid}.md"
+        if not (base / name).is_file() or name in seen:
+            continue
+        seen.add(name)
+        chapters.append({
+            "chapter_id": cid,
+            "number": number,
+            "title": ch.get("title") or name,
+            "file": name,
+            "page_start": ch.get("page_start"),
+            "page_end": ch.get("page_end"),
+            "flags": _count_md_flags(base / name),
+        })
+    # File ch*.md còn lại (sách cũ chưa có book.v1.json trong library).
+    try:
+        for path in sorted(base.glob("ch*.md")):
+            if path.name in seen or path.name == "index.md":
+                continue
+            seen.add(path.name)
+            stem = path.stem
+            num = int(stem[2:]) if stem[2:].isdigit() else None
+            chapters.append({
+                "chapter_id": stem, "number": num, "title": stem, "file": path.name,
+                "page_start": None, "page_end": None, "flags": _count_md_flags(path),
+            })
+    except OSError:
+        pass
+    flags_total = sum(int(c.get("flags") or 0) for c in chapters)
+    figures_dir = base / "figures"
+    figures = 0
+    if figures_dir.is_dir():
+        figures = sum(1 for p in figures_dir.iterdir() if p.suffix.lower() in {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg"})
+    info = book_summary(book_id)
+    rel_dir = str(base.relative_to(ROOT.resolve())).replace("\\", "/") + "/"
+    return {
+        "book_id": book_id,
+        "title": book.get("title") or info.get("title") or book_id,
+        "subject": book.get("subject") or info.get("subject") or "unknown",
+        "dir": rel_dir,
+        "dir_abs": str(base),
+        "chapters": chapters,
+        "flags_total": flags_total,
+        "figures": figures,
+        "has_chunks": (base / "chunks.jsonl").is_file(),
+        "has_index": (base / "index.md").is_file(),
+        "summary": info,
+    }, None
+
+
+def _count_md_flags(path: Path) -> int:
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return 0
+    return len(re.findall(r"<!--\s*(?:trang \d+[^\n]*confidence thấp|trang \d+: mồ côi)", text))
+
+
+def library_zip(book_id: str) -> tuple[bytes | None, str | None]:
+    base = find_book_dir(book_id)
+    if base is None:
+        return None, "Không thấy sách trong library."
+    buf = io.BytesIO()
+    added = 0
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
+        for name in ("index.md", "chunks.jsonl", "book.v1.json"):
+            path = base / name
+            if path.is_file():
+                zf.write(path, name)
+                added += 1
+        for path in sorted(base.glob("ch*.md")):
+            if path.is_file():
+                zf.write(path, path.name)
+                added += 1
+        figures = base / "figures"
+        if figures.is_dir():
+            for path in sorted(figures.rglob("*")):
+                if not path.is_file():
+                    continue
+                real = path.resolve()
+                try:
+                    real.relative_to(base)
+                except ValueError:
+                    continue
+                zf.write(real, "figures/" + str(real.relative_to(figures)).replace("\\", "/"))
+                added += 1
+    if not added:
+        return None, "Sách chưa có file để tải."
+    return buf.getvalue(), None
+
+
+def open_folder(path: Path) -> None:
+    if os.name == "nt":
+        os.startfile(str(path))  # type: ignore[attr-defined]
+    elif sys.platform == "darwin":
+        subprocess.Popen(["open", str(path)])
+    else:
+        subprocess.Popen(["xdg-open", str(path)])
 
 
 def tail_lines(path: Path, limit: int = 220) -> list[str]:
@@ -465,8 +660,263 @@ def validate_run(payload: dict) -> tuple[dict | None, str | None]:
     }, None
 
 
+TERMINAL_JOB = {"done", "failed", "cancelled"}
+QUEUE_KEEP_FINISHED = 40
+QLOCK = threading.RLock()
+WORKER: dict[str, object] = {"thread": None}
+
+
+def queue_path() -> Path:
+    return ROOT / "data" / "webui" / "queue.json"
+
+
+def load_queue() -> dict:
+    data = read_json(queue_path(), None)
+    if not isinstance(data, dict) or not isinstance(data.get("items"), list):
+        data = {"items": []}
+    return data
+
+
+def save_queue(data: dict) -> None:
+    items = data.get("items", [])
+    finished = [it for it in items if it.get("status") in {"done", "error", "cancelled"}]
+    if len(finished) > QUEUE_KEEP_FINISHED:
+        drop = {it["id"] for it in finished[: len(finished) - QUEUE_KEEP_FINISHED]}
+        data["items"] = [it for it in items if it.get("id") not in drop]
+    write_json(queue_path(), data)
+
+
+def queue_add(payload: dict) -> tuple[dict | None, str | None, int]:
+    """Đưa một yêu cầu vào hàng chờ server. Trả (item, lỗi, http_status)."""
+    req, error = validate_run(payload)
+    if error:
+        return None, error, 409 if "tồn tại" in error else 400
+    with QLOCK:
+        data = load_queue()
+        for it in data["items"]:
+            if it.get("book_id") == req["book_id"] and it.get("status") in {"queued", "starting", "running"}:
+                return None, f"Sách '{req['book_id']}' đang có trong hàng chờ.", 409
+        pdf_bytes = 0
+        if req.get("pdf"):
+            try:
+                pdf_bytes = (ROOT / req["pdf"]).stat().st_size
+            except OSError:
+                pdf_bytes = 0
+        item = {
+            "id": f"q-{datetime.now().strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:6]}",
+            "book_id": req["book_id"],
+            "title": req["title"],
+            "subject": req["subject"],
+            "lang": req["lang"],
+            "pdf": req["pdf"],
+            "bytes": pdf_bytes,
+            "stages": req["stages"],
+            "overwrite": req["overwrite"],
+            "status": "queued",
+            "job_id": None,
+            "error": None,
+            "created_at": now_iso(),
+            "started_at": None,
+            "ended_at": None,
+        }
+        data["items"].append(item)
+        save_queue(data)
+    ensure_worker()
+    return item, None, 200
+
+
+def ensure_worker() -> None:
+    with QLOCK:
+        thread = WORKER.get("thread")
+        if thread is not None and getattr(thread, "is_alive", lambda: False)():
+            return
+        thread = threading.Thread(target=_worker_loop, name="kb-webui-queue", daemon=True)
+        WORKER["thread"] = thread
+        thread.start()
+
+
+def _worker_loop() -> None:
+    while True:
+        with QLOCK:
+            items = load_queue().get("items", [])
+            if not any(it.get("status") in {"queued", "starting", "running"} for it in items):
+                WORKER["thread"] = None
+                return
+        try:
+            queue_step()
+        except Exception as exc:  # noqa: BLE001 - worker không được chết vì một item lỗi
+            sys.stderr.write(f"queue worker: {exc}\n")
+        time.sleep(0.35)
+
+
+def queue_step() -> None:
+    """Một nhịp của worker: theo dõi job đang chạy hoặc khởi động item kế tiếp."""
+    with QLOCK:
+        data = load_queue()
+        items = data["items"]
+        running = next((it for it in items if it.get("status") in {"running", "starting"}), None)
+        if running is not None:
+            job_id = running.get("job_id")
+            if running.get("status") == "starting":
+                return  # một nhịp khác đang khởi động
+            job = load_job(job_id) if job_id else None
+            if job is None:
+                running["status"] = "error"
+                running["error"] = "Không đọc được job của mục này."
+                running["ended_at"] = now_iso()
+                save_queue(data)
+                return
+            if job.get("status") in TERMINAL_JOB:
+                running["status"] = {"done": "done", "failed": "error", "cancelled": "cancelled"}[job["status"]]
+                running["error"] = job.get("error")
+                running["ended_at"] = now_iso()
+                save_queue(data)
+            return
+        if ACTIVE.get("job_id"):
+            return  # có job chạy qua /api/run, chờ xong rồi mới lấy item kế tiếp
+        nxt = next((it for it in items if it.get("status") == "queued"), None)
+        if nxt is None:
+            return
+        nxt["status"] = "starting"
+        save_queue(data)
+        item_id = nxt["id"]
+
+    req = {
+        "book_id": nxt["book_id"], "pdf": nxt.get("pdf"), "title": nxt["title"],
+        "subject": nxt["subject"], "lang": nxt["lang"], "stages": nxt["stages"],
+        "overwrite": bool(nxt.get("overwrite")),
+    }
+    job = None
+    err = None
+    try:
+        # Nếu sách đã xuất hiện từ lúc xếp hàng thì kiểm tra lại trước khi chạy.
+        fresh, error = validate_run({**req, "stages": req["stages"], "pdf": req["pdf"]})
+        if error:
+            err = error
+        else:
+            job = start_job(fresh)
+    except Exception as exc:  # noqa: BLE001
+        err = str(exc)
+    with QLOCK:
+        data = load_queue()
+        cur = next((it for it in data["items"] if it.get("id") == item_id), None)
+        if cur is not None:
+            if job is not None and cur.get("status") == "cancelled":
+                # Người dùng bấm Huỷ đúng lúc job vừa được khởi động.
+                cancel_job(job["id"])
+            elif job is not None:
+                cur["status"] = "running"
+                cur["job_id"] = job["id"]
+                cur["started_at"] = now_iso()
+            elif cur.get("status") != "cancelled":
+                cur["status"] = "error"
+                cur["error"] = err or "Không khởi động được job."
+                cur["ended_at"] = now_iso()
+            save_queue(data)
+
+
+def queue_cancel(item_id: str | None = None) -> list[str]:
+    """Huỷ một item hoặc toàn bộ hàng chờ; trả danh sách item đã đổi trạng thái."""
+    changed: list[str] = []
+    cancel_active_job: str | None = None
+    with QLOCK:
+        data = load_queue()
+        for it in data["items"]:
+            if item_id and it.get("id") != item_id:
+                continue
+            if it.get("status") == "queued":
+                it["status"] = "cancelled"
+                it["ended_at"] = now_iso()
+                changed.append(it["id"])
+            elif it.get("status") in {"running", "starting"}:
+                if item_id is None or it.get("id") == item_id:
+                    if it.get("job_id"):
+                        cancel_active_job = it["job_id"]
+                        cancel_job(it["job_id"])
+                        it["error"] = "Đã yêu cầu huỷ"
+                        changed.append(it["id"])
+                    elif it.get("status") == "starting":
+                        it["status"] = "cancelled"
+                        it["ended_at"] = now_iso()
+                        changed.append(it["id"])
+        if cancel_active_job is None and item_id is None:
+            # Không có item nào đang chạy nhưng vẫn có thể có job từ /api/run.
+            pass
+        save_queue(data)
+    if item_id is None and cancel_active_job is None:
+        # Huỷ tất cả: nếu đang có job chạy ngoài hàng chờ (/api/run) thì huỷ luôn.
+        with LOCK:
+            busy = ACTIVE.get("job_id")
+        if busy and busy != "pending":
+            cancel_job(str(busy))
+    return changed
+
+
+def queue_clear_finished() -> int:
+    with QLOCK:
+        data = load_queue()
+        before = len(data["items"])
+        data["items"] = [it for it in data["items"] if it.get("status") not in {"done", "error", "cancelled"}]
+        save_queue(data)
+        return before - len(data["items"])
+
+
+def queue_remove(item_id: str) -> tuple[bool, str | None, int]:
+    """Xoá một mục đã kết thúc khỏi hàng chờ server."""
+    with QLOCK:
+        data = load_queue()
+        cur = next((it for it in data["items"] if it.get("id") == item_id), None)
+        if cur is None:
+            return False, "Không thấy mục trong hàng chờ.", 404
+        if cur.get("status") not in {"done", "error", "cancelled"}:
+            return False, "Mục đang chờ/chạy — hãy Huỷ trước khi bỏ.", 409
+        data["items"] = [it for it in data["items"] if it.get("id") != item_id]
+        save_queue(data)
+        return True, None, 200
+
+
+def queue_recover() -> None:
+    """Sau khi server khởi động lại: item 'running' của tiến trình cũ coi như bị gián đoạn."""
+    with QLOCK:
+        data = load_queue()
+        changed = False
+        for it in data["items"]:
+            if it.get("status") in {"running", "starting"}:
+                job_id = it.get("job_id")
+                job = load_job(job_id) if job_id else None
+                if job is not None and job.get("status") in TERMINAL_JOB:
+                    it["status"] = {"done": "done", "failed": "error", "cancelled": "cancelled"}[job["status"]]
+                    it["error"] = job.get("error")
+                    it["ended_at"] = job.get("ended_at") or now_iso()
+                    changed = True
+                else:
+                    it["status"] = "error"
+                    it["error"] = "Bị gián đoạn khi máy chủ tắt. Bấm Thử lại để chạy lại sách này."
+                    it["ended_at"] = now_iso()
+                    if job is not None and job.get("status") in {"starting", "running"}:
+                        job["status"] = "failed"
+                        job["error"] = it["error"]
+                        job["ended_at"] = now_iso()
+                        save_job(job)
+                    changed = True
+        if changed:
+            save_queue(data)
+
+
+def queue_public() -> dict:
+    with QLOCK:
+        data = load_queue()
+    items = []
+    for it in data["items"]:
+        items.append({k: it.get(k) for k in (
+            "id", "book_id", "title", "subject", "lang", "pdf", "bytes", "stages", "overwrite",
+            "status", "job_id", "error", "created_at", "started_at", "ended_at",
+        )})
+    return {"items": items, "running": ACTIVE.get("job_id")}
+
+
 class Handler(BaseHTTPRequestHandler):
-    server_version = "KBIngest/0.1"
+    server_version = "KBIngest/0.2"
 
     def log_message(self, fmt, *args):  # noqa: A003
         sys.stderr.write("%s %s\n" % (self.address_string(), fmt % args))
@@ -525,6 +975,7 @@ class Handler(BaseHTTPRequestHandler):
                 "running": ACTIVE.get("job_id"),
                 "stages": [
                     {"name": s, "code": STAGE_META[s][0], "label": STAGE_META[s][1],
+                     "friendly": FRIENDLY_LABELS.get(s, STAGE_META[s][1]),
                      "desc": STAGE_META[s][2], "default": s in DEFAULT_STAGES}
                     for s in STAGE_ORDER
                 ],
@@ -534,6 +985,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, {"ok": True, "books": list_books()})
         if path == "/api/jobs":
             return self._json(200, {"ok": True, "jobs": recent_jobs()})
+        if path == "/api/queue":
+            pub = queue_public()
+            return self._json(200, {"ok": True, **pub})
         if path.startswith("/api/jobs/"):
             job_id = path.rsplit("/", 1)[-1]
             job = load_job(job_id)
@@ -550,16 +1004,103 @@ class Handler(BaseHTTPRequestHandler):
             if not (ROOT / "data" / "work" / book).exists():
                 return self._error(404, "Không thấy sách.")
             return self._json(200, {"ok": True, "book": book_summary(book)})
+        if path == "/api/library/book":
+            book = parse_qs(parsed.query).get("book", [""])[0]
+            if not BOOK_RE.match(book):
+                return self._error(400, "book không hợp lệ.")
+            manifest, err = library_manifest(book)
+            if err:
+                return self._error(404, err)
+            return self._json(200, {"ok": True, "book": manifest})
+        if path == "/api/library/file":
+            qs = parse_qs(parsed.query)
+            book = qs.get("book", [""])[0]
+            rel = qs.get("path", [""])[0]
+            if not BOOK_RE.match(book):
+                return self._error(400, "book không hợp lệ.")
+            target, status, err = safe_library_file(book, rel)
+            if target is None:
+                return self._error(status, err)
+            return self._send_file(target)
+        if path == "/api/library/zip":
+            book = parse_qs(parsed.query).get("book", [""])[0]
+            if not BOOK_RE.match(book):
+                return self._error(400, "book không hợp lệ.")
+            data, err = library_zip(book)
+            if data is None:
+                return self._error(404, err or "Không có file.")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/zip")
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Content-Disposition", f'attachment; filename="{book}.zip"')
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            self.wfile.write(data)
+            return
+        if path.startswith("/vendor/"):
+            rel = path[len("/vendor/"):]
+            if _bad_relative(rel):
+                return self._error(400, "Đường dẫn không hợp lệ.")
+            vendor = TOOLS / "vendor"
+            try:
+                target = (vendor / rel).resolve(strict=True)
+                target.relative_to(vendor.resolve())
+            except (OSError, ValueError):
+                return self._error(404, "Not found")
+            if not target.is_file():
+                return self._error(404, "Not found")
+            return self._send_file(target)
         return self._error(404, "Not found")
 
     def do_POST(self):  # noqa: N802
         if not self._local_request():
             self.close_connection = True
+            # Đọc nốt body (có giới hạn) để client không bị reset kết nối khi nhận 403.
+            try:
+                length = int(self.headers.get("Content-Length") or 0)
+                if 0 < length <= 2 * 1024 * 1024:
+                    self.rfile.read(length)
+            except (ValueError, OSError):
+                pass
             return self._error(403, "Chỉ nhận request từ giao diện cục bộ.")
         parsed = urlparse(self.path)
         path = parsed.path
         if path == "/api/upload":
             return self._upload(parsed)
+        if path == "/api/queue":
+            try:
+                payload = self._read_json()
+            except (ValueError, json.JSONDecodeError) as exc:
+                return self._error(400, f"JSON lỗi: {exc}")
+            item, error, status = queue_add(payload)
+            if error:
+                return self._error(status, error)
+            return self._json(200, {"ok": True, "item": item})
+        if path == "/api/queue/cancel":
+            try:
+                payload = self._read_json()
+            except (ValueError, json.JSONDecodeError):
+                payload = {}
+            item_id = payload.get("item_id") if isinstance(payload, dict) else None
+            if item_id is not None and not str(item_id).startswith("q-"):
+                return self._error(400, "item_id không hợp lệ.")
+            changed = queue_cancel(str(item_id) if item_id else None)
+            return self._json(200, {"ok": True, "changed": changed})
+        if path == "/api/queue/clear":
+            return self._json(200, {"ok": True, "removed": queue_clear_finished()})
+        if path == "/api/queue/remove":
+            try:
+                payload = self._read_json()
+            except (ValueError, json.JSONDecodeError) as exc:
+                return self._error(400, f"JSON lỗi: {exc}")
+            item_id = str(payload.get("item_id") or "")
+            if not item_id.startswith("q-"):
+                return self._error(400, "item_id không hợp lệ.")
+            ok, error, status = queue_remove(item_id)
+            if not ok:
+                return self._error(status, error or "Không xoá được mục.")
+            return self._json(200, {"ok": True, "item_id": item_id})
         if path == "/api/run":
             try:
                 payload = self._read_json()
@@ -585,6 +1126,22 @@ class Handler(BaseHTTPRequestHandler):
             if not cancel_job(job_id):
                 return self._error(404, "Không thấy job.")
             return self._json(200, {"ok": True, "job_id": job_id, "cancel_requested": True})
+        if path == "/api/library/open-folder":
+            try:
+                payload = self._read_json()
+            except (ValueError, json.JSONDecodeError) as exc:
+                return self._error(400, f"JSON lỗi: {exc}")
+            book = str(payload.get("book") or "")
+            if not BOOK_RE.match(book):
+                return self._error(400, "book không hợp lệ.")
+            base = find_book_dir(book)
+            if base is None:
+                return self._error(404, "Không thấy sách trong library.")
+            try:
+                open_folder(base)
+            except OSError as exc:
+                return self._error(500, f"Không mở được thư mục: {exc}")
+            return self._json(200, {"ok": True, "dir": str(base.relative_to(ROOT.resolve())).replace("\\", "/") + "/"})
         return self._error(404, "Not found")
 
     def _upload(self, parsed) -> None:
@@ -641,6 +1198,17 @@ class Handler(BaseHTTPRequestHandler):
             ".js": "text/javascript; charset=utf-8",
             ".css": "text/css; charset=utf-8",
             ".json": "application/json; charset=utf-8",
+            ".txt": "text/plain; charset=utf-8",
+            ".md": "text/plain; charset=utf-8",
+            ".jsonl": "application/x-ndjson; charset=utf-8",
+            ".png": "image/png",
+            ".jpg": "image/jpeg",
+            ".jpeg": "image/jpeg",
+            ".gif": "image/gif",
+            ".svg": "image/svg+xml",
+            ".woff2": "font/woff2",
+            ".woff": "font/woff",
+            ".ttf": "font/ttf",
             ".ico": "image/x-icon",
         }.get(path.suffix.lower(), "application/octet-stream")
         return self._send(200, body, content_type)
@@ -661,6 +1229,8 @@ def main(argv: list[str] | None = None) -> int:
         sys.path.insert(0, str(SRC))
     INBOX.mkdir(parents=True, exist_ok=True)
     JOB_ROOT.mkdir(parents=True, exist_ok=True)
+    queue_recover()
+    ensure_worker()
 
     httpd = ThreadingHTTPServer((args.host, args.port), Handler)
     httpd.daemon_threads = True

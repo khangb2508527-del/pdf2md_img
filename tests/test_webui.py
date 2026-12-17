@@ -24,6 +24,7 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setattr(webui, "JOB_ROOT", tmp_path / "data" / "webui" / "jobs")
     webui.JOBS.clear()
     webui.ACTIVE.update({"job_id": None, "proc": None})
+    webui.WORKER["thread"] = None
     return tmp_path
 
 
@@ -250,6 +251,294 @@ def test_execute_job_loi_cli_khong_bi_coi_la_canh_bao(env, monkeypatch):
     assert job["status"] == "failed"
     assert job["stages"][0]["status"] == "failed"
     assert "Lỗi dữ liệu" in job["error"]
+
+
+def test_health_co_nhan_buoc_de_hieu(server):
+    status, raw = call(server, "/api/health")
+    health = json.loads(raw)
+    assert status == 200
+    stages = {s["name"]: s for s in health["stages"]}
+    assert stages["probe"]["friendly"] == "Đọc thông tin PDF"
+    assert stages["merge"]["friendly"] == "Ghép thành Markdown"
+    assert all(s.get("friendly") for s in stages.values())
+    # Các trường cũ vẫn giữ nguyên cho client cũ.
+    assert stages["probe"]["label"] == "Khám nghiệm PDF"
+    assert stages["chunk"]["default"] is True
+
+
+def _make_library(env):
+    lib = env / "library" / "physics" / "ab"
+    (lib / "figures").mkdir(parents=True)
+    (lib / "ch01.md").write_text(
+        "---\nbook_id: ab\n---\n\n# Ch 1: Mở đầu\n\n<!-- trang 2, khối 3: confidence thấp; has_math -->\n\n"
+        "Nội dung **đậm** và $x^2$.\n",
+        encoding="utf-8",
+    )
+    (lib / "ch02.md").write_text("# Ch 2: Tiếp\n\nNội dung 2.\n", encoding="utf-8")
+    (lib / "index.md").write_text("# Mục lục\n", encoding="utf-8")
+    (lib / "chunks.jsonl").write_text('{"chunk_id":"ab:1"}\n', encoding="utf-8")
+    (lib / "index.sqlite").write_bytes(b"SQLite" + b"x" * 1000)
+    (lib / "book.v1.json").write_text(json.dumps({
+        "book_id": "ab", "subject": "physics", "title": "Sách A",
+        "chapters": [
+            {"chapter_id": "ch01", "number": 1, "title": "Mở đầu", "page_start": 1, "page_end": 2},
+            {"chapter_id": "ch02", "number": 2, "title": "Tiếp", "page_start": 3, "page_end": 4},
+        ],
+    }, ensure_ascii=False), encoding="utf-8")
+    (lib / "figures" / "f1.png").write_bytes(b"\x89PNG\r\n\x1a\n" + b"0" * 20)
+    work = env / "data" / "work" / "ab"
+    work.mkdir(parents=True)
+    (work / "book.v1.json").write_text(json.dumps({"title": "Sách A", "subject": "physics", "chapters": [{}, {}]}), encoding="utf-8")
+    (work / "chunks.summary.json").write_text(json.dumps({"chunks": 3}), encoding="utf-8")
+    return lib
+
+
+def test_library_book_manifest_va_file(env, server):
+    _make_library(env)
+    status, raw = call(server, "/api/library/book?book=ab")
+    data = json.loads(raw)
+    assert status == 200 and data["ok"] is True
+    book = data["book"]
+    assert book["title"] == "Sách A" and book["subject"] == "physics"
+    assert book["dir"] == "library/physics/ab/"
+    assert book["dir_abs"] == str((env / "library" / "physics" / "ab").resolve())
+    assert [c["file"] for c in book["chapters"]] == ["ch01.md", "ch02.md"]
+    assert book["chapters"][0]["flags"] == 1 and book["chapters"][1]["flags"] == 0
+    assert book["flags_total"] == 1 and book["figures"] == 1 and book["has_chunks"] is True
+
+    status, raw = call(server, "/api/library/file?book=ab&path=ch01.md")
+    assert status == 200 and "Ch 1: Mở đầu" in raw.decode("utf-8")
+    status, raw = call(server, "/api/library/file?book=ab&path=figures/f1.png")
+    assert status == 200 and raw.startswith(b"\x89PNG")
+
+    status, data = call_json(server, "/api/library/book?book=Bad_ID")
+    assert status == 400
+    status, data = call_json(server, "/api/library/book?book=zz")
+    assert status == 404
+
+
+def test_library_file_chan_traversal_va_tuyet_doi(env, server):
+    lib = _make_library(env)
+    (env / "secret.txt").write_text("TOPSECRET", encoding="utf-8")
+    (env / "library" / "other.txt").write_text("OTHER", encoding="utf-8")
+    for bad in ["../other.txt", "../../secret.txt", "..\\..\\secret.txt", "/etc/passwd", "C:/Windows/win.ini",
+                "figures/../../secret.txt", "ch01.md/../../ch01.md", "", "~/secret.txt"]:
+        status, raw = call(server, "/api/library/file?book=ab&path=" + urllib.parse.quote(bad, safe=""))
+        assert status in (400, 403, 404), (bad, status)
+        assert b"TOPSECRET" not in raw and b"OTHER" not in raw
+    status, data = call_json(server, "/api/library/file?book=ab&path=missing.md")
+    assert status == 403
+
+
+def test_library_file_chan_symlink_ra_ngoai(env, server):
+    lib = _make_library(env)
+    outside = env / "outside.txt"
+    outside.write_text("TOPSECRET", encoding="utf-8")
+    link = lib / "leak.md"
+    try:
+        link.symlink_to(outside)
+    except (OSError, NotImplementedError):
+        pytest.skip("môi trường không tạo được symlink")
+    status, raw = call(server, "/api/library/file?book=ab&path=leak.md")
+    assert status == 403 and b"TOPSECRET" not in raw
+
+
+def test_library_zip_du_noi_dung_can_thiet(env, server):
+    import io
+    import zipfile
+
+    _make_library(env)
+    status, raw = call(server, "/api/library/zip?book=ab")
+    assert status == 200
+    zf = zipfile.ZipFile(io.BytesIO(raw))
+    names = set(zf.namelist())
+    assert {"ch01.md", "ch02.md", "index.md", "chunks.jsonl", "book.v1.json", "figures/f1.png"} <= names
+    assert "index.sqlite" not in names
+    assert "Ch 2: Tiếp" in zf.read("ch02.md").decode("utf-8")
+
+    status, data = call_json(server, "/api/library/zip?book=zz")
+    assert status == 404
+
+
+def test_open_folder_chi_goi_ham_va_chan_origin(env, server, monkeypatch):
+    lib = _make_library(env)
+    called = []
+    monkeypatch.setattr(webui, "open_folder", lambda p: called.append(Path(p)))
+    status, data = call_json(server, "/api/library/open-folder", "POST", {"book": "ab"})
+    assert status == 200 and data["ok"] is True
+    assert called == [lib.resolve()]
+
+    called.clear()
+    status, raw = call(server, "/api/library/open-folder", "POST", json.dumps({"book": "ab"}).encode(),
+                       {"Content-Type": "application/json", "Origin": "https://evil.example"})
+    assert status == 403 and not called
+
+    status, data = call_json(server, "/api/library/open-folder", "POST", {"book": "../x"})
+    assert status == 400 and not called
+
+
+def test_vendor_katex_offline_va_chan_traversal(server):
+    status, raw = call(server, "/vendor/katex/katex.min.js")
+    assert status == 200 and len(raw) > 10000
+    status, raw = call(server, "/vendor/katex/katex.min.css")
+    assert status == 200 and b"fonts/KaTeX" in raw
+    status, raw = call(server, "/vendor/katex/fonts/KaTeX_Main-Regular.woff2")
+    assert status == 200
+    for bad in ["/vendor/../webui.py", "/vendor/katex/../../webui.html", "/vendor/..%2fwebui.py"]:
+        status, raw = call(server, bad)
+        assert status in (400, 404), (bad, status)
+
+
+def _make_work(env, book="ab", title="Sách A"):
+    work = env / "data" / "work" / book
+    work.mkdir(parents=True, exist_ok=True)
+    (work / "book.v1.json").write_text(
+        json.dumps({"title": title, "subject": "physics", "lang": "vi", "chapters": [{}]}), encoding="utf-8",
+    )
+    (work / "pages.jsonl").write_text('{"page":1}\n', encoding="utf-8")
+    return work
+
+
+def test_queue_add_validate_trung_va_luu_file(env, server, monkeypatch):
+    monkeypatch.setattr(webui, "ensure_worker", lambda: None)
+    _make_work(env)
+
+    status, data = call_json(server, "/api/queue", "POST", {"book_id": "Bad_ID", "stages": ["qa"]})
+    assert status == 400
+    status, data = call_json(server, "/api/queue", "POST", {"book_id": "zz", "stages": ["qa"]})
+    assert status == 400 and "Chưa có dữ liệu" in data["error"]
+
+    payload = {"book_id": "ab", "title": "Sách A", "subject": "physics", "lang": "vi", "stages": ["verify", "qa"]}
+    status, data = call_json(server, "/api/queue", "POST", payload)
+    assert status == 200 and data["ok"] is True
+    item = data["item"]
+    assert item["status"] == "queued" and item["job_id"] is None
+    assert item["stages"] == ["qa", "verify"]  # xếp theo thứ tự pipeline
+    assert item["id"].startswith("q-")
+
+    saved = json.loads((env / "data" / "webui" / "queue.json").read_text(encoding="utf-8"))
+    assert [it["id"] for it in saved["items"]] == [item["id"]]
+
+    status, raw = call(server, "/api/queue")
+    pub = json.loads(raw)
+    assert status == 200 and [it["id"] for it in pub["items"]] == [item["id"]]
+
+    status, data = call_json(server, "/api/queue", "POST", payload)
+    assert status == 409 and "đang có trong hàng chờ" in data["error"]
+
+    # Request chéo origin bị chặn, không thêm mục.
+    status, _ = call(server, "/api/queue", "POST", json.dumps(payload).encode(),
+                     {"Content-Type": "application/json", "Origin": "https://evil.example"})
+    assert status == 403
+    assert len(json.loads((env / "data" / "webui" / "queue.json").read_text(encoding="utf-8"))["items"]) == 1
+
+    status, data = call_json(server, "/api/queue/cancel", "POST", {"item_id": item["id"]})
+    assert status == 200 and data["changed"] == [item["id"]]
+    status, raw = call(server, "/api/queue")
+    assert json.loads(raw)["items"][0]["status"] == "cancelled"
+
+    status, data = call_json(server, "/api/queue/remove", "POST", {"item_id": "bad-id"})
+    assert status == 400
+    status, data = call_json(server, "/api/queue/remove", "POST", {"item_id": "q-khong-co"})
+    assert status == 404
+    status, data = call_json(server, "/api/queue/remove", "POST", {"item_id": item["id"]})
+    assert status == 200 and data["ok"] is True
+    status, raw = call(server, "/api/queue")
+    assert json.loads(raw)["items"] == []
+
+
+def test_queue_step_chay_lan_luot_va_cap_nhat(env, monkeypatch):
+    monkeypatch.setattr(webui, "ensure_worker", lambda: None)
+    _make_work(env, "ab", "Sách A")
+    _make_work(env, "cd", "Sách B")
+    first, err, _ = webui.queue_add({"book_id": "ab", "stages": ["qa"], "title": "Sách A", "subject": "physics"})
+    assert err is None
+    second, err, _ = webui.queue_add({"book_id": "cd", "stages": ["verify"], "title": "Sách B", "subject": "physics"})
+    assert err is None
+
+    started = []
+
+    def fake_start(req):
+        job = {"id": f"job-{req['book_id']}", "book_id": req["book_id"], "status": "running", "stages": []}
+        started.append(req["book_id"])
+        webui.JOBS[job["id"]] = job
+        webui.ACTIVE["job_id"] = job["id"]
+        return job
+
+    monkeypatch.setattr(webui, "start_job", fake_start)
+
+    webui.queue_step()
+    items = {it["id"]: it for it in webui.load_queue()["items"]}
+    assert started == ["ab"]
+    assert items[first["id"]]["status"] == "running" and items[first["id"]]["job_id"] == "job-ab"
+    assert items[second["id"]]["status"] == "queued"
+
+    webui.queue_step()  # job đầu còn chạy → không khởi động job thứ hai
+    assert started == ["ab"]
+
+    webui.JOBS["job-ab"]["status"] = "done"
+    webui.ACTIVE["job_id"] = None
+    webui.queue_step()
+    items = {it["id"]: it for it in webui.load_queue()["items"]}
+    assert items[first["id"]]["status"] == "done" and items[first["id"]]["ended_at"]
+    assert items[second["id"]]["status"] == "queued"
+    assert started == ["ab"]
+
+    webui.queue_step()
+    items = {it["id"]: it for it in webui.load_queue()["items"]}
+    assert started == ["ab", "cd"]
+    assert items[second["id"]]["status"] == "running" and items[second["id"]]["job_id"] == "job-cd"
+
+    webui.JOBS["job-cd"]["status"] = "failed"
+    webui.JOBS["job-cd"]["error"] = "verify trả mã 2"
+    webui.ACTIVE["job_id"] = None
+    webui.queue_step()
+    items = {it["id"]: it for it in webui.load_queue()["items"]}
+    assert items[second["id"]]["status"] == "error" and "mã 2" in items[second["id"]]["error"]
+
+
+def test_queue_step_khong_ghi_de_khi_bi_huy_luc_khoi_dong(env, monkeypatch):
+    monkeypatch.setattr(webui, "ensure_worker", lambda: None)
+    _make_work(env)
+    item, err, _ = webui.queue_add({"book_id": "ab", "stages": ["qa"], "title": "Sách A", "subject": "physics"})
+    assert err is None
+    cancelled = []
+
+    def fake_start(req):
+        # Người dùng bấm Huỷ đúng lúc job đang được khởi động.
+        webui.queue_cancel(item["id"])
+        return {"id": "job-vua-khoi-dong", "book_id": "ab", "status": "starting", "stages": []}
+
+    monkeypatch.setattr(webui, "start_job", fake_start)
+    monkeypatch.setattr(webui, "cancel_job", lambda job_id: cancelled.append(job_id) or True)
+
+    webui.queue_step()
+    saved = webui.load_queue()["items"][0]
+    assert saved["status"] == "cancelled" and saved["job_id"] is None
+    assert cancelled == ["job-vua-khoi-dong"]
+
+
+def test_queue_recover_sau_khi_server_tat(env, monkeypatch):
+    monkeypatch.setattr(webui, "ensure_worker", lambda: None)
+    running_job = {"id": "job-dang-chay", "book_id": "ab", "status": "running"}
+    webui.save_job(running_job)
+    done_job = {"id": "job-da-xong", "book_id": "cd", "status": "done", "error": None, "ended_at": "2026-01-01T00:00:00"}
+    webui.save_job(done_job)
+    webui.save_queue({"items": [
+        {"id": "q-1", "book_id": "ab", "status": "queued"},
+        {"id": "q-2", "book_id": "ab", "status": "running", "job_id": "job-dang-chay", "error": None},
+        {"id": "q-3", "book_id": "cd", "status": "running", "job_id": "job-da-xong", "error": None},
+        {"id": "q-4", "book_id": "ef", "status": "starting", "job_id": None, "error": None},
+    ]})
+
+    webui.queue_recover()
+    items = {it["id"]: it for it in webui.load_queue()["items"]}
+    assert items["q-1"]["status"] == "queued"
+    assert items["q-2"]["status"] == "error" and "gián đoạn" in items["q-2"]["error"]
+    assert items["q-3"]["status"] == "done"
+    assert items["q-4"]["status"] == "error"
+    saved_job = json.loads((webui.job_dir("job-dang-chay") / "job.json").read_text(encoding="utf-8"))
+    assert saved_job["status"] == "failed" and "gián đoạn" in saved_job["error"]
 
 
 def test_chan_origin_la_va_file_khong_phai_pdf(server):
