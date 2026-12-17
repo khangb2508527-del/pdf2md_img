@@ -496,7 +496,18 @@ class Handler(BaseHTTPRequestHandler):
             raise ValueError("Body phải là object JSON.")
         return data
 
+    def _local_request(self) -> bool:
+        """Chặn DNS rebinding (Host lạ) và gọi chéo origin từ trang web khác."""
+        bound, port = self.server.server_address[:2]
+        host = self.headers.get("Host", "")
+        if bound in {"127.0.0.1", "::1"} and host not in {f"127.0.0.1:{port}", f"localhost:{port}", f"[::1]:{port}"}:
+            return False
+        origin = self.headers.get("Origin")
+        return origin is None or origin == f"http://{host}"
+
     def do_GET(self):  # noqa: N802
+        if not self._local_request():
+            return self._error(403, "Chỉ nhận request từ giao diện cục bộ.")
         parsed = urlparse(self.path)
         path = parsed.path
         if path in {"/", "/index.html"}:
@@ -542,6 +553,9 @@ class Handler(BaseHTTPRequestHandler):
         return self._error(404, "Not found")
 
     def do_POST(self):  # noqa: N802
+        if not self._local_request():
+            self.close_connection = True
+            return self._error(403, "Chỉ nhận request từ giao diện cục bộ.")
         parsed = urlparse(self.path)
         path = parsed.path
         if path == "/api/upload":
@@ -554,10 +568,17 @@ class Handler(BaseHTTPRequestHandler):
             with LOCK:
                 if ACTIVE.get("job_id"):
                     return self._error(409, f"Đang chạy job {ACTIVE['job_id']}; chờ hoặc huỷ trước.")
-            req, error = validate_run(payload)
-            if error:
-                return self._error(409 if "tồn tại" in error else 400, error)
-            job = start_job(req)
+                ACTIVE["job_id"] = "pending"  # giữ chỗ trong cùng lock, tránh chạy trùng
+            job = None
+            try:
+                req, error = validate_run(payload)
+                if error:
+                    return self._error(409 if "tồn tại" in error else 400, error)
+                job = start_job(req)
+            finally:
+                if job is None:
+                    with LOCK:
+                        ACTIVE["job_id"] = None
             return self._json(200, {"ok": True, "job": job})
         if path.startswith("/api/jobs/") and path.endswith("/cancel"):
             job_id = path.split("/")[-2]
@@ -596,6 +617,11 @@ class Handler(BaseHTTPRequestHandler):
         if remaining:
             dest.unlink(missing_ok=True)
             return self._error(400, "Tải lên không đủ dữ liệu.")
+        with dest.open("rb") as fh:
+            is_pdf = b"%PDF-" in fh.read(1024)
+        if not is_pdf:
+            dest.unlink(missing_ok=True)
+            return self._error(400, "Nội dung không phải PDF.")
         return self._json(200, {
             "ok": True,
             "path": str(dest.relative_to(ROOT)).replace("\\", "/"),

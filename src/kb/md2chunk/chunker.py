@@ -18,7 +18,9 @@ TYPE_PATTERNS = [
 MATH_HINT = re.compile(r"\$\$|\\frac|\\lim|\\Delta|\\rho|\\sqrt|\\sum|\\int|\\equiv|\\vec|\\partial")
 
 # Cờ chỉ mô tả nội dung, không phải lỗi cần review.
-BENIGN_FLAGS = {"has_math", "fraction_candidates", "legacy_vn_decoded"}
+from ..pdf2md.structure import place_blocks
+
+BENIGN_FLAGS = {"has_math", "fraction_candidates", "legacy_vn_decoded", "table"}
 
 
 def estimate_tokens(text: str) -> int:
@@ -139,7 +141,7 @@ def chunk_book(
         for section in chapter.get("sections", []):
             sections_by_id[str(section.get("section_id"))] = {**section, "chapter": chapter}
 
-    ordered = sorted(blocks, key=lambda b: (int(b["page"]), int(b.get("block", 0))))
+    ordered = place_blocks(book, blocks)
     chunks: list[dict[str, Any]] = []
     current: dict[str, Any] | None = None
 

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from pathlib import Path
 from typing import Any
 
@@ -10,7 +11,10 @@ from ..core.paths import work_db_path
 from ..core.schema import read_json, utc_iso, write_json
 
 PART_RE = re.compile(r"^Part\s+(\d+)\s*:\s*(.+)$", re.IGNORECASE)
-CHAPTER_RE = re.compile(r"^Ch\s*(\d+)\s*:\s*(.+)$", re.IGNORECASE)
+CHAPTER_RE = re.compile(
+    r"^(?:ch|chapter|chương)\b\.?\s*(\d+|[IVXL]+\b)\s*[:.\-–—]?\s*(.*)$", re.IGNORECASE
+)
+ROMAN = {"I": 1, "V": 5, "X": 10, "L": 50}
 SECTION_RE = re.compile(r"^(\d+\.\d+)\b\s*(.*)$")
 
 
@@ -69,18 +73,26 @@ def _ancestor(node: dict[str, Any], predicate) -> dict[str, Any] | None:
     return None
 
 
+def _number(value: str) -> int:
+    if value.isdigit():
+        return int(value)
+    digits = [ROMAN[c] for c in value.upper()]
+    return sum(-d if d < nxt else d for d, nxt in zip(digits, digits[1:] + [0]))
+
+
 def _is_part(node: dict[str, Any]) -> bool:
     return bool(PART_RE.match(node["title"] or ""))
 
 
 def _is_chapter(node: dict[str, Any]) -> bool:
-    return bool(CHAPTER_RE.match(node["title"] or ""))
+    return bool(CHAPTER_RE.match(unicodedata.normalize("NFC", node["title"] or "")))
 
 
 def _chapter_meta(node: dict[str, Any]) -> dict[str, Any]:
-    match = CHAPTER_RE.match(node["title"] or "")
-    number = int(match.group(1)) if match else None
-    title = match.group(2).strip() if match else node["title"]
+    raw = unicodedata.normalize("NFC", node["title"] or "")
+    match = CHAPTER_RE.match(raw)
+    number = _number(match.group(1)) if match else None
+    title = (match.group(2).strip() or raw) if match else raw
     cid = f"ch{number:02d}" if number else f"ch-{_slug(title)}"
     return {"chapter_id": cid, "number": number, "title": title}
 
@@ -174,21 +186,35 @@ def build_book(
             }
         )
 
-    # Fallback: outline không có Part, lấy mọi level-2 chapter ở cấp gốc.
+    # Fallback: outline không có Part, lấy chapter ở level nông nhất có chương.
     if not parts:
         chapters = []
+        top = min((n["level"] for n in all_nodes if _is_chapter(n)), default=None)
         for node in all_nodes:
-            if node["level"] == 2 and _is_chapter(node):
+            if node["level"] == top and _is_chapter(node):
                 meta = _chapter_meta(node)
                 node["_chapter_id"] = meta["chapter_id"]
+                sections = []
+                for sec in node["children"]:
+                    sm = SECTION_RE.match(sec["title"] or "")
+                    sid = sm.group(1) if sm else f"{meta['chapter_id']}-s{len(sections) + 1:02d}"
+                    sec["_section_id"] = sid
+                    sections.append(
+                        {
+                            "section_id": sid,
+                            "title": sm.group(2).strip() if sm and sm.group(2).strip() else sec["title"],
+                            "page_start": sec["page_start"],
+                            "page_end": sec["page_end"],
+                        }
+                    )
                 chapters.append(
                     {
                         **meta,
                         "part_id": None,
                         "page_start": node["page_start"],
                         "page_end": node["page_end"],
-                        "sections": [],
-                        "flags": ["no_sections"],
+                        "sections": sections,
+                        "flags": [] if sections else ["no_sections"],
                     }
                 )
         if chapters:
@@ -257,7 +283,8 @@ def build_book(
             chapter = _ancestor(node, _is_chapter)
             if node is not chapter and _is_chapter(node):
                 chapter = node
-            if node["level"] == 3:
+            section = _ancestor(node, lambda n: "_section_id" in n)
+            if section is not None:
                 kind = "section"
             elif chapter is not None and node is chapter:
                 kind = "chapter"
@@ -265,7 +292,7 @@ def build_book(
                 kind = "front_matter"
             elif node["level"] == 1 and node in roots and node["page_start"] > last_chapter:
                 kind = "back_matter"
-            elif node["level"] == 2:
+            elif part is not None and node["level"] == 2:
                 kind = "part_intro"
             else:
                 kind = "part"
@@ -274,7 +301,7 @@ def build_book(
                 "kind": kind,
                 "part_id": part.get("_part_id") if part else None,
                 "chapter_id": chapter.get("_chapter_id") if chapter else None,
-                "section_id": node.get("_section_id") if node["level"] == 3 else None,
+                "section_id": section["_section_id"] if section else None,
             }
         else:
             if previous is not None:
@@ -321,6 +348,62 @@ def build_book(
         "flags": flags,
         "generated_at": utc_iso(),
     }
+
+
+def _key(text: str) -> str:
+    return re.sub(r"[\W_]+", "", unicodedata.normalize("NFC", str(text or "")).lower())
+
+
+def is_heading(text: str, title: str) -> bool:
+    """Khối chữ có mở đầu bằng tiêu đề chương/mục (bỏ qua tiền tố đánh số)."""
+    raw = unicodedata.normalize("NFC", str(text or "")).strip()
+    match = CHAPTER_RE.match(raw)
+    if match:
+        raw = match.group(2)
+    raw = re.sub(r"^\d+(?:\.\d+)*\.?\s+", "", raw)
+    want = _key(title)
+    return bool(want) and _key(raw).startswith(want)
+
+
+def place_blocks(book: dict[str, Any], blocks: Any) -> list[dict[str, Any]]:
+    """Gán chapter_id/section_id cho từng block theo VỊ TRÍ tiêu đề, không theo đầu trang.
+
+    Không tìm thấy tiêu đề trên trang bắt đầu thì chuyển ngay đầu trang (như cũ).
+    """
+    rows = [dict(b) for b in sorted(blocks, key=lambda b: (int(b["page"]), int(b.get("block", 0))))]
+    heads = []
+    for chapter in book.get("chapters", []):
+        if "synthetic" in (chapter.get("flags") or []):
+            return rows
+        heads.append((int(chapter["page_start"]), chapter, None))
+        heads.extend((int(s["page_start"]), chapter, s) for s in chapter.get("sections", []))
+    anchors: dict[int, list] = {}
+    by_page_start: dict[int, list] = {}
+    used: set[int] = set()
+    for page, chapter, section in heads:
+        title = (section or chapter)["title"]
+        for i, row in enumerate(rows):
+            if int(row["page"]) == page and i not in used and is_heading(row.get("plain") or row.get("markdown"), title):
+                used.add(i)
+                anchors.setdefault(i, []).append((chapter, section))
+                break
+        else:
+            by_page_start.setdefault(page, []).append((chapter, section))
+    current: tuple = (None, None)
+    last_page = 0
+    for i, row in enumerate(rows):
+        page = int(row["page"])
+        for start in sorted(p for p in by_page_start if last_page < p <= page):
+            current = by_page_start[start][-1]
+        last_page = page
+        for current in anchors.get(i, []):
+            row["heading"] = True
+        chapter, section = current
+        if chapter is None or page > int(chapter["page_end"]) + 1 or row.get("chapter_id"):
+            continue
+        row["chapter_id"] = chapter["chapter_id"]
+        row["section_id"] = section["section_id"] if section else None
+    return rows
 
 
 def book_path(book_id: str) -> Path:

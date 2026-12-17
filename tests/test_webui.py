@@ -250,3 +250,10 @@ def test_execute_job_loi_cli_khong_bi_coi_la_canh_bao(env, monkeypatch):
     assert job["status"] == "failed"
     assert job["stages"][0]["status"] == "failed"
     assert "Lỗi dữ liệu" in job["error"]
+
+
+def test_chan_origin_la_va_file_khong_phai_pdf(server):
+    status, _ = call(server, "/api/upload?name=a.pdf", "POST", b"%PDF-1.4", {"Origin": "https://evil.example"})
+    assert status == 403
+    status, _ = call(server, "/api/upload?name=a.pdf", "POST", b"abc")
+    assert status == 400

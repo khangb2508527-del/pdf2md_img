@@ -10,6 +10,7 @@ from typing import Any, Iterable
 import yaml
 
 from ..core.paths import LIBRARY_DIR, book_work_dir
+from .structure import is_heading, place_blocks
 
 
 def _slug(value: str, limit: int = 70) -> str:
@@ -55,19 +56,20 @@ def chapter_markdown(
     lines.append(f"# {heading}".strip())
     lines.append("")
 
-    sections = {int(s["page_start"]): s for s in chapter.get("sections", [])}
+    sections = {s["section_id"]: s for s in chapter.get("sections", [])}
     page_map = {int(item["page"]): item for item in book.get("page_map", [])}
     emitted_sections: set[str] = set()
+    cid = chapter.get("chapter_id")
 
-    for page in range(int(chapter["page_start"]), int(chapter["page_end"]) + 1):
-        section = sections.get(page)
-        if section and section["section_id"] not in emitted_sections:
-            emitted_sections.add(section["section_id"])
-            lines.append(f"## {section['section_id']} {section['title']}".strip())
-            lines.append("")
+    pages = set(range(int(chapter["page_start"]), int(chapter["page_end"]) + 1))
+    pages |= {p for p, rows in blocks_by_page.items() if any(b.get("chapter_id") == cid for b in rows)}
+    for page in sorted(pages):
         entry = page_map.get(page) or {}
-        page_blocks = blocks_by_page.get(page, [])
-        page_figures = (figures_by_page or {}).get(page, [])
+        page_blocks = [b for b in blocks_by_page.get(page, []) if b.get("chapter_id") in (cid, None)]
+        if page > int(chapter["page_end"]):
+            page_blocks = [b for b in page_blocks if b.get("chapter_id") == cid]
+        in_range = int(chapter["page_start"]) <= page <= int(chapter["page_end"])
+        page_figures = (figures_by_page or {}).get(page, []) if in_range else []
         if not page_blocks and not page_figures:
             continue
         if entry.get("orphan"):
@@ -79,6 +81,18 @@ def chapter_markdown(
                 continue
             if kind == "figure_label":
                 continue
+            section = sections.get(block.get("section_id"))
+            if section and section["section_id"] not in emitted_sections:
+                emitted_sections.add(section["section_id"])
+                sid = section["section_id"]
+                number_part = "" if "-s" in sid else f"{sid} "
+                lines.extend([f"## {number_part}{section['title']}", ""])
+            if block.get("heading"):
+                title = (section or chapter)["title"]
+                plain = str(block.get("plain") or "")
+                # Bỏ khối chỉ chứa tiêu đề vì heading đã được ghi ở trên.
+                if is_heading(plain, title) and len(plain) <= len(title) + 24:
+                    continue
             if kind in ("math",) and not markdown.startswith("$$"):
                 markdown = f"$$\n{markdown}\n$$"
             if block.get("confidence", 1.0) < 0.7:
@@ -129,7 +143,7 @@ def merge_book(
     library_dir: Path | None = None,
 ) -> dict[str, Any]:
     by_page: dict[int, list[dict[str, Any]]] = {}
-    for block in blocks:
+    for block in place_blocks(book, blocks):
         by_page.setdefault(int(block["page"]), []).append(block)
     for rows in by_page.values():
         rows.sort(key=lambda r: int(r.get("block", 0)))

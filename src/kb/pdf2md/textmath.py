@@ -417,7 +417,26 @@ def render_line(
     }
 
 
+BULLET_RE = re.compile(r"^\s*[•▪◦‣●\uf0b7]\s*")
+
+
 def _join_prose_lines(lines: list[Line], rendered: list[dict[str, Any]], roles: FontRoles) -> str:
+    """Nối dòng thành đoạn; mỗi dòng mở bằng bullet thành một mục danh sách Markdown."""
+    starts = [i for i, line in enumerate(lines) if BULLET_RE.match(line.text)]
+    if not starts:
+        return _join_run(lines, rendered)
+    cuts = sorted({0, *starts, len(lines)})
+    head, items = "", []
+    for a, b in zip(cuts, cuts[1:]):
+        text = _join_run(lines[a:b], rendered[a:b])
+        if a in starts:
+            items.append("- " + BULLET_RE.sub("", text))
+        else:
+            head = text
+    return "\n\n".join(p for p in (head, "\n".join(items)) if p)
+
+
+def _join_run(lines: list[Line], rendered: list[dict[str, Any]]) -> str:
     out = ""
     for idx, (line, data) in enumerate(zip(lines, rendered)):
         text = data["markdown"]
@@ -461,6 +480,39 @@ def fraction_candidates(page: pymupdf.Page) -> int:
     return bars
 
 
+def _tables(page: pymupdf.Page, lines: list[Line], mapper: FontMapper) -> list[tuple[Any, str, list[Line]]]:
+    """Bảng có đường kẻ → Markdown. Bỏ qua bảng cần giải mã font để không mất bước map."""
+    try:
+        if not page.get_drawings():
+            return []
+        found = page.find_tables().tables
+    except Exception:
+        return []
+    out = []
+    for table in found:
+        if table.row_count < 2 or table.col_count < 2:
+            continue
+        rect = pymupdf.Rect(table.bbox)
+        inside = [
+            ln for ln in lines
+            if rect.contains(pymupdf.Point((ln.bbox[0] + ln.bbox[2]) / 2, (ln.bbox[1] + ln.bbox[3]) / 2))
+        ]
+        if not inside or any(decode_legacy(s.font, s.text) is not None or has_pua(s.text) for ln in inside for s in ln.spans):
+            continue
+        rows = [
+            [re.sub(r"\s+", " ", cell or "").strip().replace("|", "\\|") for cell in row]
+            for row in table.extract()
+        ]
+        keep = [c for c in range(len(rows[0])) if any(row[c] for row in rows)]
+        if len(keep) < 2:
+            continue
+        rows = [[row[c] for c in keep] for row in rows]
+        md = ["| " + " | ".join(rows[0]) + " |", "|" + " --- |" * len(rows[0])]
+        md += ["| " + " | ".join(row) + " |" for row in rows[1:]]
+        out.append((table.bbox, "\n".join(md), inside))
+    return out
+
+
 def extract_page(
     page: pymupdf.Page,
     roles: FontRoles,
@@ -478,10 +530,23 @@ def extract_page(
 
     blocks: list[Block] = []
     grouped: dict[int, list[Line]] = collections.OrderedDict()
+    tables = _tables(page, kept, mapper)
+    in_table = {id(ln): n for n, (_, _, inside) in enumerate(tables) for ln in inside}
     for line in kept:
-        grouped.setdefault(line.block, []).append(line)
+        # Mỗi bảng chiếm một nhóm, giữ đúng vị trí của dòng đầu tiên trong bảng.
+        key = ("table", in_table[id(line)]) if id(line) in in_table else line.block
+        grouped.setdefault(key, []).append(line)
 
-    for index, (_, group) in enumerate(grouped.items()):
+    for index, (key, group) in enumerate(grouped.items()):
+        if isinstance(key, tuple):
+            bbox, markdown, _ = tables[key[1]]
+            blocks.append(
+                Block(
+                    page=page.number + 1, index=index, bbox=tuple(bbox), kind="table", markdown=markdown,
+                    plain=" ".join(ln.text.strip() for ln in group), flags=["table"], confidence=0.85, math_lines=0,
+                )
+            )
+            continue
         group.sort(key=lambda l: (round(l.y0, 1), l.x0))
         rendered = [render_line(line, roles, mapper, gap_ratio=gap_ratio) for line in group]
         flags: list[str] = []
