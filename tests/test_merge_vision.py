@@ -136,7 +136,7 @@ def test_vision_merge_rejects_result_when_candidate_geometry_changes_on_same_pdf
     # The extractor is rerun on the same PDF but changes the candidate geometry.
     changed = {**original, "bbox": [12, 10, 52, 50]}
     write_json(tmp_path / "s6.summary.json", {"source_sha256": sha, "stage_fingerprint": stage_fp})
-    (tmp_path / "equations.v1.jsonl").write_text(json.dumps(changed) + "\\n", encoding="utf-8")
+    (tmp_path / "equations.v1.jsonl").write_text(json.dumps(changed) + "\n", encoding="utf-8")
     stale = {
         "eq_id": original["eq_id"],
         "input_fingerprint": input_fp,
@@ -146,6 +146,6 @@ def test_vision_merge_rejects_result_when_candidate_geometry_changes_on_same_pdf
         "bbox": original["bbox"],
         "latex": "latex-for-old-bbox",
     }
-    (tmp_path / "vision.v1.jsonl").write_text(json.dumps(stale) + "\\n", encoding="utf-8")
+    (tmp_path / "vision.v1.jsonl").write_text(json.dumps(stale) + "\n", encoding="utf-8")
 
     assert load_vision_equations("x") == {}
