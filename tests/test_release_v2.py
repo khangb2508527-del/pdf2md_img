@@ -1,5 +1,6 @@
-import pytest
 """B1: ``verified`` chỉ khi có review.v1.json đạt ngưỡng theo lớp tài liệu."""
+import pytest
+
 from kb.pdf2md.release import check_review, release_book
 
 BOOK = {
@@ -100,7 +101,7 @@ def test_reviewer_and_date_required():
 @pytest.mark.parametrize(
     ("overrides", "expected_issue"),
     [
-        ({"text": "x \\ue000 y"}, "pua_char"),
+        ({"text": "x " + chr(0xE000) + " y"}, "pua_char"),
         ({"text": "[không đọc được]"}, "unreadable_placeholder"),
         ({"citation": ""}, "missing_citation"),
         ({"text": "x" * 5000}, "over_max_tokens"),
