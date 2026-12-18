@@ -10,6 +10,7 @@ from typing import Any, Iterable
 import yaml
 
 from ..core.paths import LIBRARY_DIR, book_work_dir
+from .anchors import find_section_heading_block_index, remove_section_heading_line
 
 
 def _slug(value: str, limit: int = 70) -> str:
@@ -152,29 +153,50 @@ def chapter_markdown(
     lines.append(f"# {heading}".strip())
     lines.append("")
 
-    sections = {int(s["page_start"]): s for s in chapter.get("sections", [])}
+    sections_by_page: dict[int, list[dict[str, Any]]] = {}
+    for section in chapter.get("sections", []):
+        sections_by_page.setdefault(int(section["page_start"]), []).append(section)
     page_map = {int(item["page"]): item for item in book.get("page_map", [])}
-    emitted_sections: set[str] = set()
 
     for page in range(int(chapter["page_start"]), int(chapter["page_end"]) + 1):
-        section = sections.get(page)
-        if section and section["section_id"] not in emitted_sections:
-            emitted_sections.add(section["section_id"])
-            lines.append(f"## {section['section_id']} {section['title']}".strip())
-            lines.append("")
         entry = page_map.get(page) or {}
-        page_blocks = blocks_by_page.get(page, [])
+        page_blocks = [dict(block) for block in blocks_by_page.get(page, [])]
         page_figures = (figures_by_page or {}).get(page, [])
-        if not page_blocks and not page_figures:
-            continue
+        sections = sections_by_page.get(page, [])
+
+        section_anchors: dict[int, list[dict[str, Any]]] = {}
+        fallback_sections = []
+        for section in sections:
+            anchor = find_section_heading_block_index(page_blocks, section)
+            if anchor is None:
+                anchor = 0
+                fallback_sections.append(section)
+            else:
+                page_blocks[anchor] = remove_section_heading_line(page_blocks[anchor], section)
+            section_anchors.setdefault(anchor, []).append(section)
+
         if entry.get("orphan"):
             lines.append(f"<!-- trang {page}: mồ côi, cần duyệt -->")
+        if fallback_sections:
+            ids = ", ".join(str(section.get("section_id")) for section in fallback_sections)
+            lines.append(
+                f"<!-- Không tìm thấy anchor văn bản cho section {ids}; heading đặt đầu trang và cần duyệt. -->"
+            )
+
         pending = sorted(page_figures, key=lambda f: _natural_key(f.get("number")))
         slots = {id(f): _figure_slot(f, page_blocks) for f in pending}
         for index, block in enumerate(page_blocks + [None]):
+            for section in section_anchors.get(index, []):
+                label = section.get("number") or section.get("section_id") or ""
+                title_text = str(section.get("title") or "").strip()
+                heading_text = f"{label} {title_text}".strip()
+                lines.append(f"## {heading_text}".strip())
+                lines.append("")
+
             for figure in [f for f in pending if slots[id(f)] == index]:
                 lines.append(_figure_line(figure))
                 lines.append("")
+
             if block is None:
                 continue
             kind = block.get("kind")
@@ -183,8 +205,8 @@ def chapter_markdown(
                 continue
             if kind == "figure_label":
                 continue
-            if kind in ("math",) and not markdown.startswith("$$"):
-                markdown = f"$$\n{markdown}\n$$"
+            if kind in ("math",) and not markdown.startswith("$"):
+                markdown = f"$\n{markdown}\n$"
             if block.get("confidence", 1.0) < 0.7:
                 flags = ", ".join(block.get("flags") or [])
                 lines.append(f"<!-- trang {page}, khối {block.get('block')}: confidence thấp; {flags} -->")
@@ -254,12 +276,23 @@ def merge_book(
         "",
     ]
     expected_names: set[str] = set()
+    chapter_number_counts: dict[int, int] = {}
+    for chapter in book.get("chapters", []):
+        number = chapter.get("number")
+        if number is not None:
+            chapter_number_counts[int(number)] = chapter_number_counts.get(int(number), 0) + 1
     for chapter in book.get("chapters", []):
         number = chapter.get("number")
         if chapters is not None and number not in chapters:
             continue
         markdown = chapter_markdown(book, chapter, by_page, figures_by_page)
-        name = f"ch{number:02d}.md" if number else f"{chapter.get('chapter_id') or 'ch00'}.md"
+        chapter_id = str(chapter.get("chapter_id") or "ch00")
+        if number is not None and chapter_number_counts.get(int(number), 0) == 1:
+            name = f"ch{int(number):02d}.md"
+        elif number is not None:
+            name = f"ch{int(number):02d}-{_slug(chapter_id, 50)}.md"
+        else:
+            name = f"ch-{_slug(chapter_id, 60)}.md"
         expected_names.add(name)
         target = root / name
         target.write_text(markdown, encoding="utf-8")
