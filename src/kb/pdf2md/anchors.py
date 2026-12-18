@@ -14,18 +14,14 @@ def normalize_heading(value: str) -> str:
 def section_heading_candidates(section: dict[str, Any]) -> list[str]:
     title = str(section.get("title") or "").strip()
     number = str(section.get("number") or "").strip()
-    candidates = []
-    if number and title:
-        candidates.append(f"{number} {title}")
-    if title:
-        candidates.append(title)
+    candidates = [f"{number} {title}"] if number and title else ([title] if title else [])
     return [normalize_heading(candidate) for candidate in candidates if normalize_heading(candidate)]
 
 
 def heading_line_match(line: str, section: dict[str, Any]) -> bool:
     normalized = normalize_heading(line.lstrip("#").strip())
     for candidate in section_heading_candidates(section):
-        if normalized == candidate or normalized.startswith(candidate + " "):
+        if normalized == candidate:
             return True
     return False
 
