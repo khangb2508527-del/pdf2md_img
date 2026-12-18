@@ -10,6 +10,8 @@ from typing import Any, Iterable
 
 import pymupdf
 
+from ..core.provenance import artifact_fingerprint
+from ..core.schema import sha256_file
 from .classify import FontRoles
 from .fontmap import FontMapper
 from .textmath import Line, _page_lines, render_line
