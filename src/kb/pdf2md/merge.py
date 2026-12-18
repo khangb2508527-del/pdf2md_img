@@ -11,6 +11,7 @@ import yaml
 
 from ..core.paths import LIBRARY_DIR, book_work_dir
 from ..core.provenance import active_source_sha256, vision_equation_input_fingerprint
+from ..core.schema import sha256_file
 from ..core.schema import read_json, read_jsonl
 
 
@@ -231,25 +232,41 @@ def chapter_markdown(
 
 
 def _load_and_copy_figures(book_id: str, root: Path) -> dict[int, list[dict[str, Any]]]:
-    """Đọc figures.v1.jsonl, chép ảnh vào library để link tương đối hoạt động."""
-    path = book_work_dir(book_id) / "figures.v1.jsonl"
+    """Copy only figure files bound to the active PDF and S5 stage summary."""
+    work = book_work_dir(book_id)
+    path = work / "figures.v1.jsonl"
+    summary_path = work / "s5.summary.json"
     by_page: dict[int, list[dict[str, Any]]] = {}
-    if not path.exists():
+    source_sha256 = active_source_sha256(book_id)
+    if not source_sha256 or not path.is_file() or not summary_path.is_file():
         return by_page
+    summary = read_json(summary_path)
+    stage_fingerprint = str(summary.get("stage_fingerprint") or "")
+    if summary.get("source_sha256") != source_sha256 or not stage_fingerprint:
+        return by_page
+
     target_dir = root / "figures"
     for line in path.read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
         row = json.loads(line)
-        rel = row.get("file")
-        if not rel:
+        if (
+            row.get("source_sha256") != source_sha256
+            or row.get("stage_fingerprint") != stage_fingerprint
+        ):
             continue
-        source = book_work_dir(book_id) / str(rel)
-        if not source.exists():
+        rel = row.get("file")
+        expected_image_sha = str(row.get("sha256") or "")
+        if not rel or not expected_image_sha:
+            continue
+        source = work / str(rel)
+        if not source.is_file():
+            continue
+        if sha256_file(source) != expected_image_sha:
             continue
         name = source.name
         dest = target_dir / name
-        if not dest.exists() or dest.stat().st_size != source.stat().st_size:
+        if not dest.exists() or sha256_file(dest) != expected_image_sha:
             target_dir.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source, dest)
         row["library_file"] = f"figures/{name}"
