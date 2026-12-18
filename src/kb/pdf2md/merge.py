@@ -186,7 +186,13 @@ def chapter_markdown(
         pending = sorted(page_figures, key=lambda f: _natural_key(f.get("number")))
         slots = {id(f): _figure_slot(f, page_blocks) for f in pending}
         for index, block in enumerate(page_blocks + [None]):
-            for section in section_anchors.get(index, []):
+            anchored_sections = section_anchors.get(index, [])
+            if len(anchored_sections) > 1:
+                ids = ", ".join(str(section.get("section_id")) for section in anchored_sections)
+                lines.append(
+                    f"<!-- Nhiều section cùng khớp một block văn bản ({ids}); ranh giới cần duyệt. -->"
+                )
+            for section in anchored_sections:
                 label = section.get("number") or section.get("section_id") or ""
                 title_text = str(section.get("title") or "").strip()
                 heading_text = f"{label} {title_text}".strip()
