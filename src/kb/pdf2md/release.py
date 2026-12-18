@@ -125,6 +125,8 @@ def release_book(
     thresholds: dict[str, Any] | None = None,
     page_chars: dict[int, int] | None = None,
 ) -> dict[str, Any]:
+    from ..md2chunk.qa import qa_chunks
+
     blocks = list(blocks)
     chunks = list(chunks)
     book_id = str(book.get("book_id") or "book")
@@ -167,6 +169,12 @@ def release_book(
             if c.get("chapter") == chapter.get("number")
             or (c.get("chapter") is None and chapter.get("number") is None)
         ]
+        chapter_qa = qa_chunks(chapter_chunks)
+        qa_findings: dict[str, int] = {}
+        for chunk_flags in (chapter_qa.get("issues") or {}).values():
+            for flag in set(chunk_flags):
+                qa_findings[flag] = qa_findings.get(flag, 0) + 1
+        qa_findings = dict(sorted(qa_findings.items()))
         glyph = sum(1 for c in chapter_chunks if UNRESOLVED.search(str(c.get("text") or "")))
         low = sum(1 for c in chapter_chunks if float(c.get("confidence") or 0) < 0.7)
         empty = sum(1 for c in chapter_chunks if not str(c.get("text") or "").strip())
@@ -214,6 +222,11 @@ def release_book(
         if review and not review_ok and status in ("verified", "auto_clean"):
             status = "flagged"
             reasons.append("review_invalid:" + ",".join(review_problems))
+        if not chapter_qa.get("ok"):
+            if status in ("verified", "auto_clean"):
+                status = "flagged"
+            findings = ",".join(qa_findings) or "no_chunks"
+            reasons.append("qa_blocking_findings:" + findings)
         rows.append(
             {
                 "chapter_id": chapter.get("chapter_id"),
@@ -231,6 +244,9 @@ def release_book(
                 "unresolved_glyph_chunks": glyph,
                 "low_confidence_chunks": low,
                 "empty_chunks": empty,
+                "qa_ok": bool(chapter_qa.get("ok")),
+                "qa_flagged_chunks": int(chapter_qa.get("flagged_chunks") or 0),
+                "qa_findings": qa_findings,
                 "status": status,
                 "reasons": reasons,
             }
