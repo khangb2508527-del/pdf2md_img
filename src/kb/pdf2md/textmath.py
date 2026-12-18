@@ -370,6 +370,27 @@ def _runs(segments: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return runs
 
 
+PROSE_WORDS_NOT_DISPLAY = 3
+_WORD_RE = re.compile(r"[^\W\d_]{3,}")
+# Từ thật có nguyên âm; tích biến như "mgd", "kx" không phải từ.
+_VOWEL_RE = re.compile(r"[aeiouyàáâãèéêìíòóôõùúýăđĩũơưạ-ỹ]", re.IGNORECASE)
+# Tên hàm/đơn vị ba chữ cái hay gặp trong công thức, không tính là "từ" văn xuôi.
+_MATH_WORDS = frozenset(
+    "sin cos tan cot sec csc sinh cosh tanh log ln exp lim max min det arg mod rad mol "
+    "cos sin lux atm cal".split()
+)
+
+
+def _prose_word_count(runs: list[dict[str, Any]]) -> int:
+    """Số từ chữ (>=3 ký tự Unicode) nằm ngoài các run công thức."""
+    words = 0
+    for run in runs:
+        if run["math"]:
+            continue
+        words += sum(1 for w in _WORD_RE.findall(run["text"]) if w.lower() not in _MATH_WORDS and _VOWEL_RE.search(w))
+    return words
+
+
 def render_line(
     line: Line, roles: FontRoles, mapper: FontMapper, *, gap_ratio: float = DEFAULT_GAP_RATIO
 ) -> dict[str, Any]:
@@ -393,6 +414,10 @@ def render_line(
         math_chars >= max(4, (len(text_all) - text_all.count(" ")) * 0.3)
         or (line.bbox[2] - line.bbox[0]) < 320 and not re.search(r"[a-z]{4,}\s+[a-z]{4,}\s+[a-z]{4,}", text_all)
     )
+    # Câu văn có vài ký hiệu nội tuyến (đơn vị, mũ, chỉ số) vẫn là văn xuôi, kể cả khi dòng
+    # hẹp (cột báo, slide) hoặc là tiếng Việt có dấu (regex ASCII ở trên không bắt được).
+    if display and _prose_word_count(runs) >= PROSE_WORDS_NOT_DISPLAY:
+        display = False
     if display:
         markdown = "$$" + "".join(r["text"] for r in runs).strip() + "$$"
     else:
@@ -513,6 +538,33 @@ def _tables(page: pymupdf.Page, lines: list[Line], mapper: FontMapper) -> list[t
     return out
 
 
+ROW_TOLERANCE_PT = 2.0
+
+
+def _baseline(line: Line) -> float:
+    """Đường cơ sở của span dài nhất; bbox bị kéo cao bởi dấu căn/tích phân không dùng được."""
+    spans = [s for s in line.spans if s.text.strip()] or list(line.spans)
+    main = max(spans, key=lambda s: len(s.text.strip()))
+    return float(main.origin[1])
+
+
+def _reading_order(lines: list[Line]) -> list[Line]:
+    """Sắp dòng theo hàng (baseline) từ trên xuống, trong cùng hàng từ trái sang phải.
+
+    Dòng có ký hiệu cao (căn, tích phân) có ``y0`` rất nhỏ nên sort theo ``y0`` làm nó
+    nhảy lên trước các dòng đứng trên nó; baseline không bị ảnh hưởng.
+    """
+    ordered = sorted(lines, key=lambda l: (_baseline(l), l.x0))
+    rows: list[list[Line]] = []
+    for line in ordered:
+        base = _baseline(line)
+        if rows and abs(base - _baseline(rows[-1][0])) <= ROW_TOLERANCE_PT:
+            rows[-1].append(line)
+        else:
+            rows.append([line])
+    return [l for row in rows for l in sorted(row, key=lambda l: l.x0)]
+
+
 def extract_page(
     page: pymupdf.Page,
     roles: FontRoles,
@@ -547,7 +599,7 @@ def extract_page(
                 )
             )
             continue
-        group.sort(key=lambda l: (round(l.y0, 1), l.x0))
+        group = _reading_order(group)
         rendered = [render_line(line, roles, mapper, gap_ratio=gap_ratio) for line in group]
         flags: list[str] = []
         bbox = (
@@ -564,13 +616,29 @@ def extract_page(
         else:
             kind = "text"
 
-        prose = _join_prose_lines(
-            [l for l, r in zip(group, rendered) if not r["display"]],
-            [r for r in rendered if not r["display"]],
-            roles,
-        )
-        displays = [r["markdown"] for r in rendered if r["display"]]
-        pieces = ([prose] if prose else []) + displays
+        # Giữ đúng thứ tự dòng trong block: các dòng văn xuôi liên tiếp được nối thành một
+        # đoạn, mỗi dòng công thức hiển thị là một đoạn riêng, đúng vị trí ban đầu.
+        pieces: list[str] = []
+        run_lines: list[Line] = []
+        run_rendered: list[dict[str, Any]] = []
+
+        def _flush_prose() -> None:
+            if run_lines:
+                text = _join_prose_lines(run_lines, run_rendered, roles)
+                if text:
+                    pieces.append(text)
+                run_lines.clear()
+                run_rendered.clear()
+
+        for line, data in zip(group, rendered):
+            if data["display"]:
+                _flush_prose()
+                if data["markdown"]:
+                    pieces.append(data["markdown"])
+            else:
+                run_lines.append(line)
+                run_rendered.append(data)
+        _flush_prose()
         markdown = "\n\n".join(p for p in pieces if p)
         if not markdown:
             continue
