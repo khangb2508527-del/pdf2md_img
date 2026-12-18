@@ -43,7 +43,10 @@ def server(env):
 
 
 def call(base, path, method="GET", body=None, headers=None):
-    req = urllib.request.Request(base + path, data=body, method=method, headers=headers or {})
+    request_headers = dict(headers or {})
+    if method.upper() == "POST" and "Origin" not in request_headers:
+        request_headers["Origin"] = base
+    req = urllib.request.Request(base + path, data=body, method=method, headers=request_headers)
     try:
         with urllib.request.urlopen(req, timeout=5) as res:
             return res.status, res.read()
@@ -157,6 +160,44 @@ def test_upload_health_and_books(env, server):
     assert status == 200 and json.loads(raw)["book"]["pages"] == 2
 
 
+def test_webui_rejects_dns_rebinding_and_cross_origin_posts(env, server):
+    body = b"%PDF-1.4\\n% blocked\\n"
+
+    status, raw = call(
+        server, "/api/upload?name=blocked.pdf", method="POST", body=body,
+        headers={"Content-Type": "application/pdf", "Host": "attacker.invalid"},
+    )
+    assert status == 403
+    assert "Host" in json.loads(raw)["error"]
+
+    status, raw = call(
+        server, "/api/upload?name=blocked.pdf", method="POST", body=body,
+        headers={"Content-Type": "application/pdf", "Origin": ""},
+    )
+    assert status == 403
+    assert "Origin" in json.loads(raw)["error"]
+
+    status, raw = call(
+        server, "/api/upload?name=blocked.pdf", method="POST", body=body,
+        headers={"Content-Type": "application/pdf", "Origin": "http://attacker.invalid"},
+    )
+    assert status == 403
+    assert "Origin" in json.loads(raw)["error"]
+
+    status, raw = call(server, "/api/health", headers={"Host": "attacker.invalid"})
+    assert status == 403
+    assert not (env / "data" / "inbox" / "blocked.pdf").exists()
+
+
+def test_webui_only_accepts_loopback_bind_hosts():
+    assert webui.is_loopback_host("127.0.0.1")
+    assert webui.is_loopback_host("::1")
+    assert webui.is_loopback_host("localhost")
+    assert not webui.is_loopback_host("0.0.0.0")
+    assert not webui.is_loopback_host("192.168.1.10")
+    assert not webui.is_loopback_host("attacker.invalid")
+
+
 def test_run_rejections_and_not_found(env, server):
     status, data = call_json(server, "/api/run", "POST", {"book_id": "ab", "stages": []})
     assert status == 400 and "ít nhất" in data["error"]
@@ -212,6 +253,34 @@ def _mkjob(job_id, stages):
             for name in stages
         ],
     }
+
+
+def test_cancel_job_cannot_terminate_another_active_job(env):
+    current = _mkjob("job-current", ["text"])
+    current["status"] = "running"
+    other = _mkjob("job-other", ["text"])
+    other["status"] = "running"
+    webui.JOBS[current["id"]] = current
+    webui.JOBS[other["id"]] = other
+
+    class FakeProcess:
+        pid = 123
+
+        def __init__(self):
+            self.terminated = False
+
+        def poll(self):
+            return None
+
+        def terminate(self):
+            self.terminated = True
+
+    process = FakeProcess()
+    webui.ACTIVE.update({"job_id": current["id"], "proc": process})
+
+    assert webui.cancel_job(other["id"]) is False
+    assert other.get("cancel_requested") is None
+    assert process.terminated is False
 
 
 def test_execute_job_co_canh_bao_van_tiep_tuc(env, monkeypatch):
