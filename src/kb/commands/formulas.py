@@ -199,25 +199,49 @@ def cmd_describe(cfg: Config, args: argparse.Namespace) -> int:
 
 
 def cmd_formulas(cfg: Config, args: argparse.Namespace) -> int:
+    from collections import Counter
+
     from ..core.paths import book_work_dir
-    from ..core.schema import write_json, write_jsonl
+    from ..core.schema import read_json, read_jsonl, write_json, write_jsonl
+    from ..core.artifacts import merge_page_scoped_rows
     from ..pdf2md.equations import extract_equations
 
     profile = load_profile(args.book)
     pdf = str(profile.get("source_path") or "")
     if not pdf or not Path(pdf).exists():
         raise ProbeError(f"Không thấy PDF gốc của {args.book}: {pdf!r}")
+    source_sha256 = str(profile.get("source_sha256") or "")
+    page_numbers = _parse_pages(args.pages)
     mapping, _ = load_fontmap(args.book)
     result = extract_equations(
         pdf,
         book_id=args.book,
-        page_numbers=_parse_pages(args.pages),
+        page_numbers=page_numbers,
         fontmap=mapping,
     )
     work = book_work_dir(args.book)
     path = work / "equations.v1.jsonl"
     summary = work / "s4.summary.json"
-    write_jsonl(path, result["equations"])
+    old_summary = read_json(summary) if summary.exists() else {}
+    old_equations = read_jsonl(path) if path.exists() else []
+    updated_equations = [
+        {**row, "source_sha256": source_sha256}
+        for row in result["equations"]
+    ]
+    equations = merge_page_scoped_rows(
+        old_equations,
+        updated_equations,
+        selected_pages=page_numbers,
+        source_sha256=source_sha256,
+        previous_source_sha256=old_summary.get("source_sha256"),
+    )
+    result["equations"] = equations
+    result["total"] = len(equations)
+    result["by_kind"] = dict(Counter(str(row.get("kind")) for row in equations))
+    result["by_priority"] = dict(Counter(str(row.get("priority")) for row in equations))
+    result["source_sha256"] = source_sha256
+    result["partial_update"] = page_numbers is not None
+    write_jsonl(path, equations)
     write_json(summary, {k: v for k, v in result.items() if k != "equations"})
     if args.json:
         _print_json({k: v for k, v in result.items() if k != "equations"})
