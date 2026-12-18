@@ -1,0 +1,51 @@
+"""Helpers for safe, page-scoped artifact updates."""
+from __future__ import annotations
+
+from typing import Any, Iterable
+
+
+def merge_page_scoped_rows(
+    existing_rows: Iterable[dict[str, Any]],
+    updated_rows: Iterable[dict[str, Any]],
+    *,
+    selected_pages: Iterable[int] | None,
+    source_sha256: str,
+    previous_source_sha256: str | None,
+) -> list[dict[str, Any]]:
+    """Replace selected pages while preserving other pages only for the same source.
+
+    A missing or different prior source hash deliberately disables preservation.
+    Passing selected_pages=None means a full-book replacement.
+    """
+    updated = [dict(row) for row in updated_rows]
+    if selected_pages is None:
+        return _ordered(updated)
+
+    selected = {int(page) for page in selected_pages}
+    if not selected or not source_sha256 or previous_source_sha256 != source_sha256:
+        return _ordered(updated)
+
+    kept = [
+        dict(row)
+        for row in existing_rows
+        if int(row.get("page") or 0) not in selected
+    ]
+    return _ordered([*kept, *updated])
+
+
+def _ordered(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    def key(row: dict[str, Any]) -> tuple[Any, ...]:
+        page = int(row.get("page") or 0)
+        order = row.get("block")
+        if order is None:
+            order = row.get("index")
+        if order is None:
+            order = row.get("priority")
+        if order is None:
+            order = 0
+        bbox = row.get("bbox") or []
+        y = float(bbox[1]) if len(bbox) > 1 else 0.0
+        identifier = str(row.get("eq_id") or row.get("fig_id") or "")
+        return page, int(order), y, identifier
+
+    return sorted(rows, key=key)
