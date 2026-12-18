@@ -101,6 +101,8 @@ def test_same_page_section_headings_are_anchored_to_their_text_blocks():
                 "chapter_id": "part-1-ch01",
                 "section_id": None,
                 "section_ids": ["part-1-ch01-sec01", "part-1-ch01-sec02"],
+                "section_start_ids": ["part-1-ch01-sec01", "part-1-ch01-sec02"],
+                "section_anchor_required": True,
                 "section_ambiguous": True,
             }
         ],
