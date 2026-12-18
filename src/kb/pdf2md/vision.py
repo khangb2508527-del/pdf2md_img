@@ -402,7 +402,7 @@ def run_equations(
             requests += 1
             rows = []
             for eq in group:
-                prev = int((history.get(str(eq["eq_id"])) or {}).get("attempts") or 0)
+                prev = int((history.get(str(eq["input_fingerprint"])) or {}).get("attempts") or 0)
                 rows.append(
                     {
                         "eq_id": eq["eq_id"],
@@ -416,7 +416,7 @@ def run_equations(
                         "generated_at": utc_iso(),
                     }
                 )
-                history[str(eq["eq_id"])] = rows[-1]
+                history[str(eq["input_fingerprint"])] = rows[-1]
             _append_jsonl(out_path, rows)
             results.extend(rows)
             if progress:
@@ -456,7 +456,7 @@ def run_equations(
                     flags.append("unverified")
                 else:
                     final_latex = ""
-            prev_attempts = int((history.get(str(eq["eq_id"])) or {}).get("attempts") or 0)
+            prev_attempts = int((history.get(str(eq["input_fingerprint"])) or {}).get("attempts") or 0)
             rows.append(
                 {
                     "eq_id": eq["eq_id"],
