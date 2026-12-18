@@ -88,6 +88,8 @@ def test_merge_can_filter_chapters(tmp_path):
             "sections": [],
         }
     ]
+    # Seed both chapter artifacts with a full merge, then rerun only chapter 2.
+    merge_book(book, BLOCKS, library_dir=tmp_path)
     result = merge_book(book, BLOCKS, chapters={2}, library_dir=tmp_path)
     assert result["chapters"] == 1
     root = tmp_path / "physics" / "demo"
