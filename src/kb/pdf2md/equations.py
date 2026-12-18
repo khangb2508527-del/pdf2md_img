@@ -325,6 +325,12 @@ def extract_equations(
 ) -> dict[str, Any]:
     from .textmath import extract_page, detect_repeated_lines
 
+    source_sha256 = sha256_file(pdf)
+    stage_fingerprint = artifact_fingerprint(
+        "equation-extraction",
+        {"fontmap": fontmap or {}, "pymupdf_version": pymupdf.VersionBind},
+        version="equation-extractor-v2",
+    )
     doc = pymupdf.open(pdf)
     roles = FontRoles.from_doc(doc)
     mapper = FontMapper(fontmap or {}, body_is=roles.is_body)
@@ -348,6 +354,8 @@ def extract_equations(
         for index, eq in enumerate(page_eq, start=1):
             eq["eq_id"] = f"{book_id}:p{pn}:e{index:03d}"
             eq["page"] = pn
+            eq["source_sha256"] = source_sha256
+            eq["stage_fingerprint"] = stage_fingerprint
             equations.append(eq)
     equations.sort(key=lambda e: (e["page"], e["priority"], e["bbox"][1]))
     doc.close()
@@ -355,6 +363,8 @@ def extract_equations(
         "schema_version": "equations.v1",
         "book_id": book_id,
         "pdf": pdf,
+        "source_sha256": source_sha256,
+        "stage_fingerprint": stage_fingerprint,
         "page_count": page_count,
         "selected_pages": selected,
         "total": len(equations),
