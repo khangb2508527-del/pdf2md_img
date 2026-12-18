@@ -51,6 +51,7 @@ def qa_chunks(chunks: Iterable[dict[str, Any]], *, max_tokens: int = 1200) -> di
             issues[cid] = flags
     return {
         "chunks": len(chunks),
+        "no_chunks": not chunks,
         "needs_review": needs_review,
         "low_confidence": low_conf,
         "unresolved_glyph": unresolved,
@@ -60,7 +61,7 @@ def qa_chunks(chunks: Iterable[dict[str, Any]], *, max_tokens: int = 1200) -> di
         "flagged_chunks": len(issues),
         "issues": issues,
         # QA is fail-closed: every reported issue requires resolution or an explicit waiver.
-        "ok": not issues,
+        "ok": bool(chunks) and not issues,
     }
 
 
