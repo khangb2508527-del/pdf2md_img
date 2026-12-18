@@ -8,6 +8,8 @@ from typing import Any, Iterable, Iterator
 
 import pymupdf
 
+from .captions import CAPTION_NUMBER as CAPTION
+
 pymupdf.TOOLS.mupdf_display_errors(False)
 
 BODY_FONTS = (
@@ -15,8 +17,6 @@ BODY_FONTS = (
     r"Helvetica|Times|Arial|Calibri|Cambria|Garamond|Palatino|VNI|VnTime|\.Vn)"
 )
 LEGACY_VN = re.compile(r"^(VNI|VnTime|\.Vn)")
-# Keep page classification in sync with the figure extractor's caption grammar.
-from .captions import CAPTION_NUMBER as CAPTION
 
 
 def strip_subset(name: str) -> str:
