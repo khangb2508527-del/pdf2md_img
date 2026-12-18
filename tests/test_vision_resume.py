@@ -171,3 +171,43 @@ def test_vision_refuses_candidates_bound_to_another_pdf(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="not bound to the current PDF"):
         vision.run_equations(str(pdf), book_id="b", client=FakeClient())
 
+
+
+
+class FakePageClient:
+    def __init__(self, markdown):
+        self.markdown = markdown
+        self.calls = 0
+
+    def vision_json(self, images, prompt, **kwargs):
+        self.calls += 1
+        return {"markdown": self.markdown, "confidence": 0.95, "flags": []}
+
+
+def test_page_vision_resume_and_blocks_are_invalidated_for_replaced_pdf(tmp_path, monkeypatch):
+    work, pdf, sha_a = _setup(tmp_path, monkeypatch, n=1)
+    client_a = FakePageClient("Vision text from A")
+    first = vision.run_pages(str(pdf), book_id="b", client=client_a, page_numbers=[1])
+    assert first["done_after"] == 1
+    assert client_a.calls == 1
+
+    sha_b = _make_pdf(pdf, "Page content from B")
+    write_json(
+        work / "profile.v1.json",
+        {"book_id": "b", "source_path": str(pdf), "source_sha256": sha_b},
+    )
+    client_b = FakePageClient("Vision text from B")
+    second = vision.run_pages(str(pdf), book_id="b", client=client_b, page_numbers=[1])
+
+    assert second["done_before"] == 0
+    assert second["done_after"] == 1
+    assert client_b.calls == 1
+    blocks_summary = vision.write_page_blocks("b")
+    assert blocks_summary["source_sha256"] == sha_b
+    blocks = [
+        json.loads(line)
+        for line in (work / "vision_blocks.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    assert [row["markdown"] for row in blocks] == ["Vision text from B"]
+    assert blocks[0]["source_sha256"] == sha_b
+    assert sha_a != sha_b
