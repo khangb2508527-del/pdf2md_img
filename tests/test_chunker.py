@@ -126,3 +126,50 @@ def test_verify_detects_content_hash_mismatch():
 def test_chunks_json_serializable():
     chunks = chunk_book(_book(), BLOCKS)
     json.dumps(chunks)
+
+
+
+def test_same_page_ambiguous_sections_are_only_assigned_after_text_anchor_match():
+    book = {
+        **_book(),
+        "page_map": [
+            {
+                "page": 1,
+                "chapter_id": "ch01",
+                "section_id": None,
+                "section_ids": ["ch01-sec01", "ch01-sec02"],
+                "section_ambiguous": True,
+            }
+        ],
+        "chapters": [
+            {
+                "chapter_id": "ch01",
+                "number": 1,
+                "title": "Motion",
+                "page_start": 1,
+                "page_end": 1,
+                "sections": [
+                    {"section_id": "ch01-sec01", "number": "1.1", "title": "Position", "page_start": 1, "page_end": 1},
+                    {"section_id": "ch01-sec02", "number": "1.2", "title": "Velocity", "page_start": 1, "page_end": 1},
+                ],
+            }
+        ],
+    }
+    blocks = [
+        {"page": 1, "block": 0, "kind": "text", "plain": "Text before a matched section", "markdown": "Unmapped text.", "confidence": 0.9, "flags": []},
+        {"page": 1, "block": 1, "kind": "text", "plain": "1.1 Position", "markdown": "1.1 Position", "confidence": 0.9, "flags": []},
+        {"page": 1, "block": 2, "kind": "text", "plain": "Text after position", "markdown": "Position details.", "confidence": 0.9, "flags": []},
+        {"page": 1, "block": 3, "kind": "text", "plain": "1.2 Velocity", "markdown": "1.2 Velocity", "confidence": 0.9, "flags": []},
+        {"page": 1, "block": 4, "kind": "text", "plain": "Text after velocity", "markdown": "Velocity details.", "confidence": 0.9, "flags": []},
+    ]
+
+    chunks = chunk_book(book, blocks, target_tokens=1000)
+
+    assert chunks[0]["section"] is None
+    assert "section_mapping_ambiguous" in chunks[0]["qa_flags"]
+    assert chunks[0]["needs_review"] is True
+    assert all(chunk["needs_review"] is False for chunk in chunks[1:])
+    assert chunks[1]["section"] == "ch01-sec01"
+    assert chunks[-1]["section"] == "ch01-sec02"
+    assert "§1.1" in chunks[1]["citation"]
+    assert "§1.2" in chunks[-1]["citation"]
