@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, fix/fail-closed-quality-gate]
 
 permissions:
   contents: read
