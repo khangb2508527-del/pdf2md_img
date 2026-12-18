@@ -139,8 +139,44 @@ def chunk_book(
     for chapter in book.get("chapters", []):
         for section in chapter.get("sections", []):
             sections_by_id[str(section.get("section_id"))] = {**section, "chapter": chapter}
-    active_section_by_chapter: dict[str, dict[str, Any]] = {}
-    ambiguous_pages_seen: set[tuple[str, int]] = set()
+    ambiguous_section_by_block: dict[int, dict[str, Any]] = {}
+    ambiguous_block_ids: set[int] = set()
+    for page, entry in page_map.items():
+        if not entry.get("section_ambiguous"):
+            continue
+        page_blocks = [block for block in ordered if int(block["page"]) == page]
+        candidates = [
+            sections_by_id[section_id]
+            for section_id in (entry.get("section_ids") or [])
+            if section_id in sections_by_id
+        ]
+        anchors = [
+            find_section_heading_block_index(page_blocks, candidate)
+            for candidate in candidates
+        ]
+        layout_is_unambiguous = (
+            bool(candidates)
+            and len(anchors) == len(candidates)
+            and all(anchor is not None for anchor in anchors)
+            and len(set(anchors)) == len(anchors)
+            and anchors == sorted(anchors)
+        )
+        if layout_is_unambiguous:
+            active_section = None
+            sections_at_anchor = {
+                int(anchor): candidate
+                for anchor, candidate in zip(anchors, candidates)
+                if anchor is not None
+            }
+            for index, block in enumerate(page_blocks):
+                if index in sections_at_anchor:
+                    active_section = sections_at_anchor[index]
+                if active_section is None:
+                    ambiguous_block_ids.add(id(block))
+                else:
+                    ambiguous_section_by_block[id(block)] = active_section
+        else:
+            ambiguous_block_ids.update(id(block) for block in page_blocks)
 
     ordered = sorted(blocks, key=lambda b: (int(b["page"]), int(b.get("block", 0))))
     chunks: list[dict[str, Any]] = []
@@ -214,27 +250,9 @@ def chunk_book(
             chapter = chapters.get(entry.get("chapter_id")) or {}
             chapter_id = str(chapter.get("chapter_id") or "")
             if entry.get("section_ambiguous"):
-                page_key = (chapter_id, page)
-                if page_key not in ambiguous_pages_seen:
-                    active_section_by_chapter.pop(chapter_id, None)
-                    ambiguous_pages_seen.add(page_key)
-                candidates = [
-                    sections_by_id[section_id]
-                    for section_id in (entry.get("section_ids") or [])
-                    if section_id in sections_by_id
-                ]
-                matched = [
-                    candidate
-                    for candidate in candidates
-                    if find_section_heading_block_index([block], candidate) == 0
-                ]
-                if len(matched) == 1:
-                    section = matched[0]
-                    active_section_by_chapter[chapter_id] = section
-                else:
-                    section = active_section_by_chapter.get(chapter_id)
-                    if section is None:
-                        block["_section_mapping_ambiguous"] = True
+                section = ambiguous_section_by_block.get(id(block))
+                if id(block) in ambiguous_block_ids:
+                    block["_section_mapping_ambiguous"] = True
             else:
                 section = sections_by_id.get(str(entry.get("section_id"))) if entry.get("section_id") else None
                 if section is not None:
