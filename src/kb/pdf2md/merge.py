@@ -205,8 +205,8 @@ def chapter_markdown(
                 continue
             if kind == "figure_label":
                 continue
-            if kind in ("math",) and not markdown.startswith("$"):
-                markdown = f"$\n{markdown}\n$"
+            if kind in ("math",) and not markdown.startswith("$$"):
+                markdown = f"$$\n{markdown}\n$$"
             if block.get("confidence", 1.0) < 0.7:
                 flags = ", ".join(block.get("flags") or [])
                 lines.append(f"<!-- trang {page}, khối {block.get('block')}: confidence thấp; {flags} -->")
