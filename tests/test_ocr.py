@@ -138,10 +138,17 @@ def test_ocr_cache_invalidates_when_dpi_or_language_settings_change(tmp_path, mo
     assert first["todo_before"] == second["todo_before"] == third["todo_before"] == 1
     assert len(calls) == 3
     fps = [
-        json.loads(line)["stage_fingerprint"]
-        for line in (work / "ocr.v1.jsonl").read_text(encoding="utf-8").splitlines()
+        first["stage_fingerprint"],
+        second["stage_fingerprint"],
+        third["stage_fingerprint"],
     ]
     assert len(set(fps)) == 3
+    cached = [
+        json.loads(line)
+        for line in (work / "ocr.v1.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    assert len(cached) == 1
+    assert cached[0]["stage_fingerprint"] == third["stage_fingerprint"]
 
 
 def test_ocr_blocks_reject_sidecars_from_another_source_and_respect_off_mode(tmp_path, monkeypatch):
