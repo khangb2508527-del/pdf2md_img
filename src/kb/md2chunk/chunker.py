@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from ..core.schema import canonical_json, sha256_text, utc_iso, write_json, write_jsonl
+from ..pdf2md.anchors import find_section_heading_block_index
 
 TYPE_PATTERNS = [
     ("example", re.compile(r"^(Example|Ví dụ|Ví dụ\s+\d)", re.IGNORECASE)),
@@ -138,6 +139,8 @@ def chunk_book(
     for chapter in book.get("chapters", []):
         for section in chapter.get("sections", []):
             sections_by_id[str(section.get("section_id"))] = {**section, "chapter": chapter}
+    active_section_by_chapter: dict[str, dict[str, Any]] = {}
+    ambiguous_pages_seen: set[tuple[str, int]] = set()
 
     ordered = sorted(blocks, key=lambda b: (int(b["page"]), int(b.get("block", 0))))
     chunks: list[dict[str, Any]] = []
@@ -209,7 +212,33 @@ def chunk_book(
         else:
             entry = page_map.get(page) or {}
             chapter = chapters.get(entry.get("chapter_id")) or {}
-            section = sections_by_id.get(str(entry.get("section_id"))) if entry.get("section_id") else None
+            chapter_id = str(chapter.get("chapter_id") or "")
+            if entry.get("section_ambiguous"):
+                page_key = (chapter_id, page)
+                if page_key not in ambiguous_pages_seen:
+                    active_section_by_chapter.pop(chapter_id, None)
+                    ambiguous_pages_seen.add(page_key)
+                candidates = [
+                    sections_by_id[section_id]
+                    for section_id in (entry.get("section_ids") or [])
+                    if section_id in sections_by_id
+                ]
+                matched = [
+                    candidate
+                    for candidate in candidates
+                    if find_section_heading_block_index([block], candidate) == 0
+                ]
+                if len(matched) == 1:
+                    section = matched[0]
+                    active_section_by_chapter[chapter_id] = section
+                    block["_section_mapping_ambiguous"] = False
+                else:
+                    section = None
+                    block["_section_mapping_ambiguous"] = True
+            else:
+                section = sections_by_id.get(str(entry.get("section_id"))) if entry.get("section_id") else None
+                if section is not None:
+                    active_section_by_chapter[chapter_id] = section
         key = (chapter.get("chapter_id"), (section or {}).get("section_id"))
         text = str(block.get("markdown") or "").strip()
         if not text or block.get("kind") == "figure_label":
@@ -228,6 +257,8 @@ def chunk_book(
         for piece in pieces:
             tokens = estimate_tokens(piece)
             piece_flags = list(block.get("flags") or [])
+            if block.get("_section_mapping_ambiguous"):
+                piece_flags.append("section_mapping_ambiguous")
             if tokens > max_tokens:
                 piece_flags.append("oversize_atom")
             if current["parts"] and current["tokens"] + tokens > target_tokens:
