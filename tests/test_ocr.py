@@ -137,7 +137,7 @@ def test_ocr_cache_invalidates_when_dpi_or_language_settings_change(tmp_path, mo
     fourth = ocr.run_ocr(pdf, book_id="book", pages=[1], langs="vie", psm=11)
 
     assert first["todo_before"] == second["todo_before"] == third["todo_before"] == fourth["todo_before"] == 1
-    assert len(calls) == 3
+    assert len(calls) == 4
     fps = [
         first["stage_fingerprint"],
         second["stage_fingerprint"],
