@@ -1,7 +1,12 @@
 from __future__ import annotations
 
+import json
+from types import SimpleNamespace
+
+import pytest
 import yaml
 
+from kb.core.errors import ProbeError
 from kb.core.schema import sha256_file, write_json
 from kb.pdf2md import fontmap
 
@@ -93,3 +98,78 @@ def test_suggested_yaml_records_source_sha256():
         mapping={},
     )
     assert "source_sha256: abc123" in text
+
+
+
+def test_calibrate_requires_matching_census_and_writes_source_sha(tmp_path, monkeypatch):
+    from kb.commands import formulas
+    from kb.core import paths
+
+    pdf = tmp_path / "lesson.pdf"
+    pdf.write_text("current PDF", encoding="utf-8")
+    sha = sha256_file(pdf)
+    data_dir = tmp_path / "data" / "fontcensus"
+    data_dir.mkdir(parents=True)
+    pairs_path = data_dir / "lesson.pairs.json"
+    census_path = data_dir / "lesson.census.json"
+    pairs = [["WWDOC01", "5", 3]]
+    pairs_path.write_text(json.dumps(pairs), encoding="utf-8")
+    census_path.write_text(
+        json.dumps({
+            "pdf": str(pdf.resolve()),
+            "source_sha256": sha,
+            "pairs": [{"font": "WWDOC01", "char": "5", "count": 3}],
+        }),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(
+        formulas,
+        "load_profile",
+        lambda _book: {"source_path": str(pdf), "source_sha256": sha},
+    )
+    config_dir = tmp_path / "configs"
+    monkeypatch.setattr(paths, "CONFIG_DIR", config_dir)
+
+    formulas.cmd_fontmap(
+        None,
+        SimpleNamespace(action="calibrate", book="lesson", pairs=str(pairs_path)),
+    )
+
+    suggested = config_dir / "fontmaps" / "lesson.suggested.yaml"
+    payload = yaml.safe_load(suggested.read_text(encoding="utf-8"))
+    assert payload["source_sha256"] == sha
+    assert payload["book_id"] == "lesson"
+
+
+def test_calibrate_rejects_pairs_from_different_source(tmp_path, monkeypatch):
+    from kb.commands import formulas
+    from kb.core import paths
+
+    pdf = tmp_path / "lesson.pdf"
+    pdf.write_text("current PDF", encoding="utf-8")
+    sha = sha256_file(pdf)
+    data_dir = tmp_path / "data" / "fontcensus"
+    data_dir.mkdir(parents=True)
+    pairs_path = data_dir / "lesson.pairs.json"
+    census_path = data_dir / "lesson.census.json"
+    pairs_path.write_text(json.dumps([["WWDOC01", "5", 3]]), encoding="utf-8")
+    census_path.write_text(
+        json.dumps({
+            "pdf": str(pdf.resolve()),
+            "source_sha256": "old-pdf-sha",
+            "pairs": [{"font": "WWDOC01", "char": "5", "count": 3}],
+        }),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(
+        formulas,
+        "load_profile",
+        lambda _book: {"source_path": str(pdf), "source_sha256": sha},
+    )
+    monkeypatch.setattr(paths, "CONFIG_DIR", tmp_path / "configs")
+
+    with pytest.raises(ProbeError, match="không thuộc PDF"):
+        formulas.cmd_fontmap(
+            None,
+            SimpleNamespace(action="calibrate", book="lesson", pairs=str(pairs_path)),
+        )
