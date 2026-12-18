@@ -85,8 +85,8 @@ def test_partial_run_rejects_rows_outside_selected_pages():
             selected_pages=[2],
             source_sha256="same",
             previous_source_sha256="same",
-        stage_fingerprint="stage-a",
-        previous_stage_fingerprint="stage-a",
+            stage_fingerprint="stage-a",
+            previous_stage_fingerprint="stage-a",
         )
 
 
