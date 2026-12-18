@@ -92,7 +92,9 @@ def test_suggested_yaml_records_source_sha256():
         "pairs": [{"font": "WWDOC01", "char": "5", "count": 3}],
         "contexts": [{"font": "WWDOC01", "char": "5", "page": 1, "line": "x = 5"}],
     }
-    text = fontmap.suggested_yaml(
+    from kb.pdf2md.fontcensus import suggested_yaml
+
+    text = suggested_yaml(
         "lesson",
         census=census,
         mapping={},
