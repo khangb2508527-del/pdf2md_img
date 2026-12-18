@@ -39,7 +39,9 @@ jobs:
           import json
           from pathlib import Path
 
-          report_path = Path("data/batch/batch_demo/report.json")
+          report_paths = sorted(Path("data/batch").glob("*/report.json"))
+          assert len(report_paths) == 1, report_paths
+          report_path = report_paths[0]
           report = json.loads(report_path.read_text(encoding="utf-8"))
           assert report["files"] == 3, report
           assert report["errors"] == 0, report
@@ -48,5 +50,33 @@ jobs:
           assert pdf["blocks"] > 0, pdf
           assert pdf["chunks"] > 0, pdf
           assert pdf["verify_problems"] == 0, pdf
-          print(json.dumps({"sample_pdf": pdf, "report": str(report_path)}, ensure_ascii=False, indent=2))
+
+          work = Path("data/work") / pdf["book_id"]
+          profile = json.loads((work / "profile.v1.json").read_text(encoding="utf-8"))
+          book = json.loads((work / "book.v1.json").read_text(encoding="utf-8"))
+          violations = []
+          for page in profile["pages"]:
+              chars = int(page.get("chars") or 0)
+              if page.get("class") == "BLANK" and chars > 10:
+                  violations.append(f"page {page['page']}: BLANK with {chars} text-layer chars")
+          if book.get("status") == "flagged" and pdf.get("release") in ("auto_clean", "verified"):
+              violations.append(
+                  f"structure is flagged ({book.get('flags')}) but release is {pdf.get('release')}"
+              )
+          if book.get("status") == "flagged" and pdf.get("status") == "ok":
+              violations.append("batch status is ok although book structure is flagged")
+
+          diagnostics = {
+              "pdf": pdf,
+              "book_status": book.get("status"),
+              "book_flags": book.get("flags"),
+              "page_classes": [
+                  {"page": row["page"], "class": row["class"], "chars": row["chars"]}
+                  for row in profile["pages"]
+              ],
+              "violations": violations,
+              "report": str(report_path),
+          }
+          print(json.dumps(diagnostics, ensure_ascii=False, indent=2))
+          assert not violations, json.dumps(diagnostics, ensure_ascii=False)
           PY
