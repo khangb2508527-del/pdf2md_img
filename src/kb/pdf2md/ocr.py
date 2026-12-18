@@ -351,9 +351,12 @@ def ocr_blocks(
     silently reintroduced; page-Vision blocks remain separately source-checked.
     """
     work = book_work_dir(book_id)
-    current_sha = source_sha256 or active_source_sha256(book_id)
-    if not current_sha:
+    active_sha = active_source_sha256(book_id)
+    # Never trust a caller-supplied hash without checking it against the
+    # current profile and re-hashing the profile's source file.
+    if not active_sha or (source_sha256 is not None and source_sha256 != active_sha):
         return []
+    current_sha = active_sha
 
     rows: list[dict[str, Any]] = []
     sources = []
