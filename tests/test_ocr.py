@@ -1,9 +1,12 @@
 """Test OCR: parser TSV và (nếu có) chạy Tesseract cục bộ."""
 from __future__ import annotations
 
+import json
+
 import pymupdf
 import pytest
 
+from kb.core.schema import sha256_file, write_json
 from kb.pdf2md import ocr
 
 
@@ -39,3 +42,130 @@ def test_ocr_real_page_has_text(tmp_path):
     result = ocr.ocr_image(image, langs="eng", psm=6)
     assert result["confidence"] > 0.5
     assert "physics" in result["text"].lower()
+
+
+
+def _make_pdf(path, text):
+    doc = pymupdf.open()
+    page = doc.new_page()
+    page.insert_text((72, 100), text, fontsize=12)
+    doc.save(str(path))
+    doc.close()
+    return sha256_file(path)
+
+
+def _seed_profile(work, pdf, source_sha):
+    write_json(
+        work / "profile.v1.json",
+        {
+            "book_id": "book",
+            "source_path": str(pdf),
+            "source_sha256": source_sha,
+        },
+    )
+
+
+def _mock_ocr_engine(monkeypatch, tmp_path, output):
+    calls = []
+    monkeypatch.setattr(ocr, "tesseract_exe", lambda: "tesseract-test")
+    monkeypatch.setattr(ocr, "resolve_langs", lambda requested, exe=None: requested)
+    monkeypatch.setattr(
+        ocr,
+        "_tesseract_identity",
+        lambda exe, langs: {"version": "tesseract-test-1", "traineddata_sha256": {}},
+    )
+
+    def fake_render(pdf, page, target, dpi=300):
+        target = __import__("pathlib").Path(target)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(b"rendered-page")
+        return target
+
+    def fake_ocr_image(image, *, langs, psm, exe):
+        calls.append((str(image), langs, psm))
+        return {"text": output[0], "confidence": 0.95, "words": 1, "langs": langs}
+
+    monkeypatch.setattr(ocr, "render_page", fake_render)
+    monkeypatch.setattr(ocr, "ocr_image", fake_ocr_image)
+    return calls
+
+
+def test_ocr_cache_does_not_reuse_same_page_from_replaced_pdf(tmp_path, monkeypatch):
+    work = tmp_path / "work"
+    work.mkdir()
+    monkeypatch.setattr(ocr, "book_work_dir", lambda _book_id: work)
+    pdf = tmp_path / "same-name.pdf"
+    sha_a = _make_pdf(pdf, "Document A")
+    _seed_profile(work, pdf, sha_a)
+    output = ["OCR from document A"]
+    calls = _mock_ocr_engine(monkeypatch, tmp_path, output)
+
+    first = ocr.run_ocr(pdf, book_id="book", pages=[1], langs="eng")
+    assert first["todo_before"] == 1
+    assert len(calls) == 1
+    assert ocr.ocr_blocks("book")[0]["markdown"] == "OCR from document A"
+
+    sha_b = _make_pdf(pdf, "Document B is a different source")
+    _seed_profile(work, pdf, sha_b)
+    output[0] = "OCR from document B"
+    second = ocr.run_ocr(pdf, book_id="book", pages=[1], langs="eng")
+
+    assert second["todo_before"] == 1
+    assert len(calls) == 2
+    rows = [json.loads(line) for line in (work / "ocr.v1.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert rows[-1]["source_sha256"] == sha_b
+    assert ocr.ocr_blocks("book")[0]["markdown"] == "OCR from document B"
+
+
+def test_ocr_cache_invalidates_when_dpi_or_language_settings_change(tmp_path, monkeypatch):
+    work = tmp_path / "work"
+    work.mkdir()
+    monkeypatch.setattr(ocr, "book_work_dir", lambda _book_id: work)
+    pdf = tmp_path / "settings.pdf"
+    sha = _make_pdf(pdf, "Same PDF, changed OCR configuration")
+    _seed_profile(work, pdf, sha)
+    calls = _mock_ocr_engine(monkeypatch, tmp_path, ["OCR result"])
+    
+    first = ocr.run_ocr(pdf, book_id="book", pages=[1], langs="eng", dpi=300)
+    second = ocr.run_ocr(pdf, book_id="book", pages=[1], langs="eng", dpi=600)
+    third = ocr.run_ocr(pdf, book_id="book", pages=[1], langs="vie")
+
+    assert first["todo_before"] == second["todo_before"] == third["todo_before"] == 1
+    assert len(calls) == 3
+    fps = [
+        json.loads(line)["stage_fingerprint"]
+        for line in (work / "ocr.v1.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    assert len(set(fps)) == 3
+
+
+def test_ocr_blocks_reject_sidecars_from_another_source_and_respect_off_mode(tmp_path, monkeypatch):
+    work = tmp_path / "work"
+    work.mkdir()
+    monkeypatch.setattr(ocr, "book_work_dir", lambda _book_id: work)
+    from kb.core import provenance
+    monkeypatch.setattr(provenance, "book_work_dir", lambda _book_id: work)
+    pdf = tmp_path / "active.pdf"
+    sha = _make_pdf(pdf, "Active source")
+    _seed_profile(work, pdf, sha)
+
+    write_json(work / "ocr.summary.json", {"source_sha256": sha, "stage_fingerprint": "ocr-fp"})
+    write_json(work / "vision_blocks.summary.json", {"source_sha256": sha, "stage_fingerprint": "vision-fp"})
+    write_json(
+        work / "unused.json",
+        {"note": "fixture"},
+    )
+    (work / "ocr_blocks.jsonl").write_text(
+        json.dumps({"page": 1, "markdown": "stale OCR", "source_sha256": "old", "stage_fingerprint": "ocr-fp"}) + "\n"
+        + json.dumps({"page": 1, "markdown": "current OCR", "source_sha256": sha, "stage_fingerprint": "ocr-fp"}) + "\n",
+        encoding="utf-8",
+    )
+    (work / "vision_blocks.jsonl").write_text(
+        json.dumps({"page": 1, "markdown": "current Vision", "source_sha256": sha, "stage_fingerprint": "vision-fp"}) + "\n",
+        encoding="utf-8",
+    )
+
+    combined = ocr.ocr_blocks("book", source_sha256=sha, include_ocr=True)
+    assert [row["markdown"] for row in combined] == ["current OCR", "current Vision"]
+    vision_only = ocr.ocr_blocks("book", source_sha256=sha, include_ocr=False)
+    assert [row["markdown"] for row in vision_only] == ["current Vision"]
