@@ -173,7 +173,7 @@ def test_vision_refuses_candidates_bound_to_another_pdf(tmp_path, monkeypatch):
     ]
     candidates[0]["source_sha256"] = "not-the-current-sha"
     (work / "equations.v1.jsonl").write_text(
-        json.dumps(candidates[0]) + "\\n", encoding="utf-8"
+        json.dumps(candidates[0]) + "\n", encoding="utf-8"
     )
 
     with pytest.raises(ValueError, match="not bound to the current PDF"):
