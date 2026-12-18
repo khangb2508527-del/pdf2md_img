@@ -95,6 +95,8 @@ def test_ocr_cache_does_not_reuse_same_page_from_replaced_pdf(tmp_path, monkeypa
     work = tmp_path / "work"
     work.mkdir()
     monkeypatch.setattr(ocr, "book_work_dir", lambda _book_id: work)
+    from kb.core import provenance
+    monkeypatch.setattr(provenance, "book_work_dir", lambda _book_id: work)
     pdf = tmp_path / "same-name.pdf"
     sha_a = _make_pdf(pdf, "Document A")
     _seed_profile(work, pdf, sha_a)
@@ -122,6 +124,8 @@ def test_ocr_cache_invalidates_when_dpi_or_language_settings_change(tmp_path, mo
     work = tmp_path / "work"
     work.mkdir()
     monkeypatch.setattr(ocr, "book_work_dir", lambda _book_id: work)
+    from kb.core import provenance
+    monkeypatch.setattr(provenance, "book_work_dir", lambda _book_id: work)
     pdf = tmp_path / "settings.pdf"
     sha = _make_pdf(pdf, "Same PDF, changed OCR configuration")
     _seed_profile(work, pdf, sha)
