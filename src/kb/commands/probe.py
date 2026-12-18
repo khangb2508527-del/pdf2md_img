@@ -245,6 +245,8 @@ def cmd_pages(cfg: Config, args: argparse.Namespace) -> int:
 
 
 def cmd_text(cfg: Config, args: argparse.Namespace) -> int:
+    import pymupdf
+
     from ..core.paths import book_work_dir
     from ..core.schema import read_json, read_jsonl, write_json, write_jsonl
     from ..core.artifacts import artifact_fingerprint, merge_page_scoped_rows
@@ -258,7 +260,7 @@ def cmd_text(cfg: Config, args: argparse.Namespace) -> int:
     text_config = cfg.text_cfg(args.book)
     stage_fingerprint = artifact_fingerprint(
         "text",
-        config={"text": text_config, "fontmap": mapping},
+        config={"text": text_config, "fontmap": mapping, "pymupdf_version": pymupdf.VersionBind},
         version="text-extractor-v1",
     )
     page_numbers = None
