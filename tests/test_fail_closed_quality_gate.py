@@ -99,3 +99,10 @@ def test_release_flags_book_structure_and_blank_page_with_text():
     reasons = report["chapters"][0]["reasons"]
     assert any(reason.startswith("blank_with_text_pages:") for reason in reasons)
     assert any(reason.startswith("book_structure_flagged:") for reason in reasons)
+
+
+def test_qa_fails_when_no_chunks_were_extracted():
+    report = qa_chunks([])
+
+    assert report["ok"] is False
+    assert report["no_chunks"] is True
