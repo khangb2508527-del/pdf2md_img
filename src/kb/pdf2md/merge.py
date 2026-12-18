@@ -47,24 +47,59 @@ def _inter(a: list[float], b: list[float]) -> float:
 
 
 def load_vision_equations(book_id: str) -> dict[int, list[dict[str, Any]]]:
-    """Kết quả S6 (vision.v1.jsonl): dòng mới nhất theo eq_id, chỉ lấy dòng có LaTeX."""
-    path = book_work_dir(book_id) / "vision.v1.jsonl"
-    latest: dict[str, dict[str, Any]] = {}
-    if not path.exists():
+    """Load only Vision rows bound to the active PDF and current equation candidates."""
+    work = book_work_dir(book_id)
+    source_sha256 = active_source_sha256(book_id)
+    vision_path = work / "vision.v1.jsonl"
+    equation_path = work / "equations.v1.jsonl"
+    summary_path = work / "s6.summary.json"
+    if (
+        not source_sha256
+        or not vision_path.is_file()
+        or not equation_path.is_file()
+        or not summary_path.is_file()
+    ):
         return {}
-    for line in path.read_text(encoding="utf-8").splitlines():
+
+    summary = read_json(summary_path)
+    stage_fingerprint = str(summary.get("stage_fingerprint") or "")
+    if summary.get("source_sha256") != source_sha256 or not stage_fingerprint:
+        return {}
+
+    expected_inputs: set[str] = set()
+    for equation in read_jsonl(equation_path):
+        if equation.get("source_sha256") != source_sha256:
+            continue
+        expected_inputs.add(
+            vision_equation_input_fingerprint(
+                equation,
+                source_sha256=source_sha256,
+                stage_fingerprint=stage_fingerprint,
+            )
+        )
+
+    latest: dict[str, dict[str, Any]] = {}
+    for line in vision_path.read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
         try:
             row = json.loads(line)
         except json.JSONDecodeError:
             continue
-        if row.get("eq_id"):
-            latest[str(row["eq_id"])] = row
+        input_fingerprint = str(row.get("input_fingerprint") or "")
+        if (
+            input_fingerprint in expected_inputs
+            and row.get("source_sha256") == source_sha256
+            and row.get("stage_fingerprint") == stage_fingerprint
+        ):
+            latest[input_fingerprint] = row
+
     out: dict[int, list[dict[str, Any]]] = {}
     for row in latest.values():
         if str(row.get("latex") or "").strip() and row.get("bbox"):
             out.setdefault(int(row["page"]), []).append(row)
+    for rows in out.values():
+        rows.sort(key=lambda row: (float((row.get("bbox") or [0, 0])[1]), str(row.get("eq_id") or "")))
     return out
 
 
