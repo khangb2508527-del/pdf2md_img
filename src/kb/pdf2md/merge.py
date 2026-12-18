@@ -1,15 +1,44 @@
 """S7 (nền): ghép blocks S3 thành Markdown theo chương/mục, 0 request."""
 from __future__ import annotations
 
+import hashlib
 import json
+import os
 import re
 import shutil
+import tempfile
 from pathlib import Path
 from typing import Any, Iterable
 
 import yaml
 
 from ..core.paths import LIBRARY_DIR, book_work_dir
+
+
+
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _atomic_write_text(path: Path, content: str) -> None:
+    """Write one artifact through a sibling temp file, then atomically replace it."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, temp_name = tempfile.mkstemp(
+        prefix=f".{path.name}.", suffix=".tmp", dir=str(path.parent)
+    )
+    temp_path = Path(temp_name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="") as handle:
+            handle.write(content)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temp_path, path)
+    finally:
+        temp_path.unlink(missing_ok=True)
 
 
 def _slug(value: str, limit: int = 70) -> str:
@@ -212,9 +241,25 @@ def _load_and_copy_figures(book_id: str, root: Path) -> dict[int, list[dict[str,
             continue
         name = source.name
         dest = target_dir / name
-        if not dest.exists() or dest.stat().st_size != source.stat().st_size:
+        source_sha256 = _sha256_file(source)
+        declared_sha256 = str(row.get("sha256") or "").lower()
+        if declared_sha256 and source_sha256 != declared_sha256:
+            # The manifest and file disagree: do not publish a potentially stale/corrupt figure.
+            continue
+        if not dest.exists() or _sha256_file(dest) != source_sha256:
             target_dir.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(source, dest)
+            fd, temp_name = tempfile.mkstemp(
+                prefix=f".{name}.", suffix=".copy", dir=str(target_dir)
+            )
+            os.close(fd)
+            temp_path = Path(temp_name)
+            try:
+                shutil.copy2(source, temp_path)
+                if _sha256_file(temp_path) != source_sha256:
+                    raise OSError(f"figure copy verification failed: {source}")
+                os.replace(temp_path, dest)
+            finally:
+                temp_path.unlink(missing_ok=True)
         row["library_file"] = f"figures/{name}"
         by_page.setdefault(int(row.get("page") or 0), []).append(row)
     for rows in by_page.values():
@@ -262,18 +307,26 @@ def merge_book(
         name = f"ch{number:02d}.md" if number else f"{chapter.get('chapter_id') or 'ch00'}.md"
         expected_names.add(name)
         target = root / name
-        target.write_text(markdown, encoding="utf-8")
+        _atomic_write_text(target, markdown)
         written.append(str(target))
+    # The navigation index always describes the complete book, not just this filtered run.
+    # Filtered merges update selected chapter files only and must preserve all other chapters.
+    for chapter in book.get("chapters", []):
+        number = chapter.get("number")
+        name = f"ch{number:02d}.md" if number else f"{chapter.get('chapter_id') or 'ch00'}.md"
         label = f"Ch {number}: {chapter.get('title')}" if number else str(chapter.get("title"))
         index_lines.append(f"- [{label}]({name}) - trang {chapter.get('page_start')}–{chapter.get('page_end')}")
-    # Dọn file chương cũ do lần merge trước sinh ra với tên khác.
-    for stale in root.glob("ch*.md"):
-        if stale.name not in expected_names and stale.name != "index.md":
-            stale.unlink()
-    (root / "index.md").write_text("\n".join(index_lines).rstrip() + "\n", encoding="utf-8")
+    # A full rebuild may remove obsolete chapter files; a filtered run has no authority
+    # to delete outputs for chapters it did not process.
+    if chapters is None:
+        for stale in root.glob("ch*.md"):
+            if stale.name not in expected_names and stale.name != "index.md":
+                stale.unlink()
+    _atomic_write_text(root / "index.md", "\n".join(index_lines).rstrip() + "\n")
     # Bản sao cấu trúc sách để md2chunk đọc trực tiếp library/<môn>/<sách>/book.v1.json
-    (root / "book.v1.json").write_text(
-        json.dumps(book, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    _atomic_write_text(
+        root / "book.v1.json",
+        json.dumps(book, ensure_ascii=False, indent=2) + "\n",
     )
     return {
         "book_id": book_id,
