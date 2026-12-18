@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pymupdf
 
+from kb.core.artifacts import artifact_fingerprint
 from kb.core.schema import read_jsonl, sha256_file, write_json, write_jsonl
 from kb.pdf2md import figures
 
@@ -15,7 +16,8 @@ def _three_page_pdf(path):
     return sha256_file(path)
 
 
-def _seed_figure_artifacts(work, source_sha):
+def _seed_figure_artifacts(work, source_sha, dpi=200):
+    fingerprint = artifact_fingerprint("figures", config={"dpi": dpi}, version="figure-extractor-v1")
     image_dir = work / "figures"
     image_dir.mkdir(parents=True)
     rows = []
@@ -31,12 +33,13 @@ def _seed_figure_artifacts(work, source_sha):
                 "file": f"figures/{name}",
                 "sha256": f"image-{page}",
                 "source_sha256": source_sha,
+                "stage_fingerprint": fingerprint,
             }
         )
     write_jsonl(work / "figures.v1.jsonl", rows)
     write_json(
         work / "s5.summary.json",
-        {"book_id": "demo", "source_sha256": source_sha, "figures": 3},
+        {"book_id": "demo", "source_sha256": source_sha, "stage_fingerprint": fingerprint, "dpi": dpi, "figures": 3},
     )
     return rows
 
@@ -68,6 +71,21 @@ def test_partial_figure_rerun_drops_old_source_artifacts(tmp_path, monkeypatch):
     monkeypatch.setattr(figures, "book_work_dir", lambda _book_id: work)
 
     result = figures.extract_figures(str(pdf), book_id="demo", page_numbers=[2])
+
+    assert read_jsonl(work / "figures.v1.jsonl") == []
+    assert result["total_figures"] == 0
+    assert all(not (work / row["file"]).exists() for row in old)
+
+
+def test_partial_figure_rerun_drops_unselected_pages_when_dpi_changes(tmp_path, monkeypatch):
+    pdf = tmp_path / "source.pdf"
+    source_sha = _three_page_pdf(pdf)
+    work = tmp_path / "work"
+    work.mkdir()
+    old = _seed_figure_artifacts(work, source_sha, dpi=200)
+    monkeypatch.setattr(figures, "book_work_dir", lambda _book_id: work)
+
+    result = figures.extract_figures(str(pdf), book_id="demo", page_numbers=[2], dpi=300)
 
     assert read_jsonl(work / "figures.v1.jsonl") == []
     assert result["total_figures"] == 0
