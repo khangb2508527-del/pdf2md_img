@@ -507,7 +507,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             parsed = urlsplit("//" + authority)
             host = parsed.hostname
-            port = parsed.port or 80
+            port = parsed.port if parsed.port is not None else 80
         except (AttributeError, ValueError):
             return None
         if (
