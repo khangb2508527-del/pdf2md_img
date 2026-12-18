@@ -134,13 +134,15 @@ def test_ocr_cache_invalidates_when_dpi_or_language_settings_change(tmp_path, mo
     first = ocr.run_ocr(pdf, book_id="book", pages=[1], langs="eng", dpi=300)
     second = ocr.run_ocr(pdf, book_id="book", pages=[1], langs="eng", dpi=600)
     third = ocr.run_ocr(pdf, book_id="book", pages=[1], langs="vie")
+    fourth = ocr.run_ocr(pdf, book_id="book", pages=[1], langs="vie", psm=11)
 
-    assert first["todo_before"] == second["todo_before"] == third["todo_before"] == 1
+    assert first["todo_before"] == second["todo_before"] == third["todo_before"] == fourth["todo_before"] == 1
     assert len(calls) == 3
     fps = [
         first["stage_fingerprint"],
         second["stage_fingerprint"],
         third["stage_fingerprint"],
+        fourth["stage_fingerprint"],
     ]
     assert len(set(fps)) == 3
     cached = [
@@ -148,7 +150,7 @@ def test_ocr_cache_invalidates_when_dpi_or_language_settings_change(tmp_path, mo
         for line in (work / "ocr.v1.jsonl").read_text(encoding="utf-8").splitlines()
     ]
     assert len(cached) == 1
-    assert cached[0]["stage_fingerprint"] == third["stage_fingerprint"]
+    assert cached[0]["stage_fingerprint"] == fourth["stage_fingerprint"]
 
 
 def test_ocr_blocks_reject_sidecars_from_another_source_and_respect_off_mode(tmp_path, monkeypatch):
@@ -202,3 +204,45 @@ def test_ocr_blocks_reject_sidecars_when_source_file_changes_without_new_profile
 
     _make_pdf(pdf, "Source after replacement")
     assert ocr.ocr_blocks("book") == []
+
+
+
+def test_ocr_same_source_and_same_settings_resume_without_reprocessing(tmp_path, monkeypatch):
+    work = tmp_path / "work"
+    work.mkdir()
+    monkeypatch.setattr(ocr, "book_work_dir", lambda _book_id: work)
+    from kb.core import provenance
+    monkeypatch.setattr(provenance, "book_work_dir", lambda _book_id: work)
+    pdf = tmp_path / "same-source.pdf"
+    sha = _make_pdf(pdf, "Same source incremental resume")
+    _seed_profile(work, pdf, sha)
+    calls = _mock_ocr_engine(monkeypatch, tmp_path, ["Stable OCR"])
+
+    first = ocr.run_ocr(pdf, book_id="book", pages=[1], langs="eng")
+    second = ocr.run_ocr(pdf, book_id="book", pages=[1], langs="eng")
+
+    assert first["todo_before"] == 1
+    assert second["todo_before"] == 0
+    assert len(calls) == 1
+    assert second["done_after"] == 1
+
+
+def test_ocr_empty_page_is_cached_for_same_source_and_settings(tmp_path, monkeypatch):
+    work = tmp_path / "work"
+    work.mkdir()
+    monkeypatch.setattr(ocr, "book_work_dir", lambda _book_id: work)
+    from kb.core import provenance
+    monkeypatch.setattr(provenance, "book_work_dir", lambda _book_id: work)
+    pdf = tmp_path / "empty.pdf"
+    sha = _make_pdf(pdf, "A PDF page that the OCR engine returns empty")
+    _seed_profile(work, pdf, sha)
+    calls = _mock_ocr_engine(monkeypatch, tmp_path, [""])
+
+    first = ocr.run_ocr(pdf, book_id="book", pages=[1], langs="eng")
+    second = ocr.run_ocr(pdf, book_id="book", pages=[1], langs="eng")
+
+    assert first["todo_before"] == 1
+    assert second["todo_before"] == 0
+    assert len(calls) == 1
+    rows = [json.loads(line) for line in (work / "ocr.v1.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert rows[0]["status"] == "empty"
