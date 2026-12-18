@@ -13,6 +13,7 @@ from typing import Any, Iterable
 import pymupdf
 
 from ..core.paths import book_work_dir
+from ..core.provenance import artifact_fingerprint, verify_source_for_book
 from ..core.schema import utc_iso, write_json, write_jsonl
 
 # Hỗ trợ "Figure 2.7", "Fig. 3", "Hình 3", "Figure A.1", "Hình 2-3", "Sơ đồ 1", "Đồ thị 2".
@@ -325,6 +326,12 @@ def extract_figures(
     dpi: int = 200,
     write_files: bool = True,
 ) -> dict[str, Any]:
+    source_sha256 = verify_source_for_book(book_id, pdf)
+    stage_fingerprint = artifact_fingerprint(
+        "figures",
+        {"dpi": int(dpi), "pymupdf_version": pymupdf.VersionBind},
+        version="figure-extractor-v2",
+    )
     doc = pymupdf.open(pdf)
     selected = sorted(set(page_numbers)) if page_numbers else list(range(1, doc.page_count + 1))
     work = book_work_dir(book_id)
@@ -374,6 +381,8 @@ def extract_figures(
                     "bbox": [round(v, 2) for v in match["box"]],
                     "file": str(path.relative_to(work)) if write_files else None,
                     "sha256": sha,
+                    "source_sha256": source_sha256,
+                    "stage_fingerprint": stage_fingerprint,
                     "distance_pt": match["distance"],
                     "dpi": dpi,
                     "generated_at": utc_iso(),
@@ -385,6 +394,8 @@ def extract_figures(
             work / "s5.summary.json",
             {
                 "book_id": book_id,
+                "source_sha256": source_sha256,
+                "stage_fingerprint": stage_fingerprint,
                 "pages": len(selected),
                 "figures": len(figures),
                 "captions_orphan": orphan_count,
