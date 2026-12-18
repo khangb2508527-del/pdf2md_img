@@ -144,7 +144,7 @@ def test_ocr_cache_invalidates_when_dpi_or_language_settings_change(tmp_path, mo
         third["stage_fingerprint"],
         fourth["stage_fingerprint"],
     ]
-    assert len(set(fps)) == 3
+    assert len(set(fps)) == 4
     cached = [
         json.loads(line)
         for line in (work / "ocr.v1.jsonl").read_text(encoding="utf-8").splitlines()
