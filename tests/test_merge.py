@@ -88,3 +88,113 @@ def test_merge_can_filter_chapters(tmp_path):
     assert result["chapters"] == 1
     assert (tmp_path / "physics" / "demo" / "ch02.md").exists()
     assert not (tmp_path / "physics" / "demo" / "ch01.md").exists()
+
+
+
+def test_same_page_section_headings_are_anchored_to_their_text_blocks():
+    book = {
+        **BOOK,
+        "page_map": [
+            {
+                "page": 1,
+                "kind": "section",
+                "chapter_id": "part-1-ch01",
+                "section_id": None,
+                "section_ids": ["part-1-ch01-sec01", "part-1-ch01-sec02"],
+                "section_ambiguous": True,
+            }
+        ],
+        "chapters": [
+            {
+                "chapter_id": "part-1-ch01",
+                "number": 1,
+                "title": "Motion",
+                "page_start": 1,
+                "page_end": 1,
+                "sections": [
+                    {
+                        "section_id": "part-1-ch01-sec01",
+                        "number": "1.1",
+                        "title": "Position",
+                        "page_start": 1,
+                        "page_end": 1,
+                    },
+                    {
+                        "section_id": "part-1-ch01-sec02",
+                        "number": "1.2",
+                        "title": "Velocity",
+                        "page_start": 1,
+                        "page_end": 1,
+                    },
+                ],
+            }
+        ],
+    }
+    blocks = {
+        1: [
+            {"page": 1, "block": 0, "kind": "text", "plain": "1.1 Position", "markdown": "1.1 Position\nPosition is a coordinate.", "confidence": 0.9},
+            {"page": 1, "block": 1, "kind": "text", "plain": "1.2 Velocity", "markdown": "1.2 Velocity\nVelocity changes with time.", "confidence": 0.9},
+        ]
+    }
+
+    text = chapter_markdown(book, book["chapters"][0], blocks)
+
+    assert text.index("## 1.1 Position") < text.index("Position is a coordinate.")
+    assert text.index("Position is a coordinate.") < text.index("## 1.2 Velocity")
+    assert text.index("## 1.2 Velocity") < text.index("Velocity changes with time.")
+    assert "1.1 Position\nPosition is a coordinate." not in text
+    assert "1.2 Velocity\nVelocity changes with time." not in text
+    assert "heading đặt đầu trang" not in text
+
+
+def test_unmatched_section_heading_is_preserved_with_review_note():
+    book = {
+        **BOOK,
+        "page_map": [{"page": 1, "kind": "section", "chapter_id": "ch01", "section_id": "1.1"}],
+        "chapters": [
+            {
+                **BOOK["chapters"][0],
+                "page_start": 1,
+                "page_end": 1,
+                "sections": [
+                    {"section_id": "ch01-sec01", "number": "1.1", "title": "Position", "page_start": 1, "page_end": 1}
+                ],
+            }
+        ],
+    }
+    text = chapter_markdown(book, book["chapters"][0], {1: [{"page": 1, "block": 0, "kind": "text", "plain": "Body", "markdown": "Body text."}]})
+
+    assert "## 1.1 Position" in text
+    assert "Không tìm thấy anchor văn bản" in text
+
+
+def test_duplicate_chapter_numbers_do_not_overwrite_markdown_files(tmp_path):
+    book = {
+        **BOOK,
+        "chapters": [
+            {
+                "chapter_id": "part-1-ch01",
+                "number": 1,
+                "title": "Mechanics",
+                "page_start": 1,
+                "page_end": 1,
+                "sections": [],
+            },
+            {
+                "chapter_id": "part-2-ch01",
+                "number": 1,
+                "title": "Fields",
+                "page_start": 2,
+                "page_end": 2,
+                "sections": [],
+            },
+        ],
+    }
+    result = merge_book(book, BLOCKS, library_dir=tmp_path)
+    root = tmp_path / "physics" / "demo"
+
+    assert result["chapters"] == 2
+    assert (root / "ch01-part-1-ch01.md").exists()
+    assert (root / "ch01-part-2-ch01.md").exists()
+    index = (root / "index.md").read_text(encoding="utf-8")
+    assert "Mechanics" in index and "Fields" in index
