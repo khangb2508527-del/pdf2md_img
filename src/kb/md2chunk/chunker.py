@@ -231,10 +231,10 @@ def chunk_book(
                 if len(matched) == 1:
                     section = matched[0]
                     active_section_by_chapter[chapter_id] = section
-                    block["_section_mapping_ambiguous"] = False
                 else:
-                    section = None
-                    block["_section_mapping_ambiguous"] = True
+                    section = active_section_by_chapter.get(chapter_id)
+                    if section is None:
+                        block["_section_mapping_ambiguous"] = True
             else:
                 section = sections_by_id.get(str(entry.get("section_id"))) if entry.get("section_id") else None
                 if section is not None:
