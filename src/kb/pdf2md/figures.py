@@ -14,13 +14,8 @@ import pymupdf
 
 from ..core.paths import book_work_dir
 from ..core.schema import utc_iso, write_json, write_jsonl
+from .captions import CAPTION_NUMBER
 
-# Hỗ trợ "Figure 2.7", "Fig. 3", "Hình 3", "Figure A.1", "Hình 2-3", "Sơ đồ 1", "Đồ thị 2".
-CAPTION_NUMBER = re.compile(
-    r"^(?:Active\s+Figure|Figure|Fig\.?|Hình(?:\s+vẽ)?|Sơ\s+đồ|Đồ\s+thị)\s+"
-    r"((?:[A-Z][.\-])?\d+(?:[.\-]\d+)*)",
-    re.IGNORECASE,
-)
 # Dòng "Figure 2.7 shows ..." là câu nhắc tới hình trong thân bài, không phải caption.
 REFERENCE_VERB = re.compile(
     r"^(?:shows?|illustrates?|depicts?|gives?|presents?|is|are|was|were|can|has|have|represents?|"
