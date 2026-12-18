@@ -64,7 +64,7 @@ def _setup(tmp_path, monkeypatch, n=5):
         for i in range(1, n + 1)
     ]
     (work / "equations.v1.jsonl").write_text(
-        "\\n".join(json.dumps(r) for r in rows) + "\\n", encoding="utf-8"
+        "\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8"
     )
     return work, pdf, source_sha
 
@@ -87,7 +87,7 @@ def _replace_profile_and_equations(work, pdf, source_sha, *, n=1, local_latex="x
         for i in range(1, n + 1)
     ]
     (work / "equations.v1.jsonl").write_text(
-        "\\n".join(json.dumps(r) for r in rows) + "\\n", encoding="utf-8"
+        "\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8"
     )
 
 
