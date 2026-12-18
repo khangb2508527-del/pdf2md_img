@@ -9,6 +9,7 @@ Server chỉ nghe loopback, chỉ chạy các tầng local (probe → qa). Khôn
 from __future__ import annotations
 
 import argparse
+import ipaddress
 import json
 import os
 import re
@@ -23,7 +24,7 @@ import webbrowser
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, urlparse, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src"
@@ -73,6 +74,17 @@ CLI_ERROR_PREFIXES = ("Lỗi dữ liệu:", "Lỗi:", "Lỗi cấu hình/provide
 LOCK = threading.Lock()
 ACTIVE: dict[str, object] = {"job_id": None, "proc": None}
 JOBS: dict[str, dict] = {}
+
+
+def is_loopback_host(host: str) -> bool:
+    """Return True only for localhost names and IP addresses in the loopback range."""
+    value = str(host or "").strip().strip("[]").rstrip(".").lower()
+    if value == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(value).is_loopback
+    except ValueError:
+        return False
 
 
 def now_iso() -> str:
@@ -404,12 +416,16 @@ def start_job(req: dict) -> dict:
 
 
 def cancel_job(job_id: str) -> bool:
-    job = load_job(job_id)
-    if not job:
-        return False
-    job["cancel_requested"] = True
-    save_job(job)
+    # The UI has one active pipeline process. Never let a stale/finished job
+    # request cancellation of whichever unrelated process happens to be active.
     with LOCK:
+        if ACTIVE.get("job_id") != job_id:
+            return False
+        job = load_job(job_id)
+        if not job or job.get("status") not in {"starting", "running"}:
+            return False
+        job["cancel_requested"] = True
+        save_job(job)
         proc = ACTIVE.get("proc")
     if proc is not None and getattr(proc, "poll", lambda: None)() is None:
         try:
@@ -486,6 +502,51 @@ class Handler(BaseHTTPRequestHandler):
     def _error(self, status: int, message: str) -> None:
         self._json(status, {"ok": False, "error": message})
 
+    def _local_authority(self, authority: str) -> tuple[str, int] | None:
+        """Parse an authority and accept only loopback hosts on this server's port."""
+        try:
+            parsed = urlsplit("//" + authority)
+            host = parsed.hostname
+            port = parsed.port or 80
+        except (AttributeError, ValueError):
+            return None
+        if (
+            not host
+            or parsed.username is not None
+            or parsed.password is not None
+            or parsed.path
+            or parsed.query
+            or parsed.fragment
+            or not is_loopback_host(host)
+            or port != self.server.server_port
+        ):
+            return None
+        return host.rstrip(".").lower(), port
+
+    def _check_request(self, *, require_origin: bool = False) -> bool:
+        """Reject DNS-rebinding Host headers and cross-origin state-changing requests."""
+        host = self._local_authority(self.headers.get("Host", ""))
+        if host is None:
+            self._error(403, "Host không hợp lệ; Web UI chỉ chấp nhận kết nối loopback.")
+            return False
+        if require_origin:
+            origin_value = self.headers.get("Origin", "")
+            try:
+                origin = urlsplit(origin_value)
+            except ValueError:
+                origin = None
+            origin_host = (
+                self._local_authority(origin.netloc)
+                if origin is not None and origin.scheme == "http" and not origin.path
+                and not origin.query and not origin.fragment
+                and origin.username is None and origin.password is None
+                else None
+            )
+            if origin_host is None or origin_host != host:
+                self._error(403, "Origin không hợp lệ; yêu cầu phải cùng nguồn với Web UI.")
+                return False
+        return True
+
     def _read_json(self) -> dict:
         length = int(self.headers.get("Content-Length") or 0)
         if length <= 0 or length > 2 * 1024 * 1024:
@@ -497,6 +558,8 @@ class Handler(BaseHTTPRequestHandler):
         return data
 
     def do_GET(self):  # noqa: N802
+        if not self._check_request():
+            return
         parsed = urlparse(self.path)
         path = parsed.path
         if path in {"/", "/index.html"}:
@@ -542,6 +605,8 @@ class Handler(BaseHTTPRequestHandler):
         return self._error(404, "Not found")
 
     def do_POST(self):  # noqa: N802
+        if not self._check_request(require_origin=True):
+            return
         parsed = urlparse(self.path)
         path = parsed.path
         if path == "/api/upload":
@@ -628,6 +693,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--quiet", action="store_true")
     args = parser.parse_args(argv)
 
+    if not is_loopback_host(args.host):
+        print(
+            "Từ chối bind Web UI vào địa chỉ không phải loopback; "
+            "server chỉ dành cho máy cục bộ.",
+            file=sys.stderr,
+        )
+        return 2
     if not UI_FILE.exists():
         print(f"Thiếu giao diện: {UI_FILE}", file=sys.stderr)
         return 2
