@@ -74,6 +74,8 @@ def test_page_map_has_no_orphans_or_duplicates():
     assert pages == list(range(1, 21))
     assert all(not item.get("orphan") for item in book["page_map"])
     assert book["page_map"][4]["section_id"] == "part-1-ch01-sec01"
+    assert book["page_map"][4]["section_anchor_required"] is True
+    assert book["page_map"][4]["section_start_ids"] == ["part-1-ch01-sec01"]
     assert book["page_map"][19]["kind"] == "back_matter"
 
 
