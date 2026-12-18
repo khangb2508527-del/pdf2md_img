@@ -314,6 +314,8 @@ def merge_book(
     for chapter in book.get("chapters", []):
         number = chapter.get("number")
         name = f"ch{number:02d}.md" if number else f"{chapter.get('chapter_id') or 'ch00'}.md"
+        if chapters is not None and name not in expected_names and not (root / name).is_file():
+            continue
         label = f"Ch {number}: {chapter.get('title')}" if number else str(chapter.get("title"))
         index_lines.append(f"- [{label}]({name}) - trang {chapter.get('page_start')}–{chapter.get('page_end')}")
     # A full rebuild may remove obsolete chapter files; a filtered run has no authority
