@@ -318,18 +318,17 @@ def merge_book(
             continue
         label = f"Ch {number}: {chapter.get('title')}" if number else str(chapter.get("title"))
         index_lines.append(f"- [{label}]({name}) - trang {chapter.get('page_start')}–{chapter.get('page_end')}")
-    # A full rebuild may remove obsolete chapter files; a filtered run has no authority
-    # to delete outputs for chapters it did not process.
-    if chapters is None:
-        for stale in root.glob("ch*.md"):
-            if stale.name not in expected_names and stale.name != "index.md":
-                stale.unlink()
     _atomic_write_text(root / "index.md", "\n".join(index_lines).rstrip() + "\n")
     # Bản sao cấu trúc sách để md2chunk đọc trực tiếp library/<môn>/<sách>/book.v1.json
     _atomic_write_text(
         root / "book.v1.json",
         json.dumps(book, ensure_ascii=False, indent=2) + "\n",
     )
+    # Delete obsolete chapters only after all replacement metadata was written successfully.
+    if chapters is None:
+        for stale in root.glob("ch*.md"):
+            if stale.name not in expected_names and stale.name != "index.md":
+                stale.unlink()
     return {
         "book_id": book_id,
         "subject": subject,
