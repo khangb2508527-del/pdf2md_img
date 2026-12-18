@@ -277,7 +277,7 @@ def _load_done(
 
 def _vision_model_candidates(client: Any) -> list[str]:
     try:
-        return sorted({str(item.id) for item in client.models_for("vision")})
+        return [str(item.id) for item in client.models_for("vision")]
     except Exception:
         return []
 
