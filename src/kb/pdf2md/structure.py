@@ -387,7 +387,17 @@ def build_book(
                 ambiguous_section_pages.append(page)
         else:
             if previous is not None:
-                entry = {**previous, "page": page, "orphan": True}
+                entry = {
+                    key: value
+                    for key, value in previous.items()
+                    if key not in {
+                        "section_ids",
+                        "section_start_ids",
+                        "section_ambiguous",
+                        "section_anchor_required",
+                    }
+                }
+                entry.update({"page": page, "orphan": True})
                 flags.append(f"orphan_page:{page}")
             else:
                 entry = {
