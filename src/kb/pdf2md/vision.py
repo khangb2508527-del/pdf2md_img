@@ -55,7 +55,13 @@ def crop_pdf(
     max_side: int = 1536,
     quality: int = 82,
     padding: float = 4,
+    fmt: str = "jpeg",
 ) -> Path:
+    """Cắt vùng ``bbox`` (tọa độ chưa xoay của get_text/get_drawings) hoặc cả trang.
+
+    ``fmt="png"`` không mất chi tiết: dùng cho crop công thức (chỉ số, dấu phẩy, dấu mũ rất nhỏ
+    dễ bị JPEG làm nhòe). Trang /Rotate được đổi tọa độ trước khi cắt.
+    """
     doc = pymupdf.open(pdf)
     try:
         page = doc[page_number - 1]
@@ -63,23 +69,45 @@ def crop_pdf(
             clip = page.rect
         else:
             x0, y0, x1, y1 = [float(v) for v in bbox]
+            bounds = (pymupdf.Rect(page.rect) * page.derotation_matrix).normalize()
             clip = pymupdf.Rect(
-                max(0, x0 - padding),
-                max(0, y0 - padding),
-                min(page.rect.width, x1 + padding),
-                min(page.rect.height, y1 + padding),
+                max(bounds.x0, x0 - padding),
+                max(bounds.y0, y0 - padding),
+                min(bounds.x1, x1 + padding),
+                min(bounds.y1, y1 + padding),
             )
+            clip = (clip * page.rotation_matrix).normalize()
         zoom = min(4.0, max_side / max(1.0, clip.width, clip.height))
         pix = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), clip=clip, alpha=False)
         target.parent.mkdir(parents=True, exist_ok=True)
-        pix.pil_save(str(target), format="JPEG", quality=quality)
+        if fmt == "png":
+            pix.save(str(target))
+        else:
+            pix.pil_save(str(target), format="JPEG", quality=quality)
     finally:
         doc.close()
     return target
 
 
+SENTINEL = "⟦NEEDS_VISION⟧"
+GREEK_CMD = re.compile(
+    r"\\(?:var)?(alpha|beta|gamma|delta|epsilon|zeta|eta|theta|iota|kappa|lambda|mu|nu|xi|pi|rho|"
+    r"sigma|tau|upsilon|phi|chi|psi|omega)\b",
+    re.IGNORECASE,
+)
+REVIEW_FLAGS = {
+    "vision_needs_review", "empty_latex", "operator_mismatch", "greek_mismatch",
+    "latex_syntax", "unverified", "digit_mismatch", "variable_mismatch",
+}
+
+
 def _norm_number(token: str) -> str:
     return token.replace(",", ".")
+
+
+def _is_real_local(text: str) -> bool:
+    value = (text or "").strip()
+    return bool(value) and SENTINEL not in value
 
 
 def _tokens(text: str, *, strip_commands: bool = False) -> tuple[list[str], list[str]]:
@@ -104,13 +132,71 @@ def _missing(local: list[str], cloud: list[str]) -> int:
     return missing
 
 
+def _greek(text: str) -> list[str]:
+    """Chữ Hy Lạp (unicode hoặc \\alpha...) về tên thường, varphi/phi coi như một."""
+    import unicodedata
+
+    names = [m.group(1).lower() for m in GREEK_CMD.finditer(text or "")]
+    for ch in text or "":
+        if "\u0370" <= ch <= "\u03ff" or "\u1f00" <= ch <= "\u1fff":
+            try:
+                name = unicodedata.name(ch)
+            except ValueError:
+                continue
+            if "GREEK" in name and "LETTER" in name:
+                names.append(name.split("LETTER ")[-1].split()[0].lower())
+    return ["epsilon" if n == "lunate" else n for n in names]
+
+
+def _operators(text: str) -> dict[str, int]:
+    value = LATEX_COMMAND.sub(" ", text or "")
+    counts = {
+        "=": value.count("="),
+        "+": value.count("+"),
+        "-": sum(value.count(c) for c in "-−–"),
+    }
+    return counts
+
+
+def latex_syntax_issues(latex: str) -> list[str]:
+    """Kiểm tra cú pháp tối thiểu: ngoặc nhọn, \\left/\\right, \\begin/\\end."""
+    value = re.sub(r"\\[{}]", "", latex or "")
+    issues: list[str] = []
+    depth = 0
+    for ch in value:
+        depth += (ch == "{") - (ch == "}")
+        if depth < 0:
+            break
+    if depth != 0:
+        issues.append("unbalanced_braces")
+    if len(re.findall(r"\\left\b", value)) != len(re.findall(r"\\right\b", value)):
+        issues.append("left_right")
+    stack: list[str] = []
+    for kind, env in re.findall(r"\\(begin|end)\{([^}]*)\}", value):
+        if kind == "begin":
+            stack.append(env)
+        elif not stack or stack.pop() != env:
+            issues.append("environment")
+            break
+    if stack and "environment" not in issues:
+        issues.append("environment")
+    return issues
+
+
 def verify_latex(local_text: str, latex: str) -> list[str]:
-    """So chữ số/biến (multiset) giữa text local và LaTeX cloud; trả cờ nếu lệch."""
-    if not local_text.strip():
-        return []
-    local_digits, local_vars = _tokens(local_text)
-    cloud_digits, cloud_vars = _tokens(latex, strip_commands=True)
+    """So chữ số/biến (multiset) giữa text local và LaTeX cloud; trả cờ nếu lệch.
+
+    Cờ gây fallback về local: ``digit_mismatch``, ``variable_mismatch``. Cờ chỉ để duyệt:
+    ``operator_mismatch`` (số dấu =, +, - khác nhau), ``greek_mismatch``, ``latex_syntax``.
+    Chuỗi giữ chỗ ``⟦NEEDS_VISION⟧`` không phải text thật nên không dùng để đối chiếu.
+    """
     flags: list[str] = []
+    if latex and latex_syntax_issues(latex):
+        flags.append("latex_syntax")
+    if not _is_real_local(local_text):
+        return flags
+    local_digits, local_vars = _tokens(local_text, strip_commands=True)
+    cloud_digits, cloud_vars = _tokens(latex, strip_commands=True)
     if local_digits and cloud_digits:
         missing = _missing(local_digits, cloud_digits)
         threshold = 1 if len(local_digits) <= 3 else max(1, len(local_digits) // 3)
@@ -121,6 +207,13 @@ def verify_latex(local_text: str, latex: str) -> list[str]:
         threshold = 1 if len(local_vars) <= 3 else max(1, len(local_vars) // 2)
         if missing_vars >= threshold:
             flags.append("variable_mismatch")
+    local_greek, cloud_greek = _greek(local_text), _greek(latex)
+    if local_greek and _missing(local_greek, cloud_greek):
+        flags.append("greek_mismatch")
+    if latex:
+        lo, co = _operators(local_text), _operators(latex)
+        if lo["="] != co["="] or lo["+"] != co["+"] or lo["-"] != co["-"]:
+            flags.append("operator_mismatch")
     return flags
 
 
@@ -152,7 +245,7 @@ def _load_done(
     for key, row in _load_history(path, key=key).items():
         status = str(row.get("status") or "")
         attempts = int(row.get("attempts") or 1)
-        if status == "ok" or attempts >= max_attempts:
+        if status == "ok" or (status in ("error", "empty") and attempts >= max_attempts):
             done[key] = row
     return done
 
@@ -204,8 +297,8 @@ def run_equations(
         images: list[Path] = []
         hints = []
         for eq in group:
-            name = re.sub(r"[^A-Za-z0-9_.-]+", "_", str(eq["eq_id"])) + ".jpg"
-            images.append(crop_pdf(pdf, int(eq["page"]), eq["bbox"], crop_dir / name))
+            name = re.sub(r"[^A-Za-z0-9_.-]+", "_", str(eq["eq_id"])) + ".png"
+            images.append(crop_pdf(pdf, int(eq["page"]), eq["bbox"], crop_dir / name, fmt="png"))
             hint = (eq.get("local_latex") or "").strip()
             hints.append(hint)
         prompt = EQUATION_PROMPT
@@ -264,18 +357,29 @@ def run_equations(
                 flags.append("empty_latex")
             final_latex = latex
             source = "cloud"
+            local_text = str(eq.get("local_latex") or "")
             if "digit_mismatch" in flags or "variable_mismatch" in flags or not latex:
-                final_latex = str(eq.get("local_latex") or "")
-                source = "local_fallback"
+                if _is_real_local(local_text):
+                    final_latex = local_text
+                    source = "local_fallback"
+                elif latex:
+                    # Không có text local đáng tin để thay: giữ LaTeX cloud nhưng đánh dấu chưa kiểm chứng,
+                    # tuyệt đối không ghi chuỗi giữ chỗ vào kết quả.
+                    flags.append("unverified")
+                else:
+                    final_latex = ""
+            prev_attempts = int((history.get(str(eq["eq_id"])) or {}).get("attempts") or 0)
             rows.append(
                 {
                     "eq_id": eq["eq_id"],
                     "page": eq["page"],
                     "status": "ok" if latex else "empty",
+                    "attempts": prev_attempts + 1,
                     "bbox": eq["bbox"],
                     "latex": final_latex,
                     "cloud_latex": latex,
                     "source": source,
+                    "needs_review": bool(set(flags) & REVIEW_FLAGS) or not final_latex,
                     "confidence": round(min(1.0, max(0.0, cloud_conf)), 3),
                     "flags": sorted(set(flags)),
                     "generated_at": utc_iso(),
