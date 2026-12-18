@@ -35,8 +35,12 @@ def find_section_heading_block_index(
 ) -> int | None:
     """Find an extracted block whose standalone line starts with the outline heading."""
     for index, block in enumerate(blocks):
-        source = str(block.get("plain") or block.get("markdown") or "")
-        if any(heading_line_match(line, section) for line in source.splitlines()):
+        sources = [str(block.get("plain") or ""), str(block.get("markdown") or "")]
+        if any(
+            heading_line_match(line, section)
+            for source in sources
+            for line in source.splitlines()
+        ):
             return index
     return None
 
