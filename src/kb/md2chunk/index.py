@@ -9,6 +9,8 @@ import contextlib
 import json
 import re
 import sqlite3
+import os
+import tempfile
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -42,11 +44,26 @@ def _has_fts5(conn: sqlite3.Connection) -> bool:
 
 
 def build_index(chunks: Iterable[dict[str, Any]], db_path: str | Path) -> dict[str, Any]:
+    """Build and validate a sibling database before atomically replacing the live index.
+
+    The old index remains available if schema creation, insertion, validation, or
+    the final replace fails. The temporary file lives beside the destination so
+    os.replace stays on the same filesystem.
+    """
     db_path = Path(db_path)
+    db_path.parent.mkdir(parents=True, exist_ok=True)
     chunks = list(chunks)
-    if db_path.exists():
-        db_path.unlink()
-    with _connect(db_path) as conn:
+
+    fd, temp_name = tempfile.mkstemp(
+        prefix=f".{db_path.name}.", suffix=".building", dir=str(db_path.parent)
+    )
+    os.close(fd)
+    temp_path = Path(temp_name)
+    # SQLite expects to create/manage the database itself.
+    temp_path.unlink(missing_ok=True)
+    conn = None
+    try:
+        conn = open_connection(temp_path)
         fts = _has_fts5(conn)
         conn.executescript(
             """
@@ -98,9 +115,38 @@ def build_index(chunks: Iterable[dict[str, Any]], db_path: str | Path) -> dict[s
             )
         conn.executemany("INSERT INTO chunks VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)", rows)
         if fts:
-            conn.executemany("INSERT INTO chunks_fts (chunk_id, text_norm) VALUES (?,?)", [(r[0], r[12]) for r in rows])
+            conn.executemany(
+                "INSERT INTO chunks_fts (chunk_id, text_norm) VALUES (?,?)",
+                [(r[0], r[12]) for r in rows],
+            )
         conn.commit()
-    return {"db": str(db_path), "chunks": len(chunks), "fts5": fts}
+
+        integrity = conn.execute("PRAGMA integrity_check").fetchone()[0]
+        actual_rows = conn.execute("SELECT COUNT(*) FROM chunks").fetchone()[0]
+        if integrity != "ok" or actual_rows != len(rows):
+            raise sqlite3.DatabaseError(
+                f"temporary index validation failed: integrity={integrity!r}, "
+                f"rows={actual_rows}, expected={len(rows)}"
+            )
+        if fts:
+            fts_rows = conn.execute("SELECT COUNT(*) FROM chunks_fts").fetchone()[0]
+            if fts_rows != len(rows):
+                raise sqlite3.DatabaseError(
+                    f"temporary FTS index row count mismatch: {fts_rows} != {len(rows)}"
+                )
+        # Flush WAL contents into the main database before closing and replacing.
+        conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        conn.close()
+        conn = None
+        with temp_path.open("rb") as handle:
+            os.fsync(handle.fileno())
+        os.replace(temp_path, db_path)
+        return {"db": str(db_path), "chunks": len(chunks), "fts5": fts}
+    finally:
+        if conn is not None:
+            conn.close()
+        for suffix in ("", "-wal", "-shm"):
+            Path(str(temp_path) + suffix).unlink(missing_ok=True)
 
 
 def _fts_query(query: str) -> str:
