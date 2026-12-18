@@ -6,17 +6,18 @@ from __future__ import annotations
 
 import collections
 import re
-from pathlib import Path
 from typing import Any, Iterable
 
 import pymupdf
 
 from .classify import FontRoles
 from .fontmap import FontMapper
-from .textmath import Line, Span, _page_lines, render_line
+from .textmath import Line, _page_lines, render_line
 
-EQ_NUMBER = re.compile(r"^\((\d+(?:\.\d+)?[a-z]?)\)$")
-HARD_GLYPHS = re.compile(r"[∫∑∏√∮∂∇≈≠≤≥∞±×÷]")
+EQ_NUMBER = re.compile(r"^\(((?:[A-Z][.\-])?\d+(?:[.\-]\d+)*[a-z]?)\)$")
+# Thêm: mảnh ngoặc lớn (ma trận, hệ phương trình \u239b-\u23b3), mũi tên vectơ/dấu chấm trên đầu,
+# ký hiệu tập hợp/quan hệ/ħ mà bước local không dựng lại được đáng tin.
+HARD_GLYPHS = re.compile(r"[∫∑∏√∮∂∇≈≠≤≥∞±×÷\u239b-\u23b3\u20d7\u0307\u0308∝∈∉⊂⊃∪∩∀∃∴∵⟨⟩ℏ]")
 EXAMPLE = re.compile(r"(Example|Ví dụ)\s+\d+\.\d+", re.IGNORECASE)
 EXERCISE = re.compile(r"(What If|Quick Quiz|Bài tập|Câu hỏi)", re.IGNORECASE)
 CONTEXT_CHARS = 90
@@ -32,8 +33,13 @@ def _text_rects(page: pymupdf.Page) -> list[tuple[pymupdf.Rect, Line]]:
 
 
 def _fraction_bars(page: pymupdf.Page) -> list[tuple[float, float, float]]:
-    """Thanh phân số: nét thẳng ngang hoặc hình chữ nhật tô rất mỏng (Word)."""
+    """Thanh phân số: nét thẳng ngang hoặc hình chữ nhật tô rất mỏng (Word).
+
+    Loại thanh KHÔNG phải phân số: (1) chồng >= 3 đường kẻ cùng độ dài (bảng/biểu mẫu);
+    (2) đường kẻ chạm một nét dọc dài (trục tọa độ, lưới, viền bảng).
+    """
     bars: list[tuple[float, float, float]] = []
+    verticals: list[tuple[float, float, float]] = []  # x, y0, y1
     seen: set[tuple[float, float, float]] = set()
     try:
         drawings = page.get_drawings()
@@ -42,14 +48,19 @@ def _fraction_bars(page: pymupdf.Page) -> list[tuple[float, float, float]]:
     for path in drawings:
         for item in path.get("items", []):
             kind = item[0]
-            rect: pymupdf.Rect | None = None
             if kind == "l":
                 p1, p2 = item[1], item[2]
+                if abs(p1.x - p2.x) <= 1.0 and abs(p1.y - p2.y) >= 25:
+                    verticals.append((p1.x, min(p1.y, p2.y), max(p1.y, p2.y)))
+                    continue
                 if abs(p1.y - p2.y) > 1.0:
                     continue
                 x0, x1, y = min(p1.x, p2.x), max(p1.x, p2.x), p1.y
             elif kind == "re":
                 rect = pymupdf.Rect(item[1])
+                if rect.width <= 1.6 and rect.height >= 25:
+                    verticals.append(((rect.x0 + rect.x1) / 2, rect.y0, rect.y1))
+                    continue
                 # Word vẽ thanh phân số bằng hình chữ nhật cao ~0,7 pt.
                 if rect.height > 1.6 or rect.width < 5 or rect.width > 300:
                     continue
@@ -64,7 +75,15 @@ def _fraction_bars(page: pymupdf.Page) -> list[tuple[float, float, float]]:
                 continue
             seen.add(key)
             bars.append((x0, x1, y))
-    return bars
+    same_width: dict[tuple[int, int], int] = collections.Counter((round(b[0] / 3), round(b[1] / 3)) for b in bars)
+    kept = []
+    for x0, x1, y in bars:
+        if same_width[(round(x0 / 3), round(x1 / 3))] >= 3:
+            continue
+        if any(x0 - 2 <= vx <= x1 + 2 and vy0 - 2 <= y <= vy1 + 2 for vx, vy0, vy1 in verticals):
+            continue
+        kept.append((x0, x1, y))
+    return kept
 
 
 def _fractions(
@@ -237,31 +256,45 @@ def detect_page_equations(
             }
         )
 
-    # Gộp các candidate chồng lấn mạnh trong cùng một trang.
-    def strongly_overlaps(a: pymupdf.Rect, b: pymupdf.Rect) -> bool:
-        if not a.intersects(b):
-            return False
-        inter = a & b
-        return inter.get_area() >= 0.5 * min(a.get_area(), b.get_area())
+    # Gộp candidate chồng lấn mạnh hoặc xếp chồng sát nhau (công thức nhiều dòng: aligned, ma trận, cases).
+    def should_merge(a: pymupdf.Rect, b: pymupdf.Rect) -> bool:
+        if a.intersects(b):
+            inter = a & b
+            if inter.get_area() >= 0.5 * min(a.get_area(), b.get_area()):
+                return True
+        x_overlap = min(a.x1, b.x1) - max(a.x0, b.x0)
+        gap = max(b.y0 - a.y1, a.y0 - b.y1)
+        height = max(a.y1, b.y1) - min(a.y0, b.y0)
+        return x_overlap >= 0.4 * min(a.width, b.width) and gap <= 6 and height <= 160
 
-    merged: list[dict[str, Any]] = []
-    for cand in sorted(candidates, key=lambda c: (c["bbox"][1], c["bbox"][0])):
-        box = pymupdf.Rect(cand["bbox"])
-        target = next((m for m in merged if strongly_overlaps(pymupdf.Rect(m["bbox"]), box)), None)
-        if target is None:
-            merged.append(cand)
-        else:
-            target["reasons"] = sorted(set(target["reasons"]) | set(cand["reasons"]))
-            target["priority"] = min(target["priority"], cand["priority"])
-            if not target.get("equation_number") and cand.get("equation_number"):
-                target["equation_number"] = cand["equation_number"]
-            target["bbox"] = [
-                min(target["bbox"][0], cand["bbox"][0]),
-                min(target["bbox"][1], cand["bbox"][1]),
-                max(target["bbox"][2], cand["bbox"][2]),
-                max(target["bbox"][3], cand["bbox"][3]),
-            ]
-    return merged
+    def absorb(target: dict[str, Any], cand: dict[str, Any]) -> None:
+        target["reasons"] = sorted(set(target["reasons"]) | set(cand["reasons"]))
+        target["priority"] = min(target["priority"], cand["priority"])
+        if not target.get("equation_number") and cand.get("equation_number"):
+            target["equation_number"] = cand["equation_number"]
+        if cand.get("local_latex") and cand["local_latex"] not in str(target.get("local_latex") or ""):
+            sep = " \\\\ " if target.get("local_latex") else ""
+            target["local_latex"] = f"{target.get('local_latex') or ''}{sep}{cand['local_latex']}"
+        target["bbox"] = [
+            min(target["bbox"][0], cand["bbox"][0]),
+            min(target["bbox"][1], cand["bbox"][1]),
+            max(target["bbox"][2], cand["bbox"][2]),
+            max(target["bbox"][3], cand["bbox"][3]),
+        ]
+
+    merged = sorted(candidates, key=lambda c: (c["bbox"][1], c["bbox"][0]))
+    changed = True
+    while changed:
+        changed = False
+        for i in range(len(merged)):
+            for j in range(i + 1, len(merged)):
+                if should_merge(pymupdf.Rect(merged[i]["bbox"]), pymupdf.Rect(merged[j]["bbox"])):
+                    absorb(merged[i], merged.pop(j))
+                    changed = True
+                    break
+            if changed:
+                break
+    return sorted(merged, key=lambda c: (c["bbox"][1], c["bbox"][0]))
 
 
 def _figure_boxes(book_id: str) -> dict[int, list[list[float]]]:

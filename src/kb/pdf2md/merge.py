@@ -33,10 +33,107 @@ def _front_matter(book: dict[str, Any], chapter: dict[str, Any]) -> str:
     return "---\n" + yaml.safe_dump(meta, allow_unicode=True, sort_keys=False).strip() + "\n---\n"
 
 
+def _natural_key(value: Any) -> tuple:
+    """\"2.2\" < \"2.10\" (sắp theo số, không theo chuỗi)."""
+    return tuple(int(t) if t.isdigit() else t for t in re.split(r"(\d+)", str(value or "")))
+
+
+def _area(b: list[float]) -> float:
+    return max(0.0, b[2] - b[0]) * max(0.0, b[3] - b[1])
+
+
+def _inter(a: list[float], b: list[float]) -> float:
+    return _area([max(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), min(a[3], b[3])])
+
+
+def load_vision_equations(book_id: str) -> dict[int, list[dict[str, Any]]]:
+    """Kết quả S6 (vision.v1.jsonl): dòng mới nhất theo eq_id, chỉ lấy dòng có LaTeX."""
+    path = book_work_dir(book_id) / "vision.v1.jsonl"
+    latest: dict[str, dict[str, Any]] = {}
+    if not path.exists():
+        return {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if row.get("eq_id"):
+            latest[str(row["eq_id"])] = row
+    out: dict[int, list[dict[str, Any]]] = {}
+    for row in latest.values():
+        if str(row.get("latex") or "").strip() and row.get("bbox"):
+            out.setdefault(int(row["page"]), []).append(row)
+    return out
+
+
+def apply_vision_equations(blocks: list[dict[str, Any]], rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Đưa LaTeX từ vision vào block.
+
+    - Block toán (math/text_math) phủ >= 60% vùng công thức và không lớn hơn nhiều: thay bằng $$...$$.
+    - Trường hợp khác (công thức nằm giữa đoạn văn, phân số): không đụng vào chữ local, chèn thêm
+      chú thích ``<!-- vision eq_id: ... -->`` sau khối để không mất kết quả và không nhân đôi nội dung.
+    Công thức cần duyệt được gắn chú thích để người/bước sau kiểm tra.
+    """
+    out = [dict(b) for b in blocks]
+    for row in rows:
+        eq_box = [float(v) for v in row["bbox"]]
+        eq_area = max(_area(eq_box), 1.0)
+        latex = str(row["latex"]).strip()
+        best, best_cover = None, 0.0
+        for block in out:
+            bbox = block.get("bbox")
+            if not bbox:
+                continue
+            cover = _inter(eq_box, [float(v) for v in bbox]) / eq_area
+            if cover > best_cover:
+                best, best_cover = block, cover
+        if best is None or best_cover < 0.5:
+            continue
+        note = ""
+        if row.get("needs_review") or row.get("source") == "local_fallback":
+            flags = ", ".join(row.get("flags") or [])
+            note = f"\n<!-- công thức {row.get('eq_id')} cần duyệt: {flags} -->"
+        block_area = _area([float(v) for v in best["bbox"]])
+        replaceable = best.get("kind") in ("math", "text_math") and block_area <= 1.8 * eq_area
+        if replaceable:
+            best["markdown"] = f"$$\n{latex}\n$$" + note
+            best["source"] = "vision"
+            best.setdefault("flags", [])
+            best["flags"] = list(best["flags"]) + ["vision_equation"]
+        else:
+            safe = latex.replace("--", "- -").replace("\n", " ")
+            best["markdown"] = (best.get("markdown") or "") + f"\n<!-- vision {row.get('eq_id')}: {safe} -->" + note
+    return out
+
+
+def _figure_slot(figure: dict[str, Any], page_blocks: list[dict[str, Any]]) -> int:
+    """Chỉ số block mà hình nên đứng TRƯỚC (thường là khối caption/đoạn ngay dưới hình, cùng cột)."""
+    bbox = figure.get("bbox")
+    if not bbox:
+        return len(page_blocks)
+    fx0, fy0, fx1, fy1 = [float(v) for v in bbox]
+    for index, block in enumerate(page_blocks):
+        bb = block.get("bbox")
+        if not bb:
+            continue
+        x_overlap = min(fx1, float(bb[2])) - max(fx0, float(bb[0]))
+        if x_overlap >= 0.3 * min(fx1 - fx0, float(bb[2]) - float(bb[0])) and float(bb[1]) >= fy1 - 2:
+            return index
+    return len(page_blocks)
+
+
 def _figure_line(figure: dict[str, Any]) -> str:
     number = str(figure.get("number") or "").strip()
     caption = str(figure.get("caption") or "").strip()
-    caption = re.sub(r"^(?:Figure|Active\s+Figure|Hình)\s+[\d.\-]+\s*", "", caption, flags=re.IGNORECASE).strip()
+    caption = re.sub(
+        r"^(?:Active\s+Figure|Figure|Fig\.?|Hình(?:\s+vẽ)?|Sơ\s+đồ|Đồ\s+thị)\s+(?:[A-Z][.\-])?[\d.\-]+\s*",
+        "",
+        caption,
+        flags=re.IGNORECASE,
+    ).strip()
+    caption = re.sub(r"\s+", " ", caption).replace("[", "(").replace("]", ")")
     file = Path(str(figure.get("library_file") or figure.get("file") or "")).as_posix()
     label = f"Figure {number}" if number else "Hình"
     alt = f"{label}: {caption}" if caption else label
@@ -72,7 +169,14 @@ def chapter_markdown(
             continue
         if entry.get("orphan"):
             lines.append(f"<!-- trang {page}: mồ côi, cần duyệt -->")
-        for block in page_blocks:
+        pending = sorted(page_figures, key=lambda f: _natural_key(f.get("number")))
+        slots = {id(f): _figure_slot(f, page_blocks) for f in pending}
+        for index, block in enumerate(page_blocks + [None]):
+            for figure in [f for f in pending if slots[id(f)] == index]:
+                lines.append(_figure_line(figure))
+                lines.append("")
+            if block is None:
+                continue
             kind = block.get("kind")
             markdown = (block.get("markdown") or "").strip()
             if not markdown:
@@ -85,9 +189,6 @@ def chapter_markdown(
                 flags = ", ".join(block.get("flags") or [])
                 lines.append(f"<!-- trang {page}, khối {block.get('block')}: confidence thấp; {flags} -->")
             lines.append(markdown)
-            lines.append("")
-        for figure in page_figures:
-            lines.append(_figure_line(figure))
             lines.append("")
     return "\n".join(lines).rstrip() + "\n"
 
@@ -117,7 +218,7 @@ def _load_and_copy_figures(book_id: str, root: Path) -> dict[int, list[dict[str,
         row["library_file"] = f"figures/{name}"
         by_page.setdefault(int(row.get("page") or 0), []).append(row)
     for rows in by_page.values():
-        rows.sort(key=lambda r: str(r.get("number") or ""))
+        rows.sort(key=lambda r: _natural_key(r.get("number")))
     return by_page
 
 
@@ -136,6 +237,9 @@ def merge_book(
 
     subject = str(book.get("subject") or "unknown")
     book_id = str(book.get("book_id") or "book")
+    for page, rows in load_vision_equations(book_id).items():
+        if page in by_page:
+            by_page[page] = apply_vision_equations(by_page[page], rows)
     root = (library_dir or LIBRARY_DIR) / subject / book_id
     root.mkdir(parents=True, exist_ok=True)
     figures_by_page = _load_and_copy_figures(book_id, root)
