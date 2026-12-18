@@ -138,7 +138,7 @@ def build_index(chunks: Iterable[dict[str, Any]], db_path: str | Path) -> dict[s
         conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
         conn.close()
         conn = None
-        with temp_path.open("rb") as handle:
+        with temp_path.open("rb+") as handle:
             os.fsync(handle.fileno())
         os.replace(temp_path, db_path)
         return {"db": str(db_path), "chunks": len(chunks), "fts5": fts}
