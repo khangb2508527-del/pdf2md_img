@@ -4,6 +4,8 @@ import importlib.util
 import json
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("dashboard", ROOT / "tools" / "dashboard.py")
 dashboard = importlib.util.module_from_spec(spec)
@@ -29,6 +31,8 @@ def test_dashboard_builds_self_contained_html(tmp_path, monkeypatch):
     for label in ("Tổng quan", "Pipeline", "Sách", "Chất lượng", "Hoạt động", "Kiến trúc", "Vận hành", "Bản đồ dự án"):
         assert label in html
 
+    if not data["books"]:
+        pytest.skip("Chưa có dữ liệu sách (data/work, library) trong bản clone sạch")
     assert len(data["books"]) == 4
     assert {b["id"] for b in data["books"]} == {"serway-9", "hoa-dai-cuong-1", "dong-hoc-chat-diem", "ktct-mac-lenin"}
     assert data["kpi"]["chunks"] == 2435
