@@ -5,7 +5,6 @@ Chỉ gửi crop công thức/hình hoặc trang scan. Text local được dùng
 """
 from __future__ import annotations
 
-import hashlib
 import json
 import re
 from pathlib import Path
@@ -15,7 +14,7 @@ import pymupdf
 
 from ..core.errors import FatalProviderError, QuotaExhausted
 from ..core.paths import book_work_dir
-from ..core.schema import read_json, utc_iso, write_json, write_jsonl
+from ..core.schema import utc_iso, write_json, write_jsonl
 from ..providers.or_client import ORFreeClient
 
 SYSTEM = (

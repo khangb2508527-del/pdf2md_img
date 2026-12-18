@@ -14,7 +14,6 @@ import pymupdf
 
 from ..core.paths import book_work_dir
 from ..core.schema import utc_iso, write_json, write_jsonl
-from .classify import CAPTION
 
 # Hỗ trợ "Figure 2.7", "Fig. 3", "Hình 3", "Figure A.1", "Hình 2-3", "Sơ đồ 1", "Đồ thị 2".
 CAPTION_NUMBER = re.compile(
@@ -34,7 +33,7 @@ MAX_ASPECT = 12.0
 PROXIMITY = 8.0
 CAPTION_MAX_DIST = 80.0
 LABEL_MAX_CHARS = 24
-LABEL_REACH = 14.0
+LABEL_REACH = 20.0
 CROP_PAD = 6.0
 GRID = 64.0
 
