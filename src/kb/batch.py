@@ -147,7 +147,12 @@ def _finish_pdf(
                 "requests": 0,
             }
             write_json(book_work_dir(book_id) / "ocr.summary.json", ocr_summary)
-    extra = ocr_blocks(book_id)
+    extra = ocr_blocks(
+        book_id,
+        source_sha256=sha,
+        include_ocr=(ocr_mode != "off" and bool(scan_pages)),
+        ocr_pages=scan_pages,
+    )
     blocks = base_blocks + extra
 
     if do_figures:
