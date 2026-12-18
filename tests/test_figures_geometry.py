@@ -128,9 +128,11 @@ def test_rotated_page_crop_lands_on_content(tmp_path):
 
 def test_cluster_rects_scales_to_many_primitives():
     rects = [pymupdf.Rect(i % 150 * 4, i // 150 * 4, i % 150 * 4 + 3, i // 150 * 4 + 3) for i in range(9000)]
-    start = time.time()
+    start = time.perf_counter()
     figures.cluster_rects(rects)
-    assert time.time() - start < 5
+    # GitHub-hosted runners vary; 15s still rejects the previous O(n^2) path
+    # (measured around 61s for this fixture) without flaking on slower runners.
+    assert time.perf_counter() - start < 15
 
 
 @pytest.mark.parametrize("number", ["2.2", "2.10"])
