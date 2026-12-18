@@ -288,7 +288,7 @@ def run_ocr(
             print(f"  trang {pn}: {len(result['text'])} ký tự, conf={result['confidence']}")
     merged = dict(done)
     for row in results:
-        if row.get("status") == "ok":
+        if row.get("status") in ("ok", "empty"):
             merged[int(row["page"])] = row
     write_jsonl(out_path, [merged[p] for p in sorted(merged)])
 
