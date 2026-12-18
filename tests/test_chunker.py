@@ -126,3 +126,19 @@ def test_verify_detects_content_hash_mismatch():
 def test_chunks_json_serializable():
     chunks = chunk_book(_book(), BLOCKS)
     json.dumps(chunks)
+
+def test_failed_index_rebuild_preserves_previous_database(tmp_path):
+    chunks = chunk_book(_book(), BLOCKS)
+    db = tmp_path / "index.sqlite"
+    build_index(chunks, db)
+    original_ids = {item["chunk_id"] for item in search_index("velocity", db, k=20)}
+
+    duplicate_id_rows = [dict(chunks[0]), dict(chunks[0])]
+    import pytest
+    with pytest.raises(Exception):
+        build_index(duplicate_id_rows, db)
+
+    # Failed staging build must not destroy or replace the last known-good index.
+    assert db.exists()
+    assert {item["chunk_id"] for item in search_index("velocity", db, k=20)} == original_ids
+    assert get_chunk(db, chunks[0]["chunk_id"]) is not None
