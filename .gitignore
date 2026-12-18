@@ -1,5 +1,7 @@
 # Key và dữ liệu sinh ra không commit
 API.txt
+full_repo.txt
+*.dump
 data/.openrouter_key
 .env
 data/work/
