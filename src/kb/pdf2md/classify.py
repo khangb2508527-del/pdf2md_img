@@ -15,7 +15,8 @@ BODY_FONTS = (
     r"Helvetica|Times|Arial|Calibri|Cambria|Garamond|Palatino|VNI|VnTime|\.Vn)"
 )
 LEGACY_VN = re.compile(r"^(VNI|VnTime|\.Vn)")
-CAPTION = re.compile(r"^(Figure|Active Figure|Hình)\s+\d+[.\-]\d+", re.M)
+# Keep page classification in sync with the figure extractor's caption grammar.
+from .captions import CAPTION_NUMBER as CAPTION
 
 
 def strip_subset(name: str) -> str:
