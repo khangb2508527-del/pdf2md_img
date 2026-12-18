@@ -187,6 +187,13 @@ def _finish_pdf(
     )
     write_release(release, book)
 
+    quality_ok = (
+        bool(qa.get("ok"))
+        and bool(verify.get("ok"))
+        and release.get("status") in ("auto_clean", "verified")
+        and book.get("status") != "flagged"
+        and not book.get("flags")
+    )
     return {
         "stages": ["S0", "S1", "S2", "S3", "S4", "S5", "OCR" if ocr_summary else "OCR-skip", "S7", "C1", "C4", "S8"],
         "pages": profile.get("page_count"),
@@ -201,7 +208,7 @@ def _finish_pdf(
         "verify_problems": len(verify.get("problems") or []),
         "release": release.get("status"),
         "release_totals": release.get("totals"),
-        "status": "ok" if verify.get("ok") else "review",
+        "status": "ok" if quality_ok else "review",
     }
 
 
@@ -232,6 +239,14 @@ def _finish_office(
     write_json(book_work_dir(book_id) / "verify.summary.json", verify)
     release = release_book(book, doc.blocks, chunks)
     write_release(release, book)
+    quality_ok = (
+        bool(qa.get("ok"))
+        and bool(verify.get("ok"))
+        and release.get("status") in ("auto_clean", "verified")
+        and book.get("status") != "flagged"
+        and not book.get("flags")
+        and not doc.warnings
+    )
     return {
         "stages": ["IMPORT", "C1", "C4", "S8"],
         "pages": doc.page_count,
@@ -243,7 +258,7 @@ def _finish_office(
         "verify_problems": len(verify.get("problems") or []),
         "release": release.get("status"),
         "release_totals": release.get("totals"),
-        "status": "ok" if verify.get("ok") else "review",
+        "status": "ok" if quality_ok else "review",
     }
 
 
