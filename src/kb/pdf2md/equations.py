@@ -10,8 +10,8 @@ from typing import Any, Iterable
 
 import pymupdf
 
-from ..core.provenance import artifact_fingerprint
-from ..core.schema import sha256_file
+from ..core.provenance import active_source_sha256, artifact_fingerprint
+from ..core.schema import read_json, sha256_file
 from .classify import FontRoles
 from .fontmap import FontMapper
 from .textmath import Line, _page_lines, render_line
@@ -302,16 +302,30 @@ def detect_page_equations(
 def _figure_boxes(book_id: str) -> dict[int, list[list[float]]]:
     from ..core.paths import book_work_dir
 
-    path = book_work_dir(book_id) / "figures.v1.jsonl"
+    work = book_work_dir(book_id)
+    path = work / "figures.v1.jsonl"
+    summary_path = work / "s5.summary.json"
     out: dict[int, list[list[float]]] = {}
-    if not path.exists():
+    source_sha256 = active_source_sha256(book_id)
+    if not source_sha256 or not path.is_file() or not summary_path.is_file():
         return out
+
+    summary = read_json(summary_path)
+    stage_fingerprint = str(summary.get("stage_fingerprint") or "")
+    if summary.get("source_sha256") != source_sha256 or not stage_fingerprint:
+        return out
+
     for line in path.read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
         import json
 
         row = json.loads(line)
+        if (
+            row.get("source_sha256") != source_sha256
+            or row.get("stage_fingerprint") != stage_fingerprint
+        ):
+            continue
         bbox = row.get("bbox")
         if bbox:
             out.setdefault(int(row.get("page") or 0), []).append([float(v) for v in bbox])
