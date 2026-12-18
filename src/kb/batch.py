@@ -119,13 +119,14 @@ def _finish_pdf(
     rows = build_pages(profile, book)
     write_pages(rows, book_id)
 
-    mapping, _meta = load_fontmap(book_id)
+    mapping, fontmap_meta = load_fontmap(book_id)
     text_result = extract_document(
         str(path),
         fontmap=mapping,
         cfg=cfg.pipeline.get("text", {}) or {},
         progress=progress,
     )
+    text_result["fontmap_config"] = fontmap_meta
     base_blocks = text_result["blocks"]
     write_jsonl(book_work_dir(book_id) / "blocks.jsonl", base_blocks)
     write_json(
@@ -157,6 +158,7 @@ def _finish_pdf(
     from .pdf2md.equations import extract_equations
 
     formula_result = extract_equations(str(path), book_id=book_id, fontmap=mapping)
+    formula_result["fontmap"] = fontmap_meta
     write_jsonl(book_work_dir(book_id) / "equations.v1.jsonl", formula_result["equations"])
     write_json(
         book_work_dir(book_id) / "s4.summary.json",
@@ -202,6 +204,8 @@ def _finish_pdf(
         "chunks": len(chunks),
         "figures": len(list((LIBRARY_DIR / str(book.get("subject")) / book_id / "figures").glob("*.png"))),
         "unmapped_font_pairs": text_result["fontmap"]["unmapped_pairs"],
+        "fontmap_binding": fontmap_meta.get("source_binding", "not_applicable"),
+        "fontmap_source_sha256": fontmap_meta.get("source_sha256"),
         "equations": formula_result["total"],
         "ocr": ocr_summary,
         "qa_flagged": qa.get("flagged_chunks"),
