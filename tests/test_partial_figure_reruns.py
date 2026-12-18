@@ -17,7 +17,7 @@ def _three_page_pdf(path):
 
 
 def _seed_figure_artifacts(work, source_sha, dpi=200):
-    fingerprint = artifact_fingerprint("figures", config={"dpi": dpi}, version="figure-extractor-v1")
+    fingerprint = artifact_fingerprint("figures", config={"dpi": dpi, "pymupdf_version": pymupdf.VersionBind}, version="figure-extractor-v1")
     image_dir = work / "figures"
     image_dir.mkdir(parents=True)
     rows = []
