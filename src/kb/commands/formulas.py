@@ -347,6 +347,8 @@ def cmd_fontmap(cfg: Config, args: argparse.Namespace) -> int:
     ]
     if pairs != expected_pairs:
         raise ProbeError("Pairs JSON không khớp census metadata; không calibrate từ dữ liệu đã bị thay đổi.")
+    if sha256_file(source_path) != expected_sha:
+        raise ProbeError("PDF nguồn đã thay đổi trong lúc calibrate; chạy lại probe và fontcensus.")
     grouped: dict[str, list[tuple[str, int]]] = {}
     for item in pairs:
         font, ch, count = item[0], item[1], int(item[2])
