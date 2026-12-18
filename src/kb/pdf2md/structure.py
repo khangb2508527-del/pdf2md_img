@@ -123,7 +123,7 @@ def build_book(
     subject: str = "",
     title: str = "",
     lang: str = "",
-    version: str = "1",
+    version: str = "2",
 ) -> dict[str, Any]:
     """Dựng cây Part → Chapter → Section và ánh xạ từng trang.
 
