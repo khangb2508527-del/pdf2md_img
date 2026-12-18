@@ -115,3 +115,37 @@ def test_figure_placed_before_caption_block_and_natural_order():
     text = merge.chapter_markdown(book, book["chapters"][0], {1: blocks}, figures)
     assert text.index("Trước hình.") < text.index("![Figure 2.2") < text.index("![Figure 2.10") < text.index("Figure 2.10 caption")
     assert "[y]" not in text.split("![Figure 2.10")[1].split("](")[0]
+
+
+
+def test_vision_merge_rejects_result_when_candidate_geometry_changes_on_same_pdf(tmp_path, monkeypatch):
+    sha = _seed_active_source(tmp_path, monkeypatch, pdf_bytes=b"same-pdf-source")
+    stage_fp = "vision-stage"
+    original = {
+        "eq_id": "b:p1:e001",
+        "page": 1,
+        "bbox": [10, 10, 50, 50],
+        "priority": 1,
+        "local_latex": "x",
+        "source_sha256": sha,
+        "stage_fingerprint": "equation-stage",
+    }
+    input_fp = vision_equation_input_fingerprint(
+        original, source_sha256=sha, stage_fingerprint=stage_fp
+    )
+    # The extractor is rerun on the same PDF but changes the candidate geometry.
+    changed = {**original, "bbox": [12, 10, 52, 50]}
+    write_json(tmp_path / "s6.summary.json", {"source_sha256": sha, "stage_fingerprint": stage_fp})
+    (tmp_path / "equations.v1.jsonl").write_text(json.dumps(changed) + "\\n", encoding="utf-8")
+    stale = {
+        "eq_id": original["eq_id"],
+        "input_fingerprint": input_fp,
+        "source_sha256": sha,
+        "stage_fingerprint": stage_fp,
+        "page": 1,
+        "bbox": original["bbox"],
+        "latex": "latex-for-old-bbox",
+    }
+    (tmp_path / "vision.v1.jsonl").write_text(json.dumps(stale) + "\\n", encoding="utf-8")
+
+    assert load_vision_equations("x") == {}
