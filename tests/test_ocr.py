@@ -183,7 +183,7 @@ def test_ocr_blocks_reject_sidecars_when_source_file_changes_without_new_profile
     _seed_profile(work, pdf, sha)
     write_json(work / "ocr.summary.json", {"source_sha256": sha, "stage_fingerprint": "ocr-fp"})
     (work / "ocr_blocks.jsonl").write_text(
-        json.dumps({"page": 1, "markdown": "OCR from old source", "source_sha256": sha, "stage_fingerprint": "ocr-fp"}) + "\\n",
+        json.dumps({"page": 1, "markdown": "OCR from old source", "source_sha256": sha, "stage_fingerprint": "ocr-fp"}) + "\n",
         encoding="utf-8",
     )
 
