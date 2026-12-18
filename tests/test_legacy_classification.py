@@ -29,7 +29,7 @@ class _FakePage:
                 ]
             }
         if mode == "text":
-            return self.body + "\\n  123  "
+            return self.body + "\n  123  "
         raise AssertionError(f"unexpected text mode: {mode}")
 
     def get_image_info(self):
@@ -40,8 +40,8 @@ class _FakePage:
 
 
 def test_whitespace_and_page_number_vntime_span_is_not_legacy_evidence():
-    assert legacy_evidence_count(" \\n  123  \\t") == 0
-    assert decode_legacy(".VnTime", " \\n  123  \\t") is None
+    assert legacy_evidence_count(" \n  123  \t") == 0
+    assert decode_legacy(".VnTime", " \n  123  \t") is None
 
     roles = FontRoles(
         mode="name",
