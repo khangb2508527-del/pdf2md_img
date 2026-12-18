@@ -351,6 +351,11 @@ def build_book(
                 and candidate.get("_section_id")
             ] if chapter is not None else []
             section_ids = [str(candidate["_section_id"]) for candidate in active_sections]
+            section_start_ids = [
+                str(candidate["_section_id"])
+                for candidate in active_sections
+                if int(candidate["page_start"]) == page
+            ]
             ambiguous = len(section_ids) > 1
 
             if active_sections:
@@ -373,6 +378,9 @@ def build_book(
                 "chapter_id": chapter.get("_chapter_id") if chapter else None,
                 "section_id": section_ids[0] if len(section_ids) == 1 else None,
             }
+            if section_start_ids:
+                entry["section_start_ids"] = section_start_ids
+                entry["section_anchor_required"] = True
             if ambiguous:
                 entry["section_ids"] = section_ids
                 entry["section_ambiguous"] = True
