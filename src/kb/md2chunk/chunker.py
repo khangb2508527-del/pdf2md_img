@@ -321,7 +321,7 @@ def _citation(book: dict[str, Any], chapter: dict[str, Any], section: dict[str, 
     if chapter.get("number"):
         bits.append(f"Ch {chapter['number']}")
     if section.get("section_id"):
-        bits.append(f"§{section['section_id']}")
+        bits.append(f"§{section.get('number') or section['section_id']}")
     if pages:
         label = str(book.get("page_label") or "tr.")
         bits.append(f"{label} {pages[0]}" if len(pages) == 1 else f"{label} {pages[0]}–{pages[-1]}")
