@@ -246,3 +246,27 @@ def test_ocr_empty_page_is_cached_for_same_source_and_settings(tmp_path, monkeyp
     assert len(calls) == 1
     rows = [json.loads(line) for line in (work / "ocr.v1.jsonl").read_text(encoding="utf-8").splitlines()]
     assert rows[0]["status"] == "empty"
+
+
+
+def test_ocr_blocks_reject_caller_hash_that_disagrees_with_active_profile(tmp_path, monkeypatch):
+    work = tmp_path / "work"
+    work.mkdir()
+    monkeypatch.setattr(ocr, "book_work_dir", lambda _book_id: work)
+    from kb.core import provenance
+    monkeypatch.setattr(provenance, "book_work_dir", lambda _book_id: work)
+    pdf = tmp_path / "source.pdf"
+    sha_a = _make_pdf(pdf, "PDF A")
+    _seed_profile(work, pdf, sha_a)
+    write_json(work / "ocr.summary.json", {"source_sha256": sha_a, "stage_fingerprint": "fp"})
+    (work / "ocr_blocks.jsonl").write_text(
+        json.dumps({"page": 1, "markdown": "OCR A", "source_sha256": sha_a, "stage_fingerprint": "fp"}) + "\n",
+        encoding="utf-8",
+    )
+
+    sha_b = _make_pdf(pdf, "PDF B")
+    _seed_profile(work, pdf, sha_b)
+
+    # Even if a caller passes the old SHA, it cannot override the active source.
+    assert ocr.ocr_blocks("book", source_sha256=sha_a) == []
+    assert ocr.ocr_blocks("book", source_sha256=sha_b) == []
