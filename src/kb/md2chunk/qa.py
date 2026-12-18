@@ -8,6 +8,7 @@ from ..core.schema import sha256_file, sha256_text
 
 UNRESOLVED = re.compile(r"⟦[^⟧]+⟧")
 PUA_CHAR = re.compile(r"[\ue000-\uf8ff]")
+CONTROL_CHAR = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 PLACEHOLDER = re.compile(r"\[không đọc được\]|\[khong doc duoc\]", re.IGNORECASE)
 MATHISH = re.compile(r"\$|\\[A-Za-z]+|[_^]\{")
 
@@ -21,6 +22,7 @@ def qa_chunks(chunks: Iterable[dict[str, Any]], *, max_tokens: int = 1200) -> di
     too_long = 0
     low_conf = 0
     pua = 0
+    control = 0
     for chunk in chunks:
         cid = str(chunk.get("chunk_id"))
         text = str(chunk.get("text") or "")
@@ -39,6 +41,9 @@ def qa_chunks(chunks: Iterable[dict[str, Any]], *, max_tokens: int = 1200) -> di
         if PUA_CHAR.search(text):
             pua += 1
             flags.append("pua_char")
+        if CONTROL_CHAR.search(text):
+            control += 1
+            flags.append("control_char")
         if PLACEHOLDER.search(text):
             flags.append("unreadable_placeholder")
         if len(text) // 4 > max_tokens:
@@ -54,6 +59,7 @@ def qa_chunks(chunks: Iterable[dict[str, Any]], *, max_tokens: int = 1200) -> di
         "low_confidence": low_conf,
         "unresolved_glyph": unresolved,
         "pua_char": pua,
+        "control_char": control,
         "empty_text": empty,
         "over_max_tokens": too_long,
         "flagged_chunks": len(issues),

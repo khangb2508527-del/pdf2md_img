@@ -39,6 +39,17 @@ def is_unicode_math_font(name: str) -> bool:
 PLAIN_FONT = re.compile(r"(WWDOC14|MetaOT|BundesbahnPi)", re.IGNORECASE)
 
 
+def is_control_char(ch: str) -> bool:
+    """C0/DEL không phải TAB/LF/CR: không bao giờ là chữ nhìn thấy được trong text layer.
+
+    Lưu ý ``str.isspace()``/``str.strip()`` coi ``\\x1c``–``\\x1f`` là khoảng trắng, nên
+    không được dùng chúng để quyết định ký tự "rỗng" (font ký hiệu dùng các mã này
+    cho ``=``, ``−``...).
+    """
+    code = ord(ch)
+    return (code < 32 and ch not in "\t\n\r") or code == 0x7F
+
+
 def _ordinary_char(ch: str) -> bool:
     return ord(ch) < 128 and (ch.isalnum() or ch in " .,;:!?()[]{}/%+-=<>*'\"")
 
@@ -89,9 +100,13 @@ class FontMapper:
         self.unmapped: dict[tuple[str, str], int] = {}
         self.mapped_counts: dict[tuple[str, str], int] = {}
         self.pua_unmapped: dict[tuple[str, str], int] = {}
+        self.control_dropped: dict[tuple[str, str], int] = {}
 
     def _unmapped(self, name: str, ch: str, *, pua: bool = False) -> str:
         self.unmapped[(name, ch)] = self.unmapped.get((name, ch), 0) + 1
+        if is_control_char(ch):
+            # Không để ký tự điều khiển thô nằm trong Markdown: ghi mã U+XXXX nhìn thấy được.
+            return f"\u27e6{name}:U+{ord(ch):04X}\u27e7"
         if pua:
             self.pua_unmapped[(name, ch)] = self.pua_unmapped.get((name, ch), 0) + 1
             label = pua_hex(ch) if 0xF000 <= ord(ch) <= 0xF0FF else f"{ord(ch):04X}"
@@ -110,6 +125,14 @@ class FontMapper:
         if rep is not None:
             self.mapped_counts[(name, ch)] = self.mapped_counts.get((name, ch), 0) + 1
             return rep
+        # Ký tự điều khiển: font ký hiệu / font không rõ vai trò => để lộ mã (không đoán);
+        # font chữ thường => dấu hiệu vô hình (không vẽ gì), bỏ đi và đếm để audit.
+        if is_control_char(ch):
+            body_font = self.body_is(font) if self.body_is else True
+            if SYMBOLIC_FONT.search(name) or not body_font:
+                return self._unmapped(name, ch)
+            self.control_dropped[(name, ch)] = self.control_dropped.get((name, ch), 0) + 1
+            return ""
         # Font nhãn hình: text layer là chữ/số thật (kể cả Å, ký tự Unicode).
         if PLAIN_FONT.search(name):
             return ch
@@ -149,6 +172,7 @@ class FontMapper:
             "unmapped_chars": sum(self.unmapped.values()),
             "pua_unmapped_pairs": len(self.pua_unmapped),
             "pua_unmapped_chars": sum(self.pua_unmapped.values()),
+            "control_dropped_chars": sum(self.control_dropped.values()),
             "mapped_pairs": len(self.mapped_counts),
             "top_unmapped": [
                 {"font": font, "char": ch, "count": count}
