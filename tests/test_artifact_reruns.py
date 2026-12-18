@@ -114,3 +114,21 @@ def test_artifact_fingerprint_is_stable_and_sensitive_to_config():
 
     assert first == same
     assert first != changed
+
+
+
+def test_partial_run_does_not_preserve_legacy_rows_without_stage_fingerprint():
+    old = [{"page": 1, "block": 0}, {"page": 2, "block": 0}]
+    new = [{"page": 2, "block": 0, "markdown": "current"}]
+
+    result = merge_page_scoped_rows(
+        old,
+        new,
+        selected_pages=[2],
+        source_sha256="same-pdf",
+        previous_source_sha256="same-pdf",
+        stage_fingerprint="current-stage",
+        previous_stage_fingerprint=None,
+    )
+
+    assert result == new
