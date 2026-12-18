@@ -29,7 +29,7 @@ def heading_line_match(line: str, section: dict[str, Any]) -> bool:
 def find_section_heading_block_index(
     blocks: list[dict[str, Any]], section: dict[str, Any]
 ) -> int | None:
-    """Find an extracted block whose standalone line starts with the outline heading."""
+    """Find a block with an exact standalone line matching the numbered outline heading."""
     for index, block in enumerate(blocks):
         sources = [str(block.get("plain") or ""), str(block.get("markdown") or "")]
         if any(
