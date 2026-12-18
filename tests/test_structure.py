@@ -145,8 +145,8 @@ def test_same_page_section_starts_are_preserved_and_marked_ambiguous():
         "part-1-ch01-sec01",
         "part-1-ch01-sec02",
     ]
-    assert "section_mapping_ambiguous" in book["flags"]
-    assert book["status"] == "flagged"
+    assert book["stats"]["section_ambiguous_pages"] == 1
+    assert book["status"] == "built"
 
 
 def test_unparted_duplicate_chapter_numbers_and_sections_get_unique_ids():
