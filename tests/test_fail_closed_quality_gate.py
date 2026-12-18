@@ -87,6 +87,7 @@ def test_release_flags_book_structure_and_blank_page_with_text():
         "text": "short text more text",
         "confidence": 0.9,
         "needs_review": False,
+        "citation": "B, Ch 0, pp. 1-2",
     }]
     pages = [
         {"page": 1, "class": "BLANK", "text_chars": 36},
