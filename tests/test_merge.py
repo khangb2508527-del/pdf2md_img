@@ -86,5 +86,29 @@ def test_merge_can_filter_chapters(tmp_path):
     ]
     result = merge_book(book, BLOCKS, chapters={2}, library_dir=tmp_path)
     assert result["chapters"] == 1
-    assert (tmp_path / "physics" / "demo" / "ch02.md").exists()
-    assert not (tmp_path / "physics" / "demo" / "ch01.md").exists()
+    root = tmp_path / "physics" / "demo"
+    assert (root / "ch02.md").exists()
+    # A filtered merge must not remove a previously generated, unselected chapter.
+    assert (root / "ch01.md").exists()
+    index = (root / "index.md").read_text(encoding="utf-8")
+    assert "(ch01.md)" in index and "(ch02.md)" in index
+
+
+def test_filtered_merge_keeps_existing_unselected_chapter_content(tmp_path):
+    book = dict(BOOK)
+    book["chapters"] = BOOK["chapters"] + [
+        {
+            "chapter_id": "ch02",
+            "number": 2,
+            "title": "Khác",
+            "page_start": 2,
+            "page_end": 2,
+            "sections": [],
+        }
+    ]
+    root = tmp_path / "physics" / "demo"
+    root.mkdir(parents=True)
+    original = "# Ch 1: bản đã xử lý trước đó\\n\\nNội dung cần được giữ.\\n"
+    (root / "ch01.md").write_text(original, encoding="utf-8")
+    merge_book(book, BLOCKS, chapters={2}, library_dir=tmp_path)
+    assert (root / "ch01.md").read_text(encoding="utf-8") == original
