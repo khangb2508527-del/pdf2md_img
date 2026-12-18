@@ -430,12 +430,22 @@ def cmd_audit(cfg: Config, args: argparse.Namespace) -> int:
     chunks = _load_chunks(args.book)
     qa = qa_chunks(chunks)
     verify = verify_book(book, chunks, source_path=str(book.get("source_path") or ""))
+    release_path = book_work_dir(args.book) / "release.v2.json"
+    release = read_json(release_path) if release_path.exists() else None
+    structure = {
+        "status": book.get("status") or "unknown",
+        "flags": book.get("flags") or [],
+        "ok": book.get("status") != "flagged" and not book.get("flags"),
+    }
+    release_ok = bool(release and release.get("status") in ("auto_clean", "verified"))
     report = {
         "book_id": args.book,
         "qa": qa,
         "verify": verify,
+        "structure": structure,
+        "release": release,
         "quota": _make_ledger(cfg).status(),
-        "ok": qa["ok"] and verify["ok"],
+        "ok": qa["ok"] and verify["ok"] and structure["ok"] and release_ok,
     }
     write_json(book_work_dir(args.book) / "audit.summary.json", report)
     if args.json:
