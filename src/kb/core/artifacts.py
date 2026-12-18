@@ -1,7 +1,27 @@
 """Helpers for safe, page-scoped artifact updates."""
 from __future__ import annotations
 
+import hashlib
+import json
 from typing import Any, Iterable
+
+
+def artifact_fingerprint(
+    stage: str,
+    *,
+    config: dict[str, Any] | None = None,
+    version: str = "1",
+) -> str:
+    """Return a stable fingerprint for every output-affecting stage input."""
+    payload = {"stage": stage, "version": version, "config": config or {}}
+    encoded = json.dumps(
+        payload,
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+        allow_nan=False,
+    ).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
 
 
 def merge_page_scoped_rows(
@@ -11,10 +31,12 @@ def merge_page_scoped_rows(
     selected_pages: Iterable[int] | None,
     source_sha256: str,
     previous_source_sha256: str | None,
+    stage_fingerprint: str | None = None,
+    previous_stage_fingerprint: str | None = None,
 ) -> list[dict[str, Any]]:
     """Replace selected pages while preserving other pages only for the same source.
 
-    A missing or different prior source hash deliberately disables preservation.
+    A missing or different source hash or stage fingerprint disables preservation.
     Passing selected_pages=None means a full-book replacement.
     """
     updated = [dict(row) for row in updated_rows]
@@ -22,7 +44,13 @@ def merge_page_scoped_rows(
         return _ordered(updated)
 
     selected = {int(page) for page in selected_pages}
-    if not selected or not source_sha256 or previous_source_sha256 != source_sha256:
+    if (
+        not selected
+        or not source_sha256
+        or previous_source_sha256 != source_sha256
+        or not stage_fingerprint
+        or previous_stage_fingerprint != stage_fingerprint
+    ):
         return _ordered(updated)
 
     invalid = sorted(
