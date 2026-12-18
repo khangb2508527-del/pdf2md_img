@@ -54,13 +54,13 @@ def test_latest_row_wins_and_empty_latex_ignored(tmp_path, monkeypatch):
         equation, source_sha256=sha, stage_fingerprint=stage_fp
     )
     write_json(tmp_path / "s6.summary.json", {"source_sha256": sha, "stage_fingerprint": stage_fp})
-    (tmp_path / "equations.v1.jsonl").write_text(json.dumps(equation) + "\\n", encoding="utf-8")
+    (tmp_path / "equations.v1.jsonl").write_text(json.dumps(equation) + "\n", encoding="utf-8")
     rows = [
         {"eq_id": "e1", "input_fingerprint": input_fp, "source_sha256": sha, "stage_fingerprint": stage_fp, "page": 1, "bbox": [0, 0, 1, 1], "latex": "a"},
         {"eq_id": "e1", "input_fingerprint": input_fp, "source_sha256": sha, "stage_fingerprint": stage_fp, "page": 1, "bbox": [0, 0, 1, 1], "latex": "b"},
         {"eq_id": "e2", "input_fingerprint": "other", "source_sha256": sha, "stage_fingerprint": stage_fp, "page": 1, "bbox": [0, 0, 1, 1], "latex": ""},
     ]
-    (tmp_path / "vision.v1.jsonl").write_text("\\n".join(json.dumps(r) for r in rows), encoding="utf-8")
+    (tmp_path / "vision.v1.jsonl").write_text("\n".join(json.dumps(r) for r in rows), encoding="utf-8")
     got = load_vision_equations("x")
     assert [r["latex"] for r in got[1]] == ["b"]
 
@@ -78,7 +78,7 @@ def test_vision_merge_rejects_latex_from_another_pdf_same_book_and_eq_id(tmp_pat
         "stage_fingerprint": "equation-stage",
     }
     write_json(tmp_path / "s6.summary.json", {"source_sha256": sha_b, "stage_fingerprint": stage_fp})
-    (tmp_path / "equations.v1.jsonl").write_text(json.dumps(candidate) + "\\n", encoding="utf-8")
+    (tmp_path / "equations.v1.jsonl").write_text(json.dumps(candidate) + "\n", encoding="utf-8")
 
     input_a = vision_equation_input_fingerprint(
         {**candidate, "source_sha256": "source-A"},
@@ -94,7 +94,7 @@ def test_vision_merge_rejects_latex_from_another_pdf_same_book_and_eq_id(tmp_pat
         "bbox": candidate["bbox"],
         "latex": "from-source-A",
     }
-    (tmp_path / "vision.v1.jsonl").write_text(json.dumps(stale) + "\\n", encoding="utf-8")
+    (tmp_path / "vision.v1.jsonl").write_text(json.dumps(stale) + "\n", encoding="utf-8")
 
     assert load_vision_equations("x") == {}
 
