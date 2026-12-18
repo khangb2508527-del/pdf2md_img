@@ -20,7 +20,13 @@ def active_source_sha256(book_id: str) -> str | None:
         return None
     profile = read_json(profile_path)
     value = str(profile.get("source_sha256") or "").strip()
-    return value or None
+    source_path = str(profile.get("source_path") or "").strip()
+    if not value or not source_path or not Path(source_path).is_file():
+        return None
+    try:
+        return value if sha256_file(source_path) == value else None
+    except OSError:
+        return None
 
 
 def verify_source_for_book(book_id: str, source_path: str | Path) -> str:
