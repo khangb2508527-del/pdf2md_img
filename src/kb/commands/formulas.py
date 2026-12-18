@@ -327,7 +327,7 @@ def cmd_fontmap(cfg: Config, args: argparse.Namespace) -> int:
     if sha256_file(source_path) != expected_sha:
         raise ProbeError("PDF nguồn đã thay đổi so với profile; chạy kb probe và fontcensus lại trước khi calibrate.")
 
-    census_path = pairs_path.with_suffix(".census.json")
+    census_path = pairs_path.with_name(pairs_path.name.removesuffix(".pairs.json") + ".census.json")
     if not census_path.is_file():
         raise ProbeError(
             f"Không thấy census metadata đi kèm {pairs_path}; không thể xác minh nguồn. "
