@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+from types import SimpleNamespace
 
 import pymupdf
 import pytest
@@ -219,3 +220,18 @@ def test_page_vision_resume_and_blocks_are_invalidated_for_replaced_pdf(tmp_path
     assert [row["markdown"] for row in blocks] == ["Vision text from B"]
     assert blocks[0]["source_sha256"] == sha_b
     assert sha_a != sha_b
+
+
+
+def test_vision_fingerprint_preserves_model_fallback_priority():
+    class Models:
+        def __init__(self, ids):
+            self.ids = ids
+
+        def models_for(self, task):
+            assert task == "vision"
+            return [SimpleNamespace(id=value) for value in self.ids]
+
+    first = vision._equation_stage_fingerprint(Models(["model-a", "model-b"]), crops_per_request=4)
+    reversed_order = vision._equation_stage_fingerprint(Models(["model-b", "model-a"]), crops_per_request=4)
+    assert first != reversed_order
