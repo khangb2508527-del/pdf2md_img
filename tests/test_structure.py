@@ -57,6 +57,7 @@ def test_chapters_sections_and_ranges():
         "orphan_pages": 0,
         "front_matter_pages": 2,
         "back_matter_pages": 6,
+        "section_ambiguous_pages": 0,
     }
     ch1, ch2 = book["chapters"]
     assert (ch1["chapter_id"], ch1["number"], ch1["page_start"], ch1["page_end"]) == ("part-1-ch01", 1, 4, 8)
