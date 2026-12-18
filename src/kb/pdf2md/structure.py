@@ -107,6 +107,8 @@ def build_book(
 
     if not raw_items:
         flags.append("no_outline")
+    elif (profile.get("outline") or {}).get("source") == "running_headers":
+        flags.append("outline_inferred")
     if len(items) != len(raw_items):
         flags.append("outline_invalid_pages")
     if int((profile.get("outline") or {}).get("count", 0)) != len(raw_items):
