@@ -1,0 +1,10 @@
+Metadata-Version: 2.4
+Name: pdf2md-kb
+Version: 0.1.0
+Summary: pdf2md + md2chunk: local deterministic extraction, OpenRouter free VLM for heavy/uncertain work
+Requires-Python: >=3.10
+Requires-Dist: pymupdf>=1.24
+Requires-Dist: PyYAML>=6
+Requires-Dist: httpx>=0.27
+Requires-Dist: jsonschema>=4
+Requires-Dist: Pillow>=10

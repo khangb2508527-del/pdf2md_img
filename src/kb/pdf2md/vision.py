@@ -290,7 +290,13 @@ def run_equations(
     stopped: str | None = None
     results: list[dict[str, Any]] = []
 
-    for group in _pack(todo, crops_per_request):
+    # Crop đã lỗi/empty ở lần trước được gửi RIÊNG từng cái: gửi lại đúng pack cũ thường lỗi
+    # y hệt và kéo theo cả các crop tốt trong pack; tách ra thì chỉ crop hỏng bị loại.
+    fresh = [e for e in todo if str(e["eq_id"]) not in history]
+    retry = [e for e in todo if str(e["eq_id"]) in history]
+    groups = _pack(fresh, crops_per_request) + _pack(retry, 1)
+
+    for group in groups:
         if max_requests is not None and requests >= max_requests:
             break
         images: list[Path] = []

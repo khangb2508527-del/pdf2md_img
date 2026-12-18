@@ -5,7 +5,7 @@ import time
 from typing import Any, Callable
 
 from .cache import Cache, cache_key
-from .errors import ProviderError, QuotaExhausted, RateLimited
+from .errors import FatalProviderError, ProviderError, QuotaExhausted, RateLimited
 from .ledger import Ledger
 
 
@@ -49,6 +49,7 @@ class Router:
             raise ProviderError(f"Role '{role}' chưa có provider")
         skipped_for_budget = False
         last_error: Exception | None = None
+        errors: list[Exception] = []
         for name in names:
             provider = self.providers[name]
             model = getattr(provider, "model", None)
@@ -72,6 +73,7 @@ class Router:
                     return out
                 except RateLimited as exc:
                     last_error = exc
+                    errors.append(exc)
                     if self.ledger is not None:
                         self.ledger.record(
                             provider=name, role=role, model=model, ok=False,
@@ -83,6 +85,7 @@ class Router:
                     break
                 except Exception as exc:  # noqa: BLE001 - fallback provider
                     last_error = exc
+                    errors.append(exc)
                     if self.ledger is not None:
                         self.ledger.record(
                             provider=name, role=role, model=model, ok=False,
@@ -91,4 +94,9 @@ class Router:
                     break
         if skipped_for_budget:
             raise BudgetExhausted(f"role={role}: hết ngân sách")
+        # Nếu MỌI provider đều dừng vì hết hạn mức/khóa sai thì giữ nguyên lớp lỗi để
+        # caller (vision/summarize) dừng sạch thay vì coi là lỗi tạm và gọi tiếp.
+        if errors and all(isinstance(e, (QuotaExhausted, FatalProviderError)) for e in errors):
+            fatal = next((e for e in errors if isinstance(e, FatalProviderError)), None)
+            raise (fatal or errors[-1])
         raise ProviderError(f"role={role}: tất cả provider lỗi ({last_error})")

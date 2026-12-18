@@ -100,7 +100,10 @@ def build_routed_client(
 
                     if gate is None or catalog is None:
                         raise ConfigError("OpenRouter cần catalog + free-gate để dựng client")
-                    built[name] = ORFreeClient(provider_cfg, gate, ledger, cache)
+                    # requests_per_minute nằm ở budget.<provider> trong providers.yaml; client chỉ
+                    # đọc cfg của provider nên phải gộp vào, nếu không giá trị trong YAML bị bỏ qua.
+                    merged = {**{k: v for k, v in cfg.budget(name).items() if k == "requests_per_minute"}, **provider_cfg}
+                    built[name] = ORFreeClient(merged, gate, ledger, cache)
                 elif kind == "openai_compat":
                     built[name] = OpenAICompatClient(
                         provider_cfg, ledger, cache, name=name, root=cfg.root
