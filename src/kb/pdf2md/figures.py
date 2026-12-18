@@ -14,7 +14,7 @@ import pymupdf
 
 from ..core.paths import book_work_dir
 from ..core.schema import read_json, read_jsonl, sha256_file, utc_iso, write_json, write_jsonl
-from ..core.artifacts import merge_page_scoped_rows
+from ..core.artifacts import artifact_fingerprint, merge_page_scoped_rows
 
 # Hỗ trợ "Figure 2.7", "Fig. 3", "Hình 3", "Figure A.1", "Hình 2-3", "Sơ đồ 1", "Đồ thị 2".
 CAPTION_NUMBER = re.compile(
@@ -327,6 +327,9 @@ def extract_figures(
     write_files: bool = True,
 ) -> dict[str, Any]:
     source_sha256 = sha256_file(pdf)
+    stage_fingerprint = artifact_fingerprint(
+        "figures", config={"dpi": int(dpi)}, version="figure-extractor-v1"
+    )
     doc = pymupdf.open(pdf)
     selected = sorted(set(page_numbers)) if page_numbers else list(range(1, doc.page_count + 1))
     partial = bool(page_numbers)
@@ -375,6 +378,7 @@ def extract_figures(
                     "file": str(path.relative_to(work)) if write_files else None,
                     "sha256": sha,
                     "source_sha256": source_sha256,
+                    "stage_fingerprint": stage_fingerprint,
                     "distance_pt": match["distance"],
                     "dpi": dpi,
                     "generated_at": utc_iso(),
@@ -389,6 +393,8 @@ def extract_figures(
             selected_pages=selected if partial else None,
             source_sha256=source_sha256,
             previous_source_sha256=previous_summary.get("source_sha256"),
+            stage_fingerprint=stage_fingerprint,
+            previous_stage_fingerprint=previous_summary.get("stage_fingerprint"),
         )
         write_jsonl(figures_path, combined)
         referenced = {str(row.get("file") or "") for row in combined}
@@ -407,6 +413,7 @@ def extract_figures(
                 "captions_orphan": orphan_count,
                 "figures_without_caption": without_caption,
                 "source_sha256": source_sha256,
+                "stage_fingerprint": stage_fingerprint,
                 "partial_update": partial,
                 "dpi": dpi,
             },
