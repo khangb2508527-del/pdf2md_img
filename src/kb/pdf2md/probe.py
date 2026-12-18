@@ -113,6 +113,17 @@ def probe_pdf(
         toc = doc.get_toc(simple=True)
     except Exception:
         toc = []
+    outline_source = "pdf_outline"
+    if not toc:
+        try:
+            from kb.pdf2md.outline_fallback import infer_chapter_outline
+
+            inferred = infer_chapter_outline(doc)
+        except Exception:
+            inferred = []
+        if inferred:
+            toc = [[e["level"], e["title"], e["page"]] for e in inferred]
+            outline_source = "running_headers"
     metadata = {k: v for k, v in (doc.metadata or {}).items() if v is not None}
     doi = detect_doi(doc)
     sha = sha256_file(path)
@@ -137,6 +148,7 @@ def probe_pdf(
         "sampled_pages": len(rows),
         "metadata": metadata,
         "outline": {
+            "source": outline_source,
             "count": len(toc),
             "levels": dict(Counter(int(e[0]) for e in toc)) if toc else {},
             "items": [{"level": int(e[0]), "title": str(e[1]).strip(), "page": int(e[2])} for e in toc],
