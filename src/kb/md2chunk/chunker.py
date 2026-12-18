@@ -139,15 +139,21 @@ def chunk_book(
     for chapter in book.get("chapters", []):
         for section in chapter.get("sections", []):
             sections_by_id[str(section.get("section_id"))] = {**section, "chapter": chapter}
+    ordered = sorted(blocks, key=lambda b: (int(b["page"]), int(b.get("block", 0))))
     ambiguous_section_by_block: dict[int, dict[str, Any]] = {}
     ambiguous_block_ids: set[int] = set()
     for page, entry in page_map.items():
-        if not entry.get("section_ambiguous"):
+        if not (entry.get("section_anchor_required") or entry.get("section_ambiguous")):
             continue
         page_blocks = [block for block in ordered if int(block["page"]) == page]
+        candidate_ids = (
+            entry.get("section_start_ids")
+            or entry.get("section_ids")
+            or ([entry.get("section_id")] if entry.get("section_id") else [])
+        )
         candidates = [
             sections_by_id[section_id]
-            for section_id in (entry.get("section_ids") or [])
+            for section_id in candidate_ids
             if section_id in sections_by_id
         ]
         anchors = [
@@ -178,7 +184,6 @@ def chunk_book(
         else:
             ambiguous_block_ids.update(id(block) for block in page_blocks)
 
-    ordered = sorted(blocks, key=lambda b: (int(b["page"]), int(b.get("block", 0))))
     chunks: list[dict[str, Any]] = []
     current: dict[str, Any] | None = None
 
@@ -248,15 +253,12 @@ def chunk_book(
         else:
             entry = page_map.get(page) or {}
             chapter = chapters.get(entry.get("chapter_id")) or {}
-            chapter_id = str(chapter.get("chapter_id") or "")
-            if entry.get("section_ambiguous"):
+            if entry.get("section_anchor_required") or entry.get("section_ambiguous"):
                 section = ambiguous_section_by_block.get(id(block))
                 if id(block) in ambiguous_block_ids:
                     block["_section_mapping_ambiguous"] = True
             else:
                 section = sections_by_id.get(str(entry.get("section_id"))) if entry.get("section_id") else None
-                if section is not None:
-                    active_section_by_chapter[chapter_id] = section
         key = (chapter.get("chapter_id"), (section or {}).get("section_id"))
         text = str(block.get("markdown") or "").strip()
         if not text or block.get("kind") == "figure_label":
