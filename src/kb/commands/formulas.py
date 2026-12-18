@@ -347,7 +347,7 @@ def cmd_fontmap(cfg: Config, args: argparse.Namespace) -> int:
     ]
     if pairs != expected_pairs:
         raise ProbeError("Pairs JSON không khớp census metadata; không calibrate từ dữ liệu đã bị thay đổi.")
-    grouped: dict[str, list[tuple[str, int]]] = {}    for item in pairs:
+    grouped: dict[str, list[tuple[str, int]]] = {}\n    for item in pairs:
         font, ch, count = item[0], item[1], int(item[2])
         grouped.setdefault(str(font), []).append((str(ch), count))
     out_dir = CONFIG_DIR / "fontmaps"
