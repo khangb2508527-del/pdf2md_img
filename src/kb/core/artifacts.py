@@ -25,6 +25,12 @@ def merge_page_scoped_rows(
     if not selected or not source_sha256 or previous_source_sha256 != source_sha256:
         return _ordered(updated)
 
+    invalid = sorted(
+        {int(row.get("page") or 0) for row in updated} - selected
+    )
+    if invalid:
+        raise ValueError(f"Updated rows contain unselected pages: {invalid}")
+
     kept = [
         dict(row)
         for row in existing_rows
