@@ -20,9 +20,8 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
         with:
-          # Use the PR head SHA directly; the synthetic merge ref may not exist
-          # immediately after API-created commits.
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          # Check out the PR branch name; commit SHAs are not branch refs.
+          ref: ${{ github.head_ref || github.ref_name }}
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
