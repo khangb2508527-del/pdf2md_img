@@ -32,3 +32,21 @@ jobs:
           python -m pip install -e . pytest
       - name: Run tests
         run: python -m pytest -q
+      - name: Run end-to-end batch smoke test on bundled documents
+        run: |
+          python -m kb batch data/batch_demo --subject physics --force --json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          report_path = Path("data/batch/batch_demo/report.json")
+          report = json.loads(report_path.read_text(encoding="utf-8"))
+          assert report["files"] == 3, report
+          assert report["errors"] == 0, report
+          pdf = next(row for row in report["books"] if row["kind"] == "pdf")
+          assert pdf["pages"] == 2, pdf
+          assert pdf["blocks"] > 0, pdf
+          assert pdf["chunks"] > 0, pdf
+          assert pdf["verify_problems"] == 0, pdf
+          print(json.dumps({"sample_pdf": pdf, "report": str(report_path)}, ensure_ascii=False, indent=2))
+          PY
