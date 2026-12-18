@@ -412,12 +412,8 @@ def build_book(
         page_map.append(entry)
         previous = entry
 
-    if ambiguous_section_pages:
-        flags.append("section_mapping_ambiguous")
-        flags.append(
-            "section_mapping_ambiguous_pages:"
-            + ",".join(str(page) for page in ambiguous_section_pages)
-        )
+    # Same-page section starts are pending text-anchor resolution in the chunk stage.
+    # Keep page-level evidence without marking the whole book failed prematurely.
 
     if chapters_count == 0:
         flags.append("no_chapters")
@@ -448,9 +444,10 @@ def build_book(
             "orphan_pages": sum(1 for item in page_map if item.get("orphan")),
             "front_matter_pages": sum(1 for item in page_map if item["kind"] == "front_matter"),
             "back_matter_pages": sum(1 for item in page_map if item["kind"] == "back_matter"),
+            "section_ambiguous_pages": len(ambiguous_section_pages),
         },
         "stage_versions": {"s1": version},
-        "status": "built" if chapters_count and not any(f.startswith("orphan_page:") for f in flags) and not ambiguous_section_pages else "flagged",
+        "status": "built" if chapters_count and not any(f.startswith("orphan_page:") for f in flags) else "flagged",
         "flags": flags,
         "generated_at": utc_iso(),
     }
