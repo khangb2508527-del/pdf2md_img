@@ -138,6 +138,8 @@ def test_same_page_ambiguous_sections_are_only_assigned_after_text_anchor_match(
                 "chapter_id": "ch01",
                 "section_id": None,
                 "section_ids": ["ch01-sec01", "ch01-sec02"],
+                "section_start_ids": ["ch01-sec01", "ch01-sec02"],
+                "section_anchor_required": True,
                 "section_ambiguous": True,
             }
         ],
@@ -173,3 +175,42 @@ def test_same_page_ambiguous_sections_are_only_assigned_after_text_anchor_match(
     assert chunks[-1]["section"] == "ch01-sec02"
     assert "§1.1" in chunks[1]["citation"]
     assert "§1.2" in chunks[-1]["citation"]
+
+
+
+def test_single_section_start_without_text_anchor_is_not_assigned_to_whole_page():
+    book = {
+        **_book(),
+        "page_map": [
+            {
+                "page": 1,
+                "chapter_id": "ch01",
+                "section_id": "ch01-sec01",
+                "section_start_ids": ["ch01-sec01"],
+                "section_anchor_required": True,
+            }
+        ],
+        "chapters": [
+            {
+                "chapter_id": "ch01",
+                "number": 1,
+                "title": "Motion",
+                "page_start": 1,
+                "page_end": 1,
+                "sections": [
+                    {"section_id": "ch01-sec01", "number": "1.1", "title": "Position", "page_start": 1, "page_end": 1}
+                ],
+            }
+        ],
+    }
+    blocks = [
+        {"page": 1, "block": 0, "kind": "text", "plain": "No outline text here", "markdown": "This is before the heading.", "confidence": 0.9, "flags": []},
+        {"page": 1, "block": 1, "kind": "text", "plain": "Still no heading", "markdown": "This content cannot be safely assigned.", "confidence": 0.9, "flags": []},
+    ]
+
+    chunks = chunk_book(book, blocks)
+
+    assert len(chunks) == 1
+    assert chunks[0]["section"] is None
+    assert chunks[0]["needs_review"] is True
+    assert "section_mapping_ambiguous" in chunks[0]["qa_flags"]
