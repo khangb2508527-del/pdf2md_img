@@ -63,20 +63,32 @@ vision:
   timeout_sec: 240
 
 release:
-  # verified chỉ khi review.v1.json đạt ngưỡng của đúng lớp tài liệu.
+  # verified chỉ khi review.v1.json (schema v2) có V7 + OCR đạt cho TỪNG chương,
+  # đúng ngưỡng của lớp tài liệu (doc_class). v1 cấp sách không đủ căn cứ.
+  # v7: cỡ mẫu tối thiểu mỗi chương (formulas/figures/paragraphs) + số lỗi tối đa.
+  # Bảng dưới là mặc định ban đầu; P1 đo lại bằng bench/người duyệt rồi cập nhật.
   review:
     textbook_en:
       ocr_match_min: 0.97
-      min_sample: 10
-      max_sample_errors: 0
+      v7: {formulas: 30, figures: 10, paragraphs: 10, max_errors: 0}
+    textbook_vi:
+      ocr_match_min: 0.95
+      v7: {formulas: 20, figures: 10, paragraphs: 10, max_errors: 0}
+    exercise_vn:
+      ocr_match_min: 0.93
+      v7: {formulas: 10, figures: 5, paragraphs: 5, max_errors: 0}
+    slide:
+      ocr_match_min: 0.93
+      v7: {formulas: 10, figures: 10, paragraphs: 10, max_errors: 0}
     article:
       ocr_match_min: 0.95
-      min_sample: 5
-      max_sample_errors: 0
-    handwritten_note:
+      v7: {formulas: 8, figures: 5, paragraphs: 8, max_errors: 0}
+    scan_book:
       ocr_match_min: 0.90
-      min_sample: 10
-      max_sample_errors: 1
+      v7: {formulas: 10, figures: 5, paragraphs: 10, max_errors: 0}
+    handwritten_note:
+      ocr_match_min: 0.85
+      v7: {formulas: 5, figures: 3, paragraphs: 5, max_errors: 0}
 
 md2chunk:
   target_tokens: 700

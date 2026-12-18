@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "review.v1.json",
+  "title": "Biên bản duyệt phát hành theo chương (schema v2; v1 legacy đọc được nhưng không đủ verified)",
+  "type": "object",
+  "required": ["doc_class", "ocr_check", "chapters"],
+  "properties": {
+    "schema_version": {"type": "integer", "minimum": 1, "maximum": 2},
+    "book_id": {"type": "string"},
+    "doc_class": {
+      "type": "string",
+      "enum": ["textbook_en", "textbook_vi", "exercise_vn", "slide", "article", "handwritten_note", "scan_book"]
+    },
+    "ocr_check": {
+      "type": "object",
+      "required": ["match_ratio", "pages_checked"],
+      "properties": {
+        "match_ratio": {"type": "number", "minimum": 0, "maximum": 1},
+        "pages_checked": {"type": "integer", "minimum": 1},
+        "method": {"type": "string"}
+      }
+    },
+    "chapters": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "ocr_pass": {"type": "boolean"},
+          "status": {"type": "string", "enum": ["verified", "errata", "flagged"]},
+          "flags_resolved": {"type": "array", "items": {"type": "string"}},
+          "v7": {
+            "type": "object",
+            "required": ["formulas", "figures", "paragraphs", "seed", "reviewer", "reviewed_at", "evidence"],
+            "properties": {
+              "formulas": {"$ref": "#/$defs/sample"},
+              "figures": {"$ref": "#/$defs/sample"},
+              "paragraphs": {"$ref": "#/$defs/sample"},
+              "seed": {"type": ["integer", "string"]},
+              "reviewer": {"type": "string", "minLength": 1},
+              "reviewed_at": {"type": "string", "minLength": 1},
+              "evidence": {"type": "string", "minLength": 1},
+              "notes": {"type": "string"}
+            }
+          }
+        }
+      }
+    },
+    "sample_review": {"type": "object", "description": "Chỉ có ở schema v1 legacy"}
+  },
+  "$defs": {
+    "sample": {
+      "type": "object",
+      "required": ["n", "errors"],
+      "properties": {
+        "n": {"type": "integer", "minimum": 0},
+        "errors": {"type": "integer", "minimum": 0}
+      }
+    }
+  }
+}

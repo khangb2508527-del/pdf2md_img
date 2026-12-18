@@ -222,7 +222,11 @@ def test_execute_job_co_canh_bao_van_tiep_tuc(env, monkeypatch):
 
     def fake(_job, stage):
         seen.append(stage["name"])
-        return 4 if stage["name"] == "structure" else 0
+        if stage["name"] == "structure":
+            # Chuẩn mới: tầng xong trả 0 kèm cảnh báo trong JSON (cli_warning).
+            stage["cli_warning"] = "synthetic_chapter"
+            stage["warnings"] = ["synthetic_chapter"]
+        return 0
 
     monkeypatch.setattr(webui, "_run_stage", fake)
     webui.execute_job(job)
@@ -232,6 +236,30 @@ def test_execute_job_co_canh_bao_van_tiep_tuc(env, monkeypatch):
     assert job["stages"][0]["status"] == "warned"
     assert job["stages"][1]["status"] == "done"
     assert job["warnings"] and "structure" in job["warnings"][0]
+
+
+def test_execute_job_ma_khac_0_la_that_bai(env, monkeypatch):
+    job = _mkjob("job-rc4", ["structure", "pages"])
+    webui.job_dir(job["id"]).mkdir(parents=True, exist_ok=True)
+    seen = []
+
+    def fake(_job, stage):
+        seen.append(stage["name"])
+        return 4
+
+    monkeypatch.setattr(webui, "_run_stage", fake)
+    webui.execute_job(job)
+
+    assert seen == ["structure"]
+    assert job["status"] == "failed"
+    assert job["stages"][0]["status"] == "failed"
+
+
+def test_stage_argv_json_cho_tang_canh_bao():
+    req = {"book_id": "ab", "pdf": None, "subject": "physics", "title": "A", "lang": "vi"}
+    for name in ("structure", "text", "release", "qa", "verify"):
+        assert "--json" in webui.stage_argv(name, req)
+    assert "--json" not in webui.stage_argv("chunk", req)
 
 
 def test_execute_job_loi_cli_khong_bi_coi_la_canh_bao(env, monkeypatch):

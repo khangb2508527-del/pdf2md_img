@@ -7,8 +7,37 @@ from pathlib import Path
 from typing import Any
 
 from ..core.errors import ProbeError
-from ..core.paths import work_db_path
+from ..core.paths import CONFIG_DIR, work_db_path
 from ..core.schema import read_json, utc_iso, write_json
+
+
+def load_chapter_overrides() -> dict[str, Any]:
+    """Biên chương thủ công (configs/chapters.yaml) cho sách không có outline dùng được."""
+    path = CONFIG_DIR / "chapters.yaml"
+    if not path.exists():
+        return {}
+    try:
+        import yaml
+
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    except Exception:  # noqa: BLE001 - config hỏng thì bỏ qua, giữ fallback ch00
+        return {}
+    books = data.get("books") if isinstance(data, dict) else None
+    return books if isinstance(books, dict) else {}
+
+
+def _override_outline(override: dict[str, Any]) -> list[dict[str, Any]]:
+    items: list[dict[str, Any]] = []
+    for entry in override.get("chapters") or []:
+        if not isinstance(entry, dict) or not entry.get("page_start"):
+            continue
+        if entry.get("kind") == "chapter":
+            number = int(entry.get("number") or 0)
+            title = str(entry.get("title") or "").strip()
+            items.append({"level": 2, "title": f"Chapter {number}: {title}", "page": int(entry["page_start"])})
+        else:
+            items.append({"level": 1, "title": str(entry.get("title") or "").strip(), "page": int(entry["page_start"])})
+    return items
 
 PART_RE = re.compile(r"^Part\s+(\d+)\s*:\s*(.+)$", re.IGNORECASE)
 CHAPTER_RE = re.compile(
@@ -111,18 +140,31 @@ def build_book(
     thay vì đoán bừa.
     """
     page_count = int(profile.get("page_count") or 0)
-    raw_items = (profile.get("outline") or {}).get("items") or []
+    flags: list[str] = []
+    overrides = load_chapter_overrides()
+    ov = overrides.get(str(profile.get("book_id") or "")) or overrides.get(str(profile.get("source_id") or ""))
+    used_override = False
+    if isinstance(ov, dict) and ov.get("chapters"):
+        override_items = _override_outline(ov)
+        if override_items:
+            raw_items = override_items
+            used_override = True
+            flags.append("chapter_override")
+        else:
+            raw_items = (profile.get("outline") or {}).get("items") or []
+    else:
+        raw_items = (profile.get("outline") or {}).get("items") or []
     items = [item for item in raw_items if int(item.get("page", 0)) >= 1]
     roots = _tree(items, page_count)
     all_nodes = _flatten(roots)
-    flags: list[str] = []
 
     if not raw_items:
         flags.append("no_outline")
-    if len(items) != len(raw_items):
-        flags.append("outline_invalid_pages")
-    if int((profile.get("outline") or {}).get("count", 0)) != len(raw_items):
-        flags.append("outline_count_mismatch")
+    if not used_override:
+        if len(items) != len(raw_items):
+            flags.append("outline_invalid_pages")
+        if int((profile.get("outline") or {}).get("count", 0)) != len(raw_items):
+            flags.append("outline_count_mismatch")
 
     parts: list[dict[str, Any]] = []
     part_nodes = [n for n in roots if _is_part(n)]
@@ -262,6 +304,9 @@ def build_book(
         flags.append("synthetic_chapter")
 
     # Ánh xạ trang: chọn node sâu nhất chứa trang; ưu tiên section > chapter.
+    profile_pages = {
+        int(p["page"]): p for p in (profile.get("pages") or []) if isinstance(p, dict) and p.get("page")
+    }
     page_map: list[dict[str, Any]] = []
     previous: dict[str, Any] | None = None
     for page in range(1, page_count + 1):
@@ -273,6 +318,9 @@ def build_book(
                 "chapter_id": "ch00",
                 "section_id": None,
             }
+            src = profile_pages.get(page) or {}
+            entry["printed_page"] = src.get("printed_page")
+            entry["source_kind"] = src.get("source_kind") or "printed"
             page_map.append(entry)
             previous = entry
             continue
@@ -310,6 +358,9 @@ def build_book(
             else:
                 entry = {"page": page, "kind": "front_matter", "part_id": None, "chapter_id": None, "section_id": None, "orphan": True}
                 flags.append(f"orphan_page:{page}")
+        src = profile_pages.get(page) or {}
+        entry["printed_page"] = src.get("printed_page")
+        entry["source_kind"] = src.get("source_kind") or "printed"
         page_map.append(entry)
         previous = entry
 

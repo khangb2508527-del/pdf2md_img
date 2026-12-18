@@ -200,7 +200,7 @@ def cmd_doctor(cfg: Config, args: argparse.Namespace) -> int:
             if n.startswith("dep:") or n.startswith("config:") or n.startswith("secrets:")
         )
     )
-    return 0 if core_ok else 1
+    return 0 if core_ok else 3
 
 
 def cmd_models(cfg: Config, args: argparse.Namespace) -> int:

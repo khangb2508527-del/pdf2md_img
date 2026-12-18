@@ -78,15 +78,11 @@ FRIENDLY_LABELS = {
     "eval": "Đo chất lượng",
     "stats": "Cập nhật thư viện",
 }
-# Mã thoát CLI báo "xong nhưng có cờ" (S1 flagged, S3 font chưa map, S8 flagged/QA/verify).
-# Chỉ coi là cảnh báo khi log không có dòng lỗi CLI; mã khác vẫn là thất bại.
-WARN_CODES = {
-    "structure": {4},
-    "text": {4},
-    "release": {3},
-    "qa": {3},
-    "verify": {3},
-}
+# Chuẩn mã thoát CLI: 0 = xong (kể cả có cảnh báo QA/release — đọc JSON ok/warnings),
+# 2 = hết ngân sách, 3 = lỗi cấu hình/provider, 4 = lỗi dữ liệu/schema fatal, 130 = Ctrl-C.
+# WebUI KHÔNG suy luận cảnh báo từ mã thoát nữa: các tầng có cảnh báo chạy với --json
+# và _run_stage đọc trường ok/warnings/status trong JSON.
+JSON_WARNING_STAGES = {"structure", "text", "release", "qa", "verify"}
 CLI_ERROR_PREFIXES = ("Lỗi dữ liệu:", "Lỗi:", "Lỗi cấu hình/provider:", "Hết ngân sách:", "Traceback (most recent call last):")
 
 LOCK = threading.Lock()
@@ -157,9 +153,9 @@ def stage_argv(stage: str, req: dict) -> list[str]:
     if stage == "probe":
         return ["probe", req["pdf"], "--book", book, "--source-id", book, "--quiet"]
     if stage == "structure":
-        return ["structure", book, "--subject", req["subject"], "--title", req["title"], "--lang", req["lang"]]
+        return ["structure", book, "--subject", req["subject"], "--title", req["title"], "--lang", req["lang"], "--json"]
     if stage in {"pages", "text", "figures", "formulas", "merge", "chunk", "index", "release", "qa", "verify", "eval"}:
-        return [stage, book]
+        return [stage, book, "--json"] if stage in JSON_WARNING_STAGES else [stage, book]
     if stage == "stats":
         return ["stats"]
     raise ValueError(f"Tầng không hỗ trợ: {stage}")
@@ -476,8 +472,10 @@ def _run_stage(job: dict, stage: dict) -> int | None:
         ACTIVE["proc"] = proc
     assert proc.stdout is not None
     cli_error = ""
+    captured: list[str] = []
     for line in proc.stdout:
         _log_line(job, line)
+        captured.append(line)
         stripped = line.strip()
         if not cli_error and stripped.startswith(CLI_ERROR_PREFIXES):
             cli_error = stripped[:300]
@@ -486,6 +484,20 @@ def _run_stage(job: dict, stage: dict) -> int | None:
     stage["returncode"] = rc
     if cli_error:
         stage["cli_error"] = cli_error
+    if rc == 0 and stage["name"] in JSON_WARNING_STAGES and not cli_error:
+        payload = None
+        try:
+            payload = json.loads("".join(captured))
+        except (ValueError, TypeError):
+            payload = None
+        if isinstance(payload, dict):
+            warnings = payload.get("warnings") if isinstance(payload.get("warnings"), list) else []
+            flagged_status = payload.get("status") in ("flagged", "errata")
+            if payload.get("ok") is False or warnings or flagged_status:
+                detail = "; ".join(str(w) for w in warnings[:4]) or f"status={payload.get('status')}"
+                stage["cli_warning"] = detail[:300]
+                stage["warnings"] = warnings
+                stage["warning_status"] = payload.get("status")
     with LOCK:
         ACTIVE["proc"] = None
     return None if job.get("cancel_requested") else rc
@@ -520,10 +532,10 @@ def execute_job(job: dict) -> None:
                 job["cancel_requested"] = True
                 ok = False
                 break
-            if rc != 0 and rc in WARN_CODES.get(stage["name"], set()) and not stage.get("cli_error"):
+            if rc == 0 and stage.get("cli_warning") and not stage.get("cli_error"):
                 stage["status"] = "warned"
-                stage["note"] = f"mã {rc} — xong kèm cờ cảnh báo"
-                job.setdefault("warnings", []).append(f"{stage['name']}: mã {rc} (cờ cảnh báo)")
+                stage["note"] = f"xong kèm cảnh báo: {stage['cli_warning']}"
+                job.setdefault("warnings", []).append(f"{stage['name']}: {stage['cli_warning']}")
                 save_job(job)
                 continue
             if rc != 0:

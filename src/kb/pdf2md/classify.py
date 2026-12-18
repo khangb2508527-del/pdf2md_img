@@ -143,6 +143,37 @@ def page_features(page: pymupdf.Page, roles: FontRoles, cfg: dict[str, Any] | No
             draw = len(page.get_drawings())
         except Exception:
             draw = 0
+    # C4(a): ứng viên số trang in ở đầu/chân trang (header/footer) trong 12% mép.
+    printed_candidate = None
+    try:
+        height = float(page.rect.height) or 1.0
+        for block in page.get_text("blocks"):
+            if len(block) < 7 or block[6] != 0:
+                continue
+            lines_in = [x.strip() for x in str(block[4]).splitlines() if x.strip()]
+            if not lines_in:
+                continue
+            near_edge = block[1] < 0.12 * height or block[3] > 0.88 * height
+            if not near_edge:
+                continue
+            for token in (lines_in[0], lines_in[-1]):
+                match_label = re.fullmatch(r"(?:tr\.?|page|p\.?)?\s*[-–—]?\s*(\d{1,4})\s*[-–—]?", token, re.I)
+                if match_label:
+                    printed_candidate = int(match_label.group(1))
+                    break
+            if printed_candidate is not None:
+                break
+    except Exception:
+        printed_candidate = None
+    # C4(b): trang viết tay = nét vector (nhiều lệnh vẽ, ít chữ, KHÔNG có ảnh raster).
+    # Đo trên F: 18/18 trang viết tay draw 72–297, chars 36–304, imgs=0, draw/chars >= 0.5;
+    # trang in scan imgs=1, draw=0; trang trống/bìa draw<=55, chars<=7;
+    # trang công thức vector Hóa tr.61: draw=1257 nhưng chars=2352 (draw/chars=0.53, chars>600) → loại.
+    source_kind = (
+        "handwritten_note"
+        if (not imgs and 60 <= draw <= 800 and 20 <= chars <= 600 and draw >= 0.5 * chars)
+        else None
+    )
     row = {
         "page": page.number + 1,
         "chars": chars,
@@ -153,9 +184,61 @@ def page_features(page: pymupdf.Page, roles: FontRoles, cfg: dict[str, Any] | No
         "tiny": len(imgs) - big,
         "draw": draw,
         "caps": captions,
+        "printed_candidate": printed_candidate,
+        "source_kind": source_kind,
     }
     row["class"] = classify(row, cfg)
     return row
+
+
+def resolve_printed_pages(rows: list[dict[str, Any]], total_pages: int | None = None) -> dict[str, Any]:
+    """C4(a): gán ``printed_page`` theo nhãn trang PDF hoặc bầu đa số offset header/footer.
+
+    Trả metadata + ghi ``printed_page`` vào từng row. Không đoán bừa: nếu không đủ
+    căn cứ (nhãn số hợp lệ hoặc offset đa số >= 3 trang / >= 30% trang có ứng viên)
+    thì ``printed_page`` = None và method = "none".
+    """
+    from collections import Counter
+
+    numeric_labels: list[tuple[dict[str, Any], int]] = []
+    for row in rows:
+        label = str(row.get("page_label") or "").strip()
+        if re.fullmatch(r"\d{1,5}", label):
+            numeric_labels.append((row, int(label)))
+    if rows and len(numeric_labels) >= max(3, int(0.5 * len(rows))):
+        for row in rows:
+            row["printed_page"] = None
+        for row, value in numeric_labels:
+            row["printed_page"] = value
+        return {
+            "method": "pdf_labels",
+            "offset": None,
+            "coverage": len(numeric_labels),
+            "page_count": total_pages or len(rows),
+        }
+    votes: Counter[int] = Counter()
+    candidates = 0
+    for row in rows:
+        value = row.get("printed_candidate")
+        if value is None:
+            continue
+        candidates += 1
+        votes[int(value) - int(row["page"])] += 1
+    offset = None
+    method = "none"
+    if votes:
+        best, count = votes.most_common(1)[0]
+        if count >= 3 and count >= 0.3 * max(1, candidates):
+            offset = int(best)
+            method = "offset_vote"
+    for row in rows:
+        row["printed_page"] = (int(row["page"]) + offset) if offset is not None else None
+    return {
+        "method": method,
+        "offset": offset,
+        "coverage": candidates,
+        "page_count": total_pages or len(rows),
+    }
 
 
 def summarize_classes(rows: Iterable[dict[str, Any]]) -> dict[str, int]:

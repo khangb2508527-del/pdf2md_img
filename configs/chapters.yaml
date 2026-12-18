@@ -1,0 +1,35 @@
+# P2: biên chương thật cho sách không có outline dùng được (0 request).
+# Nguồn: quét text layer PyMuPDF ngày 2026-12-18 (dòng "Chương N" đứng riêng + dòng tiêu đề kế tiếp).
+# Hóa: 9 chương, trang bắt đầu đo được at y=61.2; KTCT: 6 chương (tr.280-284 là mục lục/back matter).
+# Động học: slide 16 trang, tách 2 phần theo tiêu đề (bài giảng tr.1-12, bài tập tr.13-16).
+# kind: chapter -> ch{number}; kind: front/back -> chỉ đánh dấu trang đầu/cuối, không tạo chương.
+books:
+  hoa-dai-cuong-1:
+    method: heading_text_layer
+    chapters:
+      - {kind: front, title: "Trang bìa", page_start: 1}
+      - {kind: chapter, number: 1, title: "Giới thiệu", page_start: 3, page_end: 6}
+      - {kind: chapter, number: 2, title: "Nguyên tử – Nguyên tố hóa học – Đồng vị", page_start: 7, page_end: 22}
+      - {kind: chapter, number: 3, title: "Cấu trúc electron trong nguyên tử", page_start: 23, page_end: 55}
+      - {kind: chapter, number: 4, title: "Bảng hệ thống tuần hoàn và sự biến thiên tuần hoàn", page_start: 56, page_end: 79}
+      - {kind: chapter, number: 5, title: "Khái niệm cơ bản về liên kết hóa học", page_start: 80, page_end: 114}
+      - {kind: chapter, number: 6, title: "Các mô hình liên kết hóa học hiện đại", page_start: 115, page_end: 146}
+      - {kind: chapter, number: 7, title: "Trạng thái khí", page_start: 147, page_end: 158}
+      - {kind: chapter, number: 8, title: "Lực liên kết liên phân tử", page_start: 159, page_end: 184}
+      - {kind: chapter, number: 9, title: "Dung dịch và tính chất của dung dịch", page_start: 185, page_end: 203}
+  ktct-mac-lenin:
+    method: heading_text_layer
+    chapters:
+      - {kind: front, title: "Trang bìa", page_start: 1}
+      - {kind: chapter, number: 1, title: "Đối tượng, phương pháp nghiên cứu", page_start: 2, page_end: 24}
+      - {kind: chapter, number: 2, title: "Hàng hóa, thị trường và vai trò", page_start: 25, page_end: 74}
+      - {kind: chapter, number: 3, title: "Giá trị thặng dư", page_start: 75, page_end: 114}
+      - {kind: chapter, number: 4, title: "Cạnh tranh và độc quyền", page_start: 115, page_end: 159}
+      - {kind: chapter, number: 5, title: "Kinh tế thị trường", page_start: 160, page_end: 214}
+      - {kind: chapter, number: 6, title: "Công nghiệp hóa, hiện đại hóa", page_start: 215, page_end: 279}
+      - {kind: back, title: "Mục lục", page_start: 280}
+  dong-hoc-chat-diem:
+    method: slide_titles
+    chapters:
+      - {kind: chapter, number: 1, title: "Động học chất điểm", page_start: 1, page_end: 12}
+      - {kind: chapter, number: 2, title: "Bài tập", page_start: 13, page_end: 16}

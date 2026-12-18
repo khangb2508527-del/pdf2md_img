@@ -304,8 +304,8 @@ def cmd_fontmap(cfg: Config, args: argparse.Namespace) -> int:
         return 0
     if args.action != "calibrate":
         print("Dùng: kb fontmap calibrate <book> [--pairs pairs.json]")
-        print("      kb fontmap suggest <book> [--max-pages N]")
-        return 2
+        print("      kb fontmap suggest <book> [--max-pages N]")
+        return 64
     pairs_path = Path(args.pairs) if args.pairs else None
     if pairs_path is None:
         default = Path("data") / "fontcensus" / f"{args.book}.pairs.json"

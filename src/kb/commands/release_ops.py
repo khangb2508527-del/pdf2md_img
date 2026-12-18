@@ -170,8 +170,8 @@ def cmd_batch(cfg: Config, args: argparse.Namespace) -> int:
         )
         for row in report["books"]:
             print(f"  {row.get('status'):7s} {row.get('book_id'):32s} {row.get('name')}")
-        print(f"-> {Path('data') / 'batch' / report['batch_id'] / 'report.md'}")
-    return 0 if report["errors"] == 0 else 3
+        print(f"-> {Path('data') / 'batch' / report['batch_id'] / 'report.md'}")
+    return 0
 
 
 def cmd_release(cfg: Config, args: argparse.Namespace) -> int:
@@ -193,20 +193,26 @@ def cmd_release(cfg: Config, args: argparse.Namespace) -> int:
         thresholds=cfg.get("release", {}),
         page_chars=page_chars,
     )
-    paths = write_release(report, book)
-    if args.json:
-        _print_json(report)
-    else:
-        totals = report["totals"]
-        print(
-            f"Release {args.book}: {report['status']} | verified={totals['verified']} "
-            f"auto_clean={totals['auto_clean']} flagged={totals['flagged']} errata={totals['errata']}"
-        )
-        for row in report["chapters"]:
-            if row["status"] not in ("verified", "auto_clean"):
-                print(f"  {row['status']:8s} ch{row['number']}: {', '.join(row['reasons'])}")
-        print(f"-> {paths['work']}")
-    return 0 if report["status"] in ("verified", "auto_clean") else 3
+    report["ok"] = report["status"] in ("verified", "auto_clean")
+    report["warnings"] = [
+        f"chapter_{row['status']}:{row.get('chapter_id')}" for row in report["chapters"]
+        if row["status"] not in ("verified", "auto_clean")
+    ] + ([] if report["review"]["passed"] else [f"review_{p}" for p in report["review"]["problems"]])
+    paths = write_release(report, book)
+    if args.json:
+        _print_json(report)
+    else:
+        totals = report["totals"]
+        print(
+            f"Release {args.book}: {report['status']} | verified={totals['verified']} "
+            f"auto_clean={totals['auto_clean']} flagged={totals['flagged']} errata={totals['errata']} "
+            f"(cảnh báo trong JSON; exit 0 trừ khi lỗi fatal)"
+        )
+        for row in report["chapters"]:
+            if row["status"] not in ("verified", "auto_clean"):
+                print(f"  {row['status']:8s} ch{row['number']}: {', '.join(row['reasons'])}")
+        print(f"-> {paths['work']}")
+    return 0
 
 
 def cmd_eval(cfg: Config, args: argparse.Namespace) -> int:
@@ -431,9 +437,11 @@ def cmd_run(cfg: Config, args: argparse.Namespace) -> int:
         "unmapped_font_pairs": unmapped_pairs,
         "ocr": ocr_summary if not args.no_text else None,
         "library": payload_merge,
-        "chunks": payload_chunks,
-        "next": "S4/S5 chạy riêng bằng `kb formulas` / `kb figures`; S6 vision cần bench + chốt allowlist.",
-    }
+        "chunks": payload_chunks,
+        "next": "S4/S5 chạy riêng bằng `kb formulas` / `kb figures`; S6 vision cần bench + chốt allowlist.",
+    }
+    payload["ok"] = True
+    payload["warnings"] = list(book.get("flags") or [])
     if args.json:
         _print_json(payload)
     else:
@@ -449,5 +457,5 @@ def cmd_run(cfg: Config, args: argparse.Namespace) -> int:
                 print(f"-> {payload_merge['directory']} ({payload_merge['chapters']} chương)")
             if payload_chunks:
                 print(f"-> {payload_chunks['chunks']} chunk + index BM25 ({payload_chunks['index']['db']})")
-        print(payload["next"])
-    return 0 if book["status"] != "flagged" else 4
+        print(payload["next"])
+    return 0

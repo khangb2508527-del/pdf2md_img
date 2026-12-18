@@ -269,8 +269,13 @@ def cmd_qa(cfg: Config, args: argparse.Namespace) -> int:
     from ..core.schema import write_json
     from ..md2chunk.qa import qa_chunks
 
-    chunks = _load_chunks(args.book)
-    report = qa_chunks(chunks)
+    chunks = _load_chunks(args.book)
+    report = qa_chunks(chunks)
+    report["warnings"] = [
+        f"{key}:{report[key]}"
+        for key in ("needs_review", "low_confidence", "unresolved_glyph", "empty_text", "over_max_tokens")
+        if report.get(key)
+    ]
     write_json(book_work_dir(args.book) / "qa.summary.json", report)
     if args.json:
         _print_json(report)
@@ -278,8 +283,8 @@ def cmd_qa(cfg: Config, args: argparse.Namespace) -> int:
         print(f"S8 QA {args.book}: {report['chunks']} chunk, flagged={report['flagged_chunks']}, 0 request")
         for key in ("needs_review", "low_confidence", "unresolved_glyph", "empty_text", "over_max_tokens"):
             print(f"  {key:18s} {report[key]}")
-        print(f"  ok: {report['ok']}")
-    return 3 if not report["ok"] else 0
+        print(f"  ok: {report['ok']} (cảnh báo trong JSON warnings)")
+    return 0
 
 
 def cmd_verify(cfg: Config, args: argparse.Namespace) -> int:
@@ -295,15 +300,16 @@ def cmd_verify(cfg: Config, args: argparse.Namespace) -> int:
         source_path=str(book.get("source_path") or ""),
         check_source=not args.no_source,
     )
-    write_json(book_work_dir(args.book) / "verify.summary.json", report)
-    if args.json:
-        _print_json(report)
-    else:
-        print(f"S8 verify {args.book}: chunks={report['chunks']}, problems={len(report['problems'])}")
-        print(f"  source: {report['source']}")
-        for problem in report["problems"][:20]:
-            print(f"  - {problem}")
-    return 0 if report["ok"] else 3
+    report["warnings"] = list(report.get("problems") or [])[:20]
+    write_json(book_work_dir(args.book) / "verify.summary.json", report)
+    if args.json:
+        _print_json(report)
+    else:
+        print(f"S8 verify {args.book}: chunks={report['chunks']}, problems={len(report['problems'])}")
+        print(f"  source: {report['source']}")
+        for problem in report["problems"][:20]:
+            print(f"  - {problem}")
+    return 0
 
 
 def cmd_stats(cfg: Config, args: argparse.Namespace) -> int:
@@ -426,26 +432,62 @@ def cmd_audit(cfg: Config, args: argparse.Namespace) -> int:
     from ..core.schema import write_json
     from ..md2chunk.qa import qa_chunks, verify_book
 
-    book = load_book(args.book)
-    chunks = _load_chunks(args.book)
-    qa = qa_chunks(chunks)
-    verify = verify_book(book, chunks, source_path=str(book.get("source_path") or ""))
-    report = {
-        "book_id": args.book,
-        "qa": qa,
-        "verify": verify,
-        "quota": _make_ledger(cfg).status(),
-        "ok": qa["ok"] and verify["ok"],
-    }
-    write_json(book_work_dir(args.book) / "audit.summary.json", report)
-    if args.json:
-        _print_json(report)
-    else:
-        print(f"Audit {args.book}: ok={report['ok']}")
-        print(f"  QA flagged={qa['flagged_chunks']} | verify problems={len(verify['problems'])}")
-        quota = report["quota"]
-        print(f"  quota: {quota['used']}/{quota['limit']}")
-    return 0 if report["ok"] else 3
+    book = load_book(args.book)
+    chunks = _load_chunks(args.book)
+    qa = qa_chunks(chunks)
+    verify = verify_book(book, chunks, source_path=str(book.get("source_path") or ""))
+    work = book_work_dir(args.book)
+    release_file = work / "release.v2.json"
+    release = read_json(release_file) if release_file.exists() else None
+    release_rows = []
+    if isinstance(release, dict):
+        for row in release.get("chapters", []):
+            ev = ((row.get("review") or {}).get("evidence") or {}).get("v7") or {}
+            release_rows.append(
+                {
+                    "chapter_id": row.get("chapter_id"),
+                    "number": row.get("number"),
+                    "status": row.get("status"),
+                    "reasons": row.get("reasons") or [],
+                    "v7_ok": bool((row.get("review") or {}).get("passed")),
+                    "upper_bound_95": {
+                        k: (ev.get(k) or {}).get("upper_bound_95") for k in ("formulas", "figures", "paragraphs")
+                    },
+                }
+            )
+    report = {
+        "book_id": args.book,
+        "doc_class": ((release or {}).get("review") or {}).get("doc_class"),
+        "qa": qa,
+        "verify": verify,
+        "release": {
+            "present": release is not None,
+            "status": (release or {}).get("status"),
+            "totals": (release or {}).get("totals"),
+            "review_passed": ((release or {}).get("review") or {}).get("passed"),
+            "chapters": release_rows,
+        },
+        "quota": _make_ledger(cfg).status(),
+        "ok": qa["ok"] and verify["ok"],
+        "warnings": [],
+    }
+    if not release:
+        report["warnings"].append("release_missing")
+    elif report["release"]["status"] not in ("verified", "auto_clean"):
+        report["warnings"].append(f"release_{report['release']['status']}")
+    write_json(work / "audit.summary.json", report)
+    if args.json:
+        _print_json(report)
+    else:
+        print(f"Audit {args.book}: ok={report['ok']} | release={report['release']['status']} ({report['doc_class']})")
+        print(f"  QA flagged={qa['flagged_chunks']} | verify problems={len(verify['problems'])}")
+        for row in release_rows:
+            ub = row["upper_bound_95"]
+            extra = f" | cận trên 95%: công thức {ub['formulas']}, hình {ub['figures']}, đoạn {ub['paragraphs']}" if row["v7_ok"] else ""
+            print(f"  {row['status']:9s} {row['chapter_id']}: {', '.join(row['reasons'][:4])}{extra}")
+        quota = report["quota"]
+        print(f"  quota: {quota['used']}/{quota['limit']}")
+    return 0
 
 
 def cmd_bench(cfg: Config, args: argparse.Namespace) -> int:
@@ -500,14 +542,15 @@ def cmd_bench(cfg: Config, args: argparse.Namespace) -> int:
         "requests": len(rows),
         "ok": sum(1 for r in rows if r["ok"]),
         "median_seconds": sorted(r["seconds"] for r in rows)[len(rows) // 2] if rows else None,
-        "rows": rows,
-        "quota": _make_ledger(cfg).status(),
-    }
+        "rows": rows,
+        "quota": _make_ledger(cfg).status(),
+    }
+    summary["warnings"] = [] if summary["ok"] == summary["requests"] else ["bench_requests_failed"]
     _write(bench_dir / "bench.summary.json", summary)
     if args.json:
         _print_json(summary)
     else:
         print(f"Bench {args.book}: {summary['ok']}/{summary['requests']} request ok")
-        for row in rows:
-            print(f"  trang {row['page']}: {row.get('seconds')}s ok={row['ok']}")
-    return 0 if summary["ok"] == summary["requests"] else 3
+        for row in rows:
+            print(f"  trang {row['page']}: {row.get('seconds')}s ok={row['ok']}")
+    return 0

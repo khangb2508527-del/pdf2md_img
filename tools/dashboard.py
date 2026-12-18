@@ -299,6 +299,8 @@ def collect_books(catalog: dict, ledger: dict) -> list[dict]:
             "migration": {
                 "matched": migration.get("matched") or len(pairs),
                 "changed": changed,
+                "old_chunks": migration.get("old_chunks"),
+                "new_chunks": migration.get("new_chunks"),
                 "unmatched_old": len(migration.get("unmatched_old") or []),
                 "unmatched_new": len(migration.get("unmatched_new") or []),
             },

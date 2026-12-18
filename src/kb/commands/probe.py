@@ -207,18 +207,19 @@ def cmd_structure(cfg: Config, args: argparse.Namespace) -> int:
         title=str(info.get("title") or args.title or ""),
         lang=str(info.get("lang") or args.lang or ""),
     )
-    path = write_book(book, args.book)
-    if args.json:
-        _print_json(book)
-    else:
-        stats = book["stats"]
-        print(
-            f"S1 {book['book_id']}: {stats['parts']} part, {stats['chapters']} chương, "
-            f"{stats['sections']} mục, {stats['mapped_pages']} trang, "
-            f"orphan={stats['orphan_pages']}, status={book['status']}"
-        )
-        print(f"-> {path}")
-    return 0 if book["status"] != "flagged" else 4
+    path = write_book(book, args.book)
+    warnings = list(book.get("flags") or [])
+    if args.json:
+        _print_json({**book, "ok": True, "warnings": warnings})
+    else:
+        stats = book["stats"]
+        print(
+            f"S1 {book['book_id']}: {stats['parts']} part, {stats['chapters']} chương, "
+            f"{stats['sections']} mục, {stats['mapped_pages']} trang, "
+            f"orphan={stats['orphan_pages']}, status={book['status']}"
+        )
+        print(f"-> {path}")
+    return 0
 
 
 def cmd_pages(cfg: Config, args: argparse.Namespace) -> int:
@@ -277,9 +278,12 @@ def cmd_text(cfg: Config, args: argparse.Namespace) -> int:
     summary_path = work / "s3.summary.json"
     write_jsonl(blocks_path, result["blocks"])
     write_json(summary_path, {k: v for k, v in result.items() if k != "blocks"})
-    if args.json:
-        _print_json({k: v for k, v in result.items() if k != "blocks"})
-    else:
+    s3_warnings = []
+    if result["fontmap"]["unmapped_pairs"]:
+        s3_warnings.append(f"unmapped_font_pairs:{result['fontmap']['unmapped_pairs']}")
+    if args.json:
+        _print_json({k: v for k, v in result.items() if k != "blocks"} | {"ok": True, "warnings": s3_warnings})
+    else:
         kinds: dict[str, int] = {}
         for block in result["blocks"]:
             kinds[block["kind"]] = kinds.get(block["kind"], 0) + 1
@@ -294,6 +298,6 @@ def cmd_text(cfg: Config, args: argparse.Namespace) -> int:
         )
         for page, flags in list(result["page_flags"].items())[:10]:
             print(f"  cờ trang {page}: {', '.join(flags)}")
-        print(f"-> {blocks_path}")
-        print(f"-> {summary_path}")
-    return 0 if result["fontmap"]["unmapped_pairs"] == 0 else 4
+        print(f"-> {blocks_path}")
+        print(f"-> {summary_path}")
+    return 0

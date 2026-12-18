@@ -15,7 +15,14 @@ V2_CLASSES = {
     "BLANK": "BLANK",
     "IMAGE_ONLY": "IMAGE_ONLY",
     "LEGACY_VN": "LEGACY_VN",
+    "HANDWRITTEN": "HANDWRITTEN",
 }
+
+
+def normalize_source_kind(row: dict[str, Any]) -> str:
+    """``handwritten_note`` khi trang là nét vector viết tay (C4b); mặc định ``printed``."""
+    kind = str(row.get("source_kind") or "").strip()
+    return kind or "printed"
 
 
 def normalize_class(raw: str, *, book: dict[str, Any] | None = None, page: int | None = None) -> str:
@@ -43,6 +50,8 @@ def confidence_for(row: dict[str, Any], normalized: str) -> float:
     draw = int(row.get("draw", 0))
     caps = int(row.get("caps", 0))
     raw = str(row.get("class", ""))
+    if normalized == "HANDWRITTEN":
+        return 0.6
     if normalized == "BLANK":
         return 0.98 if chars == 0 else 0.8
     if normalized == "IMAGE_ONLY":
@@ -71,6 +80,8 @@ def flags_for(row: dict[str, Any], normalized: str) -> list[str]:
         flags.append("many_tiny_images")
     if int(row.get("draw", 0)) > 500:
         flags.append("heavy_vectors")
+    if normalized == "HANDWRITTEN":
+        flags.append("handwritten_note")
     return flags
 
 
@@ -78,10 +89,15 @@ def build_pages(profile: dict[str, Any], book: dict[str, Any] | None = None) -> 
     rows: list[dict[str, Any]] = []
     for row in profile.get("pages") or []:
         page = int(row["page"])
-        normalized = normalize_class(str(row.get("class", "")), book=book, page=page)
+        source_kind = normalize_source_kind(row)
+        normalized = "HANDWRITTEN" if source_kind == "handwritten_note" else normalize_class(
+            str(row.get("class", "")), book=book, page=page
+        )
         rows.append(
             {
                 "page": page,
+                "printed_page": row.get("printed_page"),
+                "source_kind": source_kind,
                 "class": normalized,
                 "raw_class": row.get("class"),
                 "confidence": round(confidence_for(row, normalized), 3),

@@ -12,7 +12,7 @@ import pymupdf
 from ..core.errors import ProbeError
 from ..core.paths import profile_path
 from ..core.schema import sha256_file, utc_iso, write_json
-from .classify import FontRoles, page_features, strip_subset
+from .classify import FontRoles, page_features, resolve_printed_pages, strip_subset
 
 pymupdf.TOOLS.mupdf_display_errors(False)
 
@@ -70,11 +70,17 @@ def probe_pdf(
     for index, page in enumerate(doc):
         if index >= limit:
             break
-        rows.append(page_features(page, roles, cfg))
+        row = page_features(page, roles, cfg)
+        try:
+            row["page_label"] = page.get_label() or None
+        except Exception:
+            row["page_label"] = None
+        rows.append(row)
         if progress and total_pages > 100 and (index + 1) % 50 == 0:
             print(f"\r  probe {index + 1}/{limit} trang", end="", file=sys.stderr, flush=True)
     if progress and total_pages > 100:
         print("\r" + " " * 40 + "\r", end="", file=sys.stderr, flush=True)
+    printed_pages = resolve_printed_pages(rows, total_pages)
 
     try:
         toc = doc.get_toc(simple=True)
@@ -116,6 +122,7 @@ def probe_pdf(
         },
         "classes": dict(classes),
         "totals": totals,
+        "printed_pages": printed_pages,
         "pages": rows,
     }
     return profile

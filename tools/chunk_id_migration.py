@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from collections import defaultdict, deque
 from pathlib import Path
@@ -97,6 +98,31 @@ def migrate(old_rows: list[dict], new_rows: list[dict]) -> tuple[dict[str, str],
             used_new.add(str(candidate["chunk_id"]))
         remaining_old = still_old
         remaining_new = [r for r in remaining_new if str(r["chunk_id"]) not in used_new]
+
+    # Tách chương/đổi biên chunk làm một chunk cũ bị chia vào nhiều chunk mới:
+    # khớp theo độ trùng token cao nhất (cho phép nhiều cũ → một mới), ngưỡng Jaccard >= 0.15.
+    if remaining_old and new_rows:
+        def tokens(text: str) -> set[str]:
+            return set(re.findall(r"\w+", str(text or "").lower()))
+
+        new_tokens = [(row, tokens(row.get("text", ""))) for row in new_rows]
+        still_old = []
+        for row in remaining_old:
+            old_tokens = tokens(row.get("text", ""))
+            best_row = None
+            best_score = 0.0
+            for new_row, nt in new_tokens:
+                if not old_tokens or not nt:
+                    continue
+                score = len(old_tokens & nt) / max(1, len(old_tokens | nt))
+                if score > best_score:
+                    best_score, best_row = score, new_row
+            if best_row is not None and best_score >= 0.15:
+                pairs[str(row["chunk_id"])] = str(best_row["chunk_id"])
+                used_new.add(str(best_row["chunk_id"]))
+            else:
+                still_old.append(row)
+        remaining_old = still_old
 
     unmatched_old = [str(r["chunk_id"]) for r in remaining_old]
     unmatched_new = [str(r["chunk_id"]) for r in remaining_new]

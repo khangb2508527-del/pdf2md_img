@@ -17,11 +17,31 @@ from ..core.schema import utc_iso, write_json
 
 UNRESOLVED = re.compile(r"⟦[^⟧]+⟧")
 THIN_PAGE_RATIO = 0.6
+DEFAULT_V7: dict[str, int] = {"formulas": 30, "figures": 10, "paragraphs": 10, "max_errors": 0}
 DEFAULT_RELEASE_THRESHOLDS: dict[str, dict[str, Any]] = {
-    "textbook_en": {"ocr_match_min": 0.97, "min_sample": 10, "max_sample_errors": 0},
-    "article": {"ocr_match_min": 0.95, "min_sample": 5, "max_sample_errors": 0},
-    "handwritten_note": {"ocr_match_min": 0.90, "min_sample": 10, "max_sample_errors": 1},
+    "textbook_en": {
+        "ocr_match_min": 0.97, "v7": {"formulas": 30, "figures": 10, "paragraphs": 10, "max_errors": 0}
+    },
+    "textbook_vi": {
+        "ocr_match_min": 0.95, "v7": {"formulas": 20, "figures": 10, "paragraphs": 10, "max_errors": 0}
+    },
+    "exercise_vn": {
+        "ocr_match_min": 0.93, "v7": {"formulas": 10, "figures": 5, "paragraphs": 5, "max_errors": 0}
+    },
+    "slide": {
+        "ocr_match_min": 0.93, "v7": {"formulas": 10, "figures": 10, "paragraphs": 10, "max_errors": 0}
+    },
+    "article": {
+        "ocr_match_min": 0.95, "v7": {"formulas": 8, "figures": 5, "paragraphs": 8, "max_errors": 0}
+    },
+    "scan_book": {
+        "ocr_match_min": 0.90, "v7": {"formulas": 10, "figures": 5, "paragraphs": 10, "max_errors": 0}
+    },
+    "handwritten_note": {
+        "ocr_match_min": 0.85, "v7": {"formulas": 5, "figures": 3, "paragraphs": 5, "max_errors": 0}
+    },
 }
+V7_GROUPS = ("formulas", "figures", "paragraphs")
 
 
 def _chapter_rows(book: dict[str, Any]) -> list[dict[str, Any]]:
@@ -56,30 +76,128 @@ def page_text_chars(pdf: str | Path, page_numbers: Iterable[int]) -> dict[int, i
 
 
 def _threshold_for(review: dict[str, Any], thresholds: dict[str, Any] | None) -> dict[str, Any]:
-    configured = dict(DEFAULT_RELEASE_THRESHOLDS)
+    configured: dict[str, Any] = {k: dict(v) for k, v in DEFAULT_RELEASE_THRESHOLDS.items()}
     if thresholds:
         for key, value in (thresholds.get("review") or thresholds).items():
             if isinstance(value, dict):
-                configured[str(key)] = {**configured.get(str(key), {}), **value}
+                merged = {**configured.get(str(key), {}), **value}
+                if isinstance(value.get("v7"), dict):
+                    merged["v7"] = {**DEFAULT_V7, **(configured.get(str(key), {}).get("v7") or {}), **value["v7"]}
+                configured[str(key)] = merged
     doc_class = str(review.get("doc_class") or "textbook_en")
     base = configured.get(doc_class) or configured.get("textbook_en") or {}
+    v7 = {**DEFAULT_V7, **(base.get("v7") or {})}
     return {
         "doc_class": doc_class,
         "ocr_match_min": float(base.get("ocr_match_min", 0.97)),
-        "min_sample": int(base.get("min_sample", 10)),
-        "max_sample_errors": int(base.get("max_sample_errors", 0)),
+        "v7": v7,
     }
+
+
+def _check_v7_entry(entry: dict[str, Any], v7_limits: dict[str, Any]) -> tuple[list[str], dict[str, Any]]:
+    """Kiểm tra khối ``v7`` của một chương: đủ mẫu, 0 lỗi, có người duyệt + bằng chứng."""
+    problems: list[str] = []
+    evidence: dict[str, Any] = {}
+    if not isinstance(entry, dict):
+        return ["v7_missing"], evidence
+    for group in V7_GROUPS:
+        item = entry.get(group)
+        if not isinstance(item, dict):
+            item = {}
+        try:
+            n = int(item.get("n") or 0)
+            errors = int(item.get("errors") or 0)
+        except (TypeError, ValueError):
+            n, errors = 0, 0
+        need = int(v7_limits.get(group, 0))
+        if n < need:
+            problems.append(f"v7_{group}_too_small")
+        if errors > int(v7_limits.get("max_errors", 0)):
+            problems.append(f"v7_{group}_errors")
+        evidence[group] = {
+            "n": n,
+            "errors": errors,
+            "min": need,
+            "upper_bound_95": (round(3.0 / n, 4) if n > 0 else None),
+        }
+    for field in ("seed", "reviewer", "reviewed_at", "evidence"):
+        value = entry.get(field)
+        if value is None or (isinstance(value, str) and not value.strip()):
+            problems.append(f"v7_{field}_missing")
+    evidence["seed"] = entry.get("seed")
+    evidence["reviewer"] = entry.get("reviewer")
+    evidence["reviewed_at"] = entry.get("reviewed_at")
+    evidence["evidence"] = entry.get("evidence")
+    return problems, evidence
+
+
+def _chapter_review_entry(review: dict[str, Any], chapter: dict[str, Any]) -> tuple[str | None, dict[str, Any] | None]:
+    chapters = review.get("chapters")
+    if not isinstance(chapters, dict):
+        return None, None
+    cid = str(chapter.get("chapter_id") or "")
+    keys = [cid]
+    number = chapter.get("number")
+    if isinstance(number, int) or (isinstance(number, str) and number.isdigit()):
+        keys.append(f"ch{int(number):02d}")
+        keys.append(str(int(number)))
+    for key in keys:
+        if key and isinstance(chapters.get(key), dict):
+            return key, chapters[key]
+    return None, None
+
+
+def check_chapter_review(
+    review: dict[str, Any] | None,
+    chapter: dict[str, Any],
+    thresholds: dict[str, Any] | None = None,
+) -> tuple[bool, list[str], dict[str, Any]]:
+    """V7 + OCR theo chương (review schema v2). Trả (đạt?, lý do, bằng chứng)."""
+    if not review:
+        return False, ["review_missing"], {}
+    limits = _threshold_for(review, thresholds)
+    if int(review.get("schema_version") or 1) < 2 or not isinstance(review.get("chapters"), dict):
+        return False, ["legacy_v1_review"], {
+            "doc_class": limits["doc_class"],
+            "chapter_key": None,
+            "v7": {},
+            "ocr_pass": None,
+        }
+    key, entry = _chapter_review_entry(review, chapter)
+    problems: list[str] = []
+    if entry is None:
+        problems.append("review_chapter_missing")
+        v7_problems: list[str] = ["v7_missing"]
+        v7_evidence: dict[str, Any] = {}
+    else:
+        v7_problems, v7_evidence = _check_v7_entry(entry.get("v7") or {}, limits["v7"])
+        problems.extend(v7_problems)
+        if entry.get("ocr_pass") is not True:
+            problems.append("ocr_chapter_not_pass")
+        if str(entry.get("status") or "").lower() == "errata":
+            problems.append("chapter_errata")
+    evidence = {
+        "doc_class": limits["doc_class"],
+        "chapter_key": key,
+        "v7": v7_evidence,
+        "ocr_pass": (entry or {}).get("ocr_pass"),
+    }
+    return not problems, problems, evidence
 
 
 def check_review(
     review: dict[str, Any] | None, thresholds: dict[str, Any] | None = None
 ) -> tuple[bool, list[str], dict[str, Any]]:
-    """Kiểm tra ``review.v1.json``; trả (đạt?, lý do thiếu, bằng chứng)."""
+    """Kiểm tra ``review.v1.json`` (schema v2 theo chương; v1 cấp sách không đủ).
+
+    Trả (đạt?, lý do thiếu, bằng chứng). ``ok`` chỉ đúng khi OCR sách đạt và
+    mọi chương có trong ``chapters`` đều có V7 đạt; việc một chương cụ thể có
+    được ``verified`` hay không còn do ``check_chapter_review`` + release quyết.
+    """
     if not review:
         return False, ["review_missing"], {}
     limits = _threshold_for(review, thresholds)
     ocr = review.get("ocr_check") or {}
-    sample = review.get("sample_review") or {}
     problems: list[str] = []
     try:
         match_ratio = float(ocr.get("match_ratio"))
@@ -90,27 +208,31 @@ def check_review(
         problems.append("ocr_pages_missing")
     if match_ratio < limits["ocr_match_min"]:
         problems.append("ocr_below_threshold")
-    try:
-        n = int(sample.get("n"))
-        errors = int(sample.get("errors"))
-    except (TypeError, ValueError):
-        n, errors = 0, 0
-    if n < limits["min_sample"]:
-        problems.append("sample_too_small")
-    if errors > limits["max_sample_errors"]:
-        problems.append("sample_errors")
-    if not str(sample.get("reviewer") or "").strip():
-        problems.append("reviewer_missing")
-    if not str(sample.get("reviewed_at") or "").strip():
-        problems.append("review_date_missing")
+    chapters = review.get("chapters")
+    is_v2 = int(review.get("schema_version") or 1) >= 2 and isinstance(chapters, dict)
+    if not is_v2:
+        problems.append("legacy_v1_review")
+        chapters = {}
+    chapter_evidence: dict[str, Any] = {}
+    for key, entry in (chapters or {}).items():
+        v7_problems, v7_evidence = _check_v7_entry((entry or {}).get("v7") or {}, limits["v7"])
+        chap_problems = list(v7_problems)
+        if (entry or {}).get("ocr_pass") is not True:
+            chap_problems.append("ocr_chapter_not_pass")
+        chapter_evidence[str(key)] = {"ok": not chap_problems, "problems": chap_problems, **v7_evidence}
+        for p in chap_problems:
+            tag = f"{key}:{p}"
+            if tag not in problems:
+                problems.append(tag)
+    if is_v2 and not chapters:
+        problems.append("chapters_empty")
     evidence = {
         "doc_class": limits["doc_class"],
+        "schema_version": review.get("schema_version", 1),
         "ocr_match_ratio": match_ratio,
         "ocr_match_min": limits["ocr_match_min"],
         "ocr_pages_checked": pages_checked,
-        "sample_n": n,
-        "sample_min": limits["min_sample"],
-        "sample_errors": errors,
+        "chapters": chapter_evidence,
     }
     return not problems, problems, evidence
 
@@ -132,6 +254,12 @@ def release_book(
     block_pages = {int(b["page"]) for b in blocks}
     image_only = {p for p, cls in page_class.items() if cls in ("IMAGE_ONLY", "SCAN")}
     blank = {p for p, cls in page_class.items() if cls == "BLANK"}
+    # C4(b): trang viết tay (nét vector) mặc định KHÔNG tự coi là sạch — phải duyệt riêng.
+    handwritten = {
+        int(p["page"])
+        for p in (pages or [])
+        if p.get("page") and (p.get("source_kind") == "handwritten_note" or str(p.get("class") or "") == "HANDWRITTEN")
+    }
     block_chars: dict[int, int] = {}
     for block in blocks:
         page = int(block["page"])
@@ -140,9 +268,16 @@ def release_book(
     if review is None:
         review = load_review(book_id)
     review_ok, review_problems, review_evidence = check_review(review, thresholds)
+    book_ocr_ok = not any(
+        p in ("ocr_pages_missing", "ocr_below_threshold") for p in review_problems
+    )
+    doc_class = str((review or {}).get("doc_class") or "textbook_en")
+    limits = _threshold_for(review or {}, thresholds)
 
     rows: list[dict[str, Any]] = []
     for chapter in _chapter_rows(book):
+        chapter_ok, chapter_problems, chapter_evidence = check_chapter_review(review, chapter, thresholds)
+        _, chapter_review_entry = _chapter_review_entry(review, chapter) if review else (None, None)
         start = int(chapter.get("page_start") or 1)
         end = int(chapter.get("page_end") or start)
         expected = set(range(start, end + 1))
@@ -171,7 +306,21 @@ def release_book(
                 if ratio < THIN_PAGE_RATIO:
                     thin.append(page)
         reasons: list[str] = []
-        status = "verified" if review_ok else "auto_clean"
+        # Trạng thái nền: chỉ verified khi review v2 theo chương đạt + OCR sách đạt.
+        if review is None:
+            status = "auto_clean"
+        elif not book_ocr_ok:
+            status = "flagged"
+            reasons.append("review_invalid:" + ",".join(review_problems))
+        elif chapter_ok:
+            status = "verified"
+        else:
+            status = "flagged"
+            if "review_chapter_missing" in chapter_problems:
+                reasons.append("review_chapter_missing")
+            else:
+                reasons.append("review_invalid:" + ",".join(chapter_problems))
+        flagged_before = list(chapter_problems)
         if real_missing:
             status = "errata"
             reasons.append(f"missing_pages:{len(real_missing)}")
@@ -192,9 +341,26 @@ def release_book(
         if thin:
             status = "flagged" if status in ("verified", "auto_clean") else status
             reasons.append(f"thin_pages:{len(thin)}")
-        if review and not review_ok and status in ("verified", "auto_clean"):
-            status = "flagged"
-            reasons.append("review_invalid:" + ",".join(review_problems))
+        handwritten_pages = sorted(p for p in expected if p in handwritten)
+        if handwritten_pages and not (
+            isinstance(chapter_review_entry, dict) and chapter_review_entry.get("handwritten_pass") is True
+        ):
+            status = "flagged" if status in ("verified", "auto_clean") else status
+            reasons.append(f"handwritten_pages:{len(handwritten_pages)}")
+        integrity_flags = sorted(
+            name for name, bad in (
+                ("unresolved_glyph", bool(glyph)),
+                ("low_confidence", bool(low or flagged)),
+                ("thin_pages", bool(thin)),
+                ("image_only_pages", bool(scan_missing)),
+            ) if bad
+        )
+        if status == "verified":
+            resolved = (chapter_review_entry or {}).get("flags_resolved") if isinstance(chapter_review_entry, dict) else None
+            missing_resolved = [f for f in integrity_flags if not isinstance(resolved, list) or f not in resolved]
+            if missing_resolved:
+                status = "flagged"
+                reasons.append("flags_unresolved:" + ",".join(missing_resolved))
         rows.append(
             {
                 "chapter_id": chapter.get("chapter_id"),
@@ -214,15 +380,25 @@ def release_book(
                 "empty_chunks": empty,
                 "status": status,
                 "reasons": reasons,
+                "doc_class": doc_class,
+                "review": {
+                    "passed": chapter_ok,
+                    "problems": list(flagged_before),
+                    "evidence": chapter_evidence,
+                },
+                "integrity_flags": integrity_flags,
             }
         )
-    overall = "verified" if rows and all(r["status"] == "verified" for r in rows) else "auto_clean"
-    if any(r["status"] == "errata" for r in rows):
+    if not rows:
+        overall = "errata"
+    elif any(r["status"] == "errata" for r in rows):
         overall = "errata"
     elif any(r["status"] == "flagged" for r in rows):
         overall = "flagged"
-    elif not rows:
-        overall = "errata"
+    elif all(r["status"] == "verified" for r in rows):
+        overall = "verified"
+    else:
+        overall = "auto_clean"
     report = {
         "schema_version": "release.v2",
         "book_id": book_id,
@@ -231,8 +407,11 @@ def release_book(
         "review": {
             "present": review is not None,
             "passed": review_ok,
+            "doc_class": doc_class,
+            "schema_version": (review or {}).get("schema_version", 1 if review else None),
             "problems": review_problems,
             "evidence": review_evidence,
+            "v7_thresholds": limits["v7"],
         },
         "chapters": rows,
         "totals": {
