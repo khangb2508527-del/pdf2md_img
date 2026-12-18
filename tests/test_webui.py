@@ -172,6 +172,13 @@ def test_webui_rejects_dns_rebinding_and_cross_origin_posts(env, server):
 
     status, raw = call(
         server, "/api/upload?name=blocked.pdf", method="POST", body=body,
+        headers={"Content-Type": "application/pdf", "Origin": ""},
+    )
+    assert status == 403
+    assert "Origin" in json.loads(raw)["error"]
+
+    status, raw = call(
+        server, "/api/upload?name=blocked.pdf", method="POST", body=body,
         headers={"Content-Type": "application/pdf", "Origin": "http://attacker.invalid"},
     )
     assert status == 403
