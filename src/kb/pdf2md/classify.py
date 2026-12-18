@@ -8,6 +8,8 @@ from typing import Any, Iterable, Iterator
 
 import pymupdf
 
+from .legacy_vn import legacy_evidence_count
+
 pymupdf.TOOLS.mupdf_display_errors(False)
 
 BODY_FONTS = (
@@ -127,10 +129,10 @@ def page_features(page: pymupdf.Page, roles: FontRoles, cfg: dict[str, Any] | No
             n = len(span.get("text", ""))
             chars += n
             font = span.get("font", "")
-            if not roles.is_body(font):
+            if LEGACY_VN.match(strip_subset(font)):
+                legacy += legacy_evidence_count(span.get("text", ""))
+            elif not roles.is_body(font):
                 sym += n
-            elif LEGACY_VN.match(strip_subset(font)):
-                legacy += n
     try:
         text = page.get_text("text")
         nonspace_chars = len(re.sub(r"\s+", "", text))
