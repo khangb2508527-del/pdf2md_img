@@ -133,7 +133,7 @@ def page_features(page: pymupdf.Page, roles: FontRoles, cfg: dict[str, Any] | No
                 legacy += n
     try:
         text = page.get_text("text")
-        nonspace_chars = len(re.sub(r"\\s+", "", text))
+        nonspace_chars = len(re.sub(r"\s+", "", text))
         captions = len(CAPTION.findall(text))
     except Exception:
         # If text extraction itself fails, do not classify based on missing evidence.
