@@ -49,8 +49,9 @@ def _make_pdf(path, text):
     doc = pymupdf.open()
     page = doc.new_page()
     page.insert_text((72, 100), text, fontsize=12)
-    doc.save(str(path))
+    payload = doc.tobytes()
     doc.close()
+    path.write_bytes(payload)
     return sha256_file(path)
 
 
@@ -169,3 +170,24 @@ def test_ocr_blocks_reject_sidecars_from_another_source_and_respect_off_mode(tmp
     assert [row["markdown"] for row in combined] == ["current OCR", "current Vision"]
     vision_only = ocr.ocr_blocks("book", source_sha256=sha, include_ocr=False)
     assert [row["markdown"] for row in vision_only] == ["current Vision"]
+
+
+def test_ocr_blocks_reject_sidecars_when_source_file_changes_without_new_profile(tmp_path, monkeypatch):
+    work = tmp_path / "work"
+    work.mkdir()
+    monkeypatch.setattr(ocr, "book_work_dir", lambda _book_id: work)
+    from kb.core import provenance
+    monkeypatch.setattr(provenance, "book_work_dir", lambda _book_id: work)
+    pdf = tmp_path / "active.pdf"
+    sha = _make_pdf(pdf, "Source before replacement")
+    _seed_profile(work, pdf, sha)
+    write_json(work / "ocr.summary.json", {"source_sha256": sha, "stage_fingerprint": "ocr-fp"})
+    (work / "ocr_blocks.jsonl").write_text(
+        json.dumps({"page": 1, "markdown": "OCR from old source", "source_sha256": sha, "stage_fingerprint": "ocr-fp"}) + "\\n",
+        encoding="utf-8",
+    )
+
+    assert len(ocr.ocr_blocks("book")) == 1
+
+    _make_pdf(pdf, "Source after replacement")
+    assert ocr.ocr_blocks("book") == []
