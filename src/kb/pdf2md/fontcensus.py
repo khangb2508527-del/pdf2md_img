@@ -169,6 +169,10 @@ def census_for_book(book_id: str, *, max_pages: int | None = None) -> dict[str, 
             f"PDF nguồn của {book_id} đã thay đổi hoặc profile thiếu SHA-256; chạy probe/batch lại trước fontcensus."
         )
     result = census_pdf(pdf, max_pages=max_pages)
+    if result.get("source_sha256") != expected_sha:
+        raise ValueError(
+            f"PDF nguồn của {book_id} thay đổi trong lúc fontcensus; bỏ kết quả và chạy lại."
+        )
     result["book_id"] = book_id
     paths = write_census(result, book_id)
     mapping, meta = load_fontmap(book_id)
