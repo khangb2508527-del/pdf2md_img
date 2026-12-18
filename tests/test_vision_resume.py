@@ -147,8 +147,8 @@ def test_equation_resume_rejects_results_from_replaced_pdf_with_same_book_and_eq
     assert client_a.calls
 
     sha_b = _make_pdf(pdf, "Source B is a different document")
-    _replace_profile_and_equations(work, pdf, sha_b, n=1)
-    client_b = FakeClient(latex="B_result")
+    _replace_profile_and_equations(work, pdf, sha_b, n=1, local_latex="y")
+    client_b = FakeClient(latex="y")
     summary_b = vision.run_equations(str(pdf), book_id="b", client=client_b, crops_per_request=1)
 
     assert summary_b["todo_before"] == 1
@@ -158,7 +158,7 @@ def test_equation_resume_rejects_results_from_replaced_pdf_with_same_book_and_eq
         for line in (work / "vision.v1.jsonl").read_text(encoding="utf-8").splitlines()
     ]
     assert rows[-1]["source_sha256"] == sha_b
-    assert rows[-1]["latex"] == "B_result"
+    assert rows[-1]["latex"] == "y"
     assert sha_a != sha_b
     assert active_source_sha256("b") == sha_b
 
@@ -166,7 +166,15 @@ def test_equation_resume_rejects_results_from_replaced_pdf_with_same_book_and_eq
 def test_vision_refuses_candidates_bound_to_another_pdf(tmp_path, monkeypatch):
     work, pdf, _ = _setup(tmp_path, monkeypatch, n=1)
     sha_b = _make_pdf(pdf, "Replaced PDF")
-    _replace_profile_and_equations(work, pdf, "not-the-current-sha", n=1)
+    _replace_profile_and_equations(work, pdf, sha_b, n=1)
+    candidates = [
+        json.loads(line)
+        for line in (work / "equations.v1.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    candidates[0]["source_sha256"] = "not-the-current-sha"
+    (work / "equations.v1.jsonl").write_text(
+        json.dumps(candidates[0]) + "\\n", encoding="utf-8"
+    )
 
     with pytest.raises(ValueError, match="not bound to the current PDF"):
         vision.run_equations(str(pdf), book_id="b", client=FakeClient())
