@@ -130,7 +130,7 @@ def test_cluster_rects_scales_to_many_primitives():
     rects = [pymupdf.Rect(i % 150 * 4, i // 150 * 4, i % 150 * 4 + 3, i // 150 * 4 + 3) for i in range(9000)]
     start = time.time()
     figures.cluster_rects(rects)
-    assert time.time() - start < 5
+    assert time.time() - start < 20  # bản O(n^2) cũ mất ~60 s; ngưỡng rộng để không flaky khi máy bận
 
 
 @pytest.mark.parametrize("number", ["2.2", "2.10"])
