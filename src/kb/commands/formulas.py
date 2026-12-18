@@ -201,6 +201,8 @@ def cmd_describe(cfg: Config, args: argparse.Namespace) -> int:
 def cmd_formulas(cfg: Config, args: argparse.Namespace) -> int:
     from collections import Counter
 
+    import pymupdf
+
     from ..core.paths import book_work_dir
     from ..core.schema import read_json, read_jsonl, write_json, write_jsonl
     from ..core.artifacts import artifact_fingerprint, merge_page_scoped_rows
@@ -214,7 +216,9 @@ def cmd_formulas(cfg: Config, args: argparse.Namespace) -> int:
     page_numbers = _parse_pages(args.pages)
     mapping, _ = load_fontmap(args.book)
     stage_fingerprint = artifact_fingerprint(
-        "formulas", config={"fontmap": mapping}, version="equation-extractor-v1"
+        "formulas",
+        config={"fontmap": mapping, "pymupdf_version": pymupdf.VersionBind},
+        version="equation-extractor-v1",
     )
     result = extract_equations(
         pdf,
