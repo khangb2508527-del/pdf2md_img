@@ -328,7 +328,9 @@ def extract_figures(
 ) -> dict[str, Any]:
     source_sha256 = sha256_file(pdf)
     stage_fingerprint = artifact_fingerprint(
-        "figures", config={"dpi": int(dpi)}, version="figure-extractor-v1"
+        "figures",
+        config={"dpi": int(dpi), "pymupdf_version": pymupdf.VersionBind},
+        version="figure-extractor-v1",
     )
     doc = pymupdf.open(pdf)
     selected = sorted(set(page_numbers)) if page_numbers else list(range(1, doc.page_count + 1))
