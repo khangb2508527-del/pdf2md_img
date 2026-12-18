@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 
 from kb.core.schema import validate
 from kb.md2chunk.chunker import chunk_book, classify_type
@@ -135,7 +136,7 @@ def test_failed_index_rebuild_preserves_previous_database(tmp_path):
 
     duplicate_id_rows = [dict(chunks[0]), dict(chunks[0])]
     import pytest
-    with pytest.raises(Exception):
+    with pytest.raises(sqlite3.IntegrityError):
         build_index(duplicate_id_rows, db)
 
     # Failed staging build must not destroy or replace the last known-good index.
