@@ -10,6 +10,8 @@ from typing import Any, Iterable
 import yaml
 
 from ..core.paths import LIBRARY_DIR, book_work_dir
+from ..core.provenance import active_source_sha256, vision_equation_input_fingerprint
+from ..core.schema import read_json, read_jsonl
 
 
 def _slug(value: str, limit: int = 70) -> str:
