@@ -29,7 +29,7 @@ NUMBER_ONLY = re.compile(r"^[\s\d\u2003\u2002\u2009.\-–]+$")
 HEADER_TEXT = re.compile(r"^(Chapter|Chương|Part|Phần)\s+[\dIVXLC]+", re.IGNORECASE)
 PAGE_NUMBER = re.compile(r"^(\d{1,4})\s*$")
 EQ_NUMBER = re.compile(r"^\((\d+\.\d+)\)$")
-TRAILING_TOKEN = re.compile(r"([A-Za-z0-9]+)$")
+TRAILING_TOKEN = re.compile(r"([^\W_]+)$")  # chữ/số Unicode (λ, ρ, Δ...), không chỉ ASCII
 
 
 @dataclass
@@ -364,7 +364,8 @@ def _runs(segments: list[dict[str, Any]]) -> list[dict[str, Any]]:
                     runs[-1]["text"] = runs[-1]["text"][: match.start()]
                     runs.append({"text": base + script, "math": True})
                     continue
-            runs.append({"text": text.strip() + script, "math": True})
+            # script đã chứa sẵn text (vd. "_{C}"); không nối text lần nữa.
+            runs.append({"text": script, "math": True})
             continue
         runs.append({"text": text, "math": seg["math"]})
     return runs
