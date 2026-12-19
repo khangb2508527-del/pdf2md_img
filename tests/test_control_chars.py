@@ -83,3 +83,22 @@ def test_qa_flags_control_char_chunk():
     assert result["control_char"] == 1
     assert "control_char" in result["issues"]["c1"]
     assert "c2" not in result["issues"]
+
+
+def test_table_with_control_char_is_left_to_line_rendering():
+    import pymupdf
+
+    from kb.pdf2md.fontmap import FontMapper
+    from kb.pdf2md.textmath import _page_lines, _tables
+
+    doc = pymupdf.open()
+    page = doc.new_page()
+    for x in (72, 172, 272):
+        page.draw_line((x, 100), (x, 160))
+    for y in (100, 130, 160):
+        page.draw_line((72, y), (272, y))
+    for (x, y), text in {(80, 120): "alpha", (180, 120): "\x07beta", (80, 150): "gamma", (180, 150): "delta"}.items():
+        page.insert_text((x, y), text, fontsize=10)
+    lines = _page_lines(page, gap_ratio=0.5)
+    assert any(is_control_char(c) for ln in lines for s in ln.spans for c in s.text)
+    assert _tables(page, lines, FontMapper({}, body_is=lambda f: True)) == []

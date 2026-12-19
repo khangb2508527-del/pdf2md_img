@@ -19,7 +19,7 @@ from typing import Any, Iterable
 import pymupdf
 
 from .classify import FontRoles, strip_subset
-from .fontmap import FontMapper
+from .fontmap import FontMapper, is_control_char
 from .legacy_vn import decode_legacy
 from .symbol_tables import fold_math_alnum, has_pua
 
@@ -523,7 +523,10 @@ def _tables(page: pymupdf.Page, lines: list[Line], mapper: FontMapper) -> list[t
             ln for ln in lines
             if rect.contains(pymupdf.Point((ln.bbox[0] + ln.bbox[2]) / 2, (ln.bbox[1] + ln.bbox[3]) / 2))
         ]
-        if not inside or any(decode_legacy(s.font, s.text) is not None or has_pua(s.text) for ln in inside for s in ln.spans):
+        if not inside or any(
+            decode_legacy(s.font, s.text) is not None or has_pua(s.text) or any(map(is_control_char, s.text))
+            for ln in inside for s in ln.spans
+        ):
             continue
         rows = [
             [re.sub(r"\s+", " ", cell or "").strip().replace("|", "\\|") for cell in row]
