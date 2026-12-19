@@ -1,0 +1,25 @@
+{
+  "id": "scanned-page",
+  "description": "Trang chỉ có ảnh, không text layer: phải bị nhận ra và không được xuất 'sạch'",
+  "source": {
+    "generator": "scanned_page"
+  },
+  "checks": [
+    {
+      "id": "p1-image-only",
+      "type": "page_class",
+      "page": 1,
+      "equals": "IMAGE_ONLY"
+    },
+    {
+      "id": "release-not-clean",
+      "type": "release_not_clean"
+    },
+    {
+      "id": "image-only-counted",
+      "type": "release_total_min",
+      "field": "image_only_pages",
+      "min": 1
+    }
+  ]
+}

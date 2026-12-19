@@ -1,0 +1,15 @@
+{
+  "id": "blank-page",
+  "description": "Trang trắng thật phải được nhận là BLANK",
+  "source": {
+    "generator": "blank_page"
+  },
+  "checks": [
+    {
+      "id": "p1-blank",
+      "type": "page_class",
+      "page": 1,
+      "equals": "BLANK"
+    }
+  ]
+}

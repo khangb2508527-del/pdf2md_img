@@ -1,0 +1,34 @@
+{
+  "id": "figure-with-caption",
+  "description": "Hình raster có caption: trích đúng 1 hình, đúng số hiệu và caption",
+  "source": {
+    "generator": "figure_with_caption"
+  },
+  "checks": [
+    {
+      "id": "p1-class",
+      "type": "page_class",
+      "page": 1,
+      "equals": "FIGURE"
+    },
+    {
+      "id": "one-figure",
+      "type": "figure_count",
+      "page": 1,
+      "min": 1,
+      "max": 1
+    },
+    {
+      "id": "caption",
+      "type": "figure_caption",
+      "number": "1.1",
+      "contains": "A grid used as a test figure"
+    },
+    {
+      "id": "body-text",
+      "type": "text_contains",
+      "page": 1,
+      "text": "The grid above is inserted as a raster image"
+    }
+  ]
+}

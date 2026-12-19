@@ -1,0 +1,26 @@
+{
+  "id": "two-columns",
+  "description": "Hai cột: cột trái đọc hết trước cột phải",
+  "source": {
+    "generator": "two_columns"
+  },
+  "checks": [
+    {
+      "id": "p1-class",
+      "type": "page_class",
+      "page": 1,
+      "equals": "TEXT"
+    },
+    {
+      "id": "column-order",
+      "type": "order",
+      "page": 1,
+      "texts": [
+        "Left column line 1",
+        "Left column line 8",
+        "Right column line 1",
+        "Right column line 8"
+      ]
+    }
+  ]
+}

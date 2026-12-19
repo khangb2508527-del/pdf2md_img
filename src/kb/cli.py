@@ -70,6 +70,13 @@ def cmd_doctor(cfg: Config, args: argparse.Namespace) -> int:
     return run(cfg, args)
 
 
+# ------------------------------------------------------------- check-golden
+def cmd_check_golden(cfg: Config, args: argparse.Namespace) -> int:
+    from .commands.golden import cmd_check_golden as run
+
+    return run(cfg, args)
+
+
 # ------------------------------------------------------------------- models
 def cmd_models(cfg: Config, args: argparse.Namespace) -> int:
     from .commands.health import cmd_models as run

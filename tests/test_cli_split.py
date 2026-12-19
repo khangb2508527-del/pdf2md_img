@@ -56,7 +56,7 @@ def test_parser_keeps_all_commands_and_entrypoint():
         "text", "vision", "describe", "formulas", "figures", "merge", "fontmap",
         "fontcensus", "ocr", "import", "batch", "release", "eval", "summarize",
         "compose", "run", "chunk", "index", "search", "show", "outline", "qa",
-        "verify", "stats", "report", "review", "audit", "bench",
+        "verify", "stats", "report", "review", "audit", "bench", "check-golden",
     }
     assert set(sub.choices) == expected
     assert cli.main is not None

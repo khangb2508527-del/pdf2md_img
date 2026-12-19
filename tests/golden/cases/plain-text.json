@@ -1,0 +1,58 @@
+{
+  "id": "plain-text",
+  "description": "Hai trang chữ thường: đúng chữ, đúng thứ tự, không lẫn công thức giả",
+  "source": {
+    "generator": "plain_text"
+  },
+  "checks": [
+    {
+      "id": "batch-ok",
+      "type": "batch_ok"
+    },
+    {
+      "id": "p1-class",
+      "type": "page_class",
+      "page": 1,
+      "equals": "TEXT"
+    },
+    {
+      "id": "p2-class",
+      "type": "page_class",
+      "page": 2,
+      "equals": "TEXT"
+    },
+    {
+      "id": "p1-heading",
+      "type": "text_contains",
+      "page": 1,
+      "text": "Chapter 1 Motion in One Dimension"
+    },
+    {
+      "id": "p1-sentence",
+      "type": "text_contains",
+      "page": 1,
+      "text": "Average velocity equals displacement divided by the elapsed time."
+    },
+    {
+      "id": "p1-order",
+      "type": "order",
+      "page": 1,
+      "texts": [
+        "Chapter 1 Motion",
+        "Average velocity equals",
+        "A second paragraph begins"
+      ]
+    },
+    {
+      "id": "p2-heading",
+      "type": "text_contains",
+      "page": 2,
+      "text": "Summary"
+    },
+    {
+      "id": "no-display-math",
+      "type": "text_absent",
+      "text": "$$"
+    }
+  ]
+}
