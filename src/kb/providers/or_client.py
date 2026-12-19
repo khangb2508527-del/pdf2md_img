@@ -215,6 +215,28 @@ def _cache_messages(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return out
 
 
+def json_validator(schema: dict[str, Any] | None = None) -> Callable[[str], Any]:
+    """Validator cho ``chat(accept=...)``: output phải parse được JSON (và khớp schema)."""
+
+    def _validate(text: str) -> Any:
+        value = extract_json(text)
+        if schema is not None:
+            import jsonschema
+
+            jsonschema.validate(instance=value, schema=schema)
+        return value
+
+    return _validate
+
+
+def _is_valid(validator: Callable[[str], Any], text: str) -> bool:
+    try:
+        validator(text)
+        return True
+    except Exception:  # noqa: BLE001 - mọi lỗi parse/schema đều là output hỏng
+        return False
+
+
 class ORFreeClient:
     def __init__(
         self,
@@ -249,7 +271,10 @@ class ORFreeClient:
         prefs = self.cfg.get("provider_preferences")
         self.provider_preferences = dict(prefs) if isinstance(prefs, dict) and prefs else None
         self._rate_header_logged = 0
-        self.http_client = http_client
+        # Một httpx.Client dùng lại cho mọi request: giữ kết nối TLS (keep-alive) thay vì
+        # bắt tay lại ở mỗi lần gọi như httpx.post().
+        self._own_http = http_client is None
+        self.http_client = http_client if http_client is not None else httpx.Client(timeout=self.timeout)
         self.sleep_fn = sleep_fn
         self.clock = clock
         self._last: deque[float] = deque(maxlen=max(2, int(self.rpm)))
@@ -287,9 +312,7 @@ class ORFreeClient:
     def _post(self, payload: dict[str, Any]) -> httpx.Response:
         self._pace()
         url = f"{self.base_url}/chat/completions"
-        if self.http_client is not None:
-            return self.http_client.post(url, headers=self._headers(), json=payload, timeout=self.timeout)
-        return httpx.post(url, headers=self._headers(), json=payload, timeout=self.timeout)
+        return self.http_client.post(url, headers=self._headers(), json=payload, timeout=self.timeout)
 
     # ------------------------------------------------------------------ call
     def chat(
@@ -328,8 +351,11 @@ class ORFreeClient:
             if self.cache is not None:
                 hit = self.cache.get(ck)
                 if hit is not None:
-                    self.ledger.record(model=model_id, role=task, cache_hit=True, stage=stage)
-                    return ChatResult.from_dict(hit)
+                    cached = ChatResult.from_dict(hit)
+                    if accept is None or _is_valid(accept, cached.text):
+                        self.ledger.record(model=model_id, role=task, cache_hit=True, stage=stage)
+                        return cached
+                    self.cache.delete(ck)  # entry hỏng từ lần trước: bỏ để gọi lại
             if not self.ledger.can_spend():
                 skipped_for_budget = True
                 break
@@ -347,6 +373,10 @@ class ORFreeClient:
                 payload["response_format"] = {"type": "json_object"}
 
             for attempt in range(1, self.retry_transport + 1):
+                if total_attempts > 0 and not self.ledger.can_spend():
+                    # Mỗi lần retry cũng tốn 1 request: kiểm tra lại ngân sách trước khi gửi.
+                    skipped_for_budget = True
+                    break
                 if total_attempts >= self.max_total_attempts:
                     raise ProviderError(
                         f"Đã thử {total_attempts} lượt trên mọi model; dừng để tiết kiệm hạn mức"
@@ -458,6 +488,8 @@ class ORFreeClient:
                                    error_code=f"http_{status}", stage=stage)
                 last_error = ProviderError(f"HTTP {status} model={model_id}: {resp.text[:300]}")
                 break
+            if skipped_for_budget:
+                break
 
         if skipped_for_budget:
             raise QuotaExhausted("Hết ngân sách ngày (ledger)")
@@ -546,10 +578,7 @@ class ORFreeClient:
     def key_info(self) -> dict[str, Any] | None:
         url = f"{self.base_url}/key"
         try:
-            if self.http_client is not None:
-                resp = self.http_client.get(url, headers=self._headers(), timeout=self.timeout)
-            else:
-                resp = httpx.get(url, headers=self._headers(), timeout=self.timeout)
+            resp = self.http_client.get(url, headers=self._headers(), timeout=self.timeout)
             if resp.status_code != 200:
                 return None
             data = resp.json()
@@ -584,7 +613,7 @@ class ORFreeClient:
         return None
 
     def close(self) -> None:
-        if self.http_client is not None and hasattr(self.http_client, "close"):
+        if self._own_http and hasattr(self.http_client, "close"):
             self.http_client.close()
 
     def __enter__(self) -> "ORFreeClient":

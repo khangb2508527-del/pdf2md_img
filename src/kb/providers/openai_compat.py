@@ -16,7 +16,7 @@ import httpx
 from ..core.cache import Cache, cache_key
 from ..core.errors import ConfigError, FatalProviderError, ProviderError, QuotaExhausted, RateLimited
 from ..core.ledger import Ledger
-from .or_client import ChatResult, _cache_messages, extract_json, image_data_url
+from .or_client import ChatResult, _cache_messages, _is_valid, extract_json, image_data_url, json_validator
 
 
 def _first_model(value: Any) -> str | None:
@@ -118,6 +118,7 @@ class OpenAICompatClient:
         cache_extra: dict[str, Any] | None = None,
         stage: str | None = None,
         ttl: int | float | None = None,
+        validator: Callable[[str], Any] | None = None,
     ) -> ChatResult:
         model_id = model or (_first_model(self.cfg.get("models")) if task != "vision" else None)
         if not model_id:
@@ -139,10 +140,13 @@ class OpenAICompatClient:
         if self.cache is not None:
             hit = self.cache.get(ck)
             if hit is not None:
-                self.ledger.record(
-                    provider=self.name, model=model_id, role=task, cache_hit=True, stage=stage
-                )
-                return ChatResult.from_dict(hit)
+                cached = ChatResult.from_dict(hit)
+                if validator is None or _is_valid(validator, cached.text):
+                    self.ledger.record(
+                        provider=self.name, model=model_id, role=task, cache_hit=True, stage=stage
+                    )
+                    return cached
+                self.cache.delete(ck)
         slot = self.ledger.reserve_slot(provider=self.name, model=model_id, role=task, stage=stage)
         if slot is None:
             raise QuotaExhausted(f"provider {self.name}: hết hạn mức ngày")
@@ -188,6 +192,10 @@ class OpenAICompatClient:
                     usage=body.get("usage") or {},
                     raw=body,
                 )
+                if validator is not None and not _is_valid(validator, text):
+                    self.ledger.finish_slot(slot, ok=False, http_status=status, error_code="bad_output")
+                    finished = True
+                    raise ProviderError(f"provider {self.name}: output không hợp lệ")
                 self.ledger.finish_slot(
                     slot,
                     ok=True,
@@ -220,13 +228,9 @@ class OpenAICompatClient:
         if system:
             messages.append({"role": "system", "content": system})
         messages.append({"role": "user", "content": content})
+        kwargs.setdefault("validator", json_validator(schema))
         result = self.chat(messages, task="vision", json_mode=True, **kwargs)
-        value = extract_json(result.text)
-        if schema is not None:
-            import jsonschema
-
-            jsonschema.validate(instance=value, schema=schema)
-        return value
+        return extract_json(result.text)
 
     def embed(self, texts: list[str], *, model: str | None = None) -> list[list[float]]:
         model_id = model or _first_model(self.cfg.get("models"))
