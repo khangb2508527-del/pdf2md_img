@@ -13,7 +13,9 @@ from typing import Any, Iterable
 import pymupdf
 
 from ..core.paths import book_work_dir
-from ..core.schema import utc_iso, write_json, write_jsonl
+from ..core.artifacts import artifact_fingerprint, merge_page_scoped_rows
+from ..core.provenance import verify_source_for_book
+from ..core.schema import read_json, read_jsonl, utc_iso, write_json, write_jsonl
 from .captions import CAPTION_NUMBER
 
 # Dòng "Figure 2.7 shows ..." là câu nhắc tới hình trong thân bài, không phải caption.
@@ -320,18 +322,25 @@ def extract_figures(
     dpi: int = 200,
     write_files: bool = True,
 ) -> dict[str, Any]:
+    source_sha256 = verify_source_for_book(book_id, pdf)
+    stage_fingerprint = artifact_fingerprint(
+        "figures",
+        config={"dpi": int(dpi), "pymupdf_version": pymupdf.VersionBind},
+        version="figure-extractor-v2",
+    )
     doc = pymupdf.open(pdf)
     selected = sorted(set(page_numbers)) if page_numbers else list(range(1, doc.page_count + 1))
+    partial = bool(page_numbers)
     work = book_work_dir(book_id)
     fig_dir = work / "figures"
+    figures_path = work / "figures.v1.jsonl"
+    summary_path = work / "s5.summary.json"
+    previous_summary = read_json(summary_path) if write_files and summary_path.exists() else {}
+    previous_rows = read_jsonl(figures_path) if write_files and figures_path.exists() else []
     if write_files:
         fig_dir.mkdir(parents=True, exist_ok=True)
-        if page_numbers is None:
-            # Lần chạy toàn sách: bỏ ảnh cũ để không còn file mồ côi từ cách đặt tên trước.
-            for stale in fig_dir.glob("fig-*.png"):
-                stale.unlink()
+
     figures: list[dict[str, Any]] = []
-    used_names: dict[str, int] = {}
     orphan_count = 0
     without_caption = 0
     for pn in selected:
@@ -349,19 +358,16 @@ def extract_figures(
         # Hộp không caption chỉ giữ nếu đủ lớn (tránh nhận nhầm vạch/ký hiệu nhỏ).
         without_caption += len([b for b in leftovers if _acceptable(b, bounds, MIN_SIDE)])
         orphan_count += len(orphans)
-        for match in matches:
+        for match_index, match in enumerate(matches, start=1):
             number = match["caption"]["number"]
-            base = f"fig-{number.replace('.', '-')}"
-            if base in used_names:
-                name = f"{base}-p{pn}.png"
-            else:
-                name = f"{base}.png"
-            used_names[base] = used_names.get(base, 0) + 1
+            safe_number = re.sub(r"[^A-Za-z0-9-]+", "-", number).strip("-") or "figure"
+            # Page + ordinal makes IDs and paths unique even when a caption number repeats.
+            name = f"fig-{safe_number}-p{pn}-{match_index:03d}.png"
             path = fig_dir / name
             sha = _render(page, match["box"], path, dpi=dpi) if write_files else ""
             figures.append(
                 {
-                    "fig_id": f"{book_id}:fig-{number}-p{pn}" if base in used_names and used_names[base] > 1 else f"{book_id}:fig-{number}",
+                    "fig_id": f"{book_id}:p{pn}:fig{match_index:03d}",
                     "book_id": book_id,
                     "page": pn,
                     "number": number,
@@ -369,21 +375,44 @@ def extract_figures(
                     "bbox": [round(v, 2) for v in match["box"]],
                     "file": str(path.relative_to(work)) if write_files else None,
                     "sha256": sha,
+                    "source_sha256": source_sha256,
+                    "stage_fingerprint": stage_fingerprint,
                     "distance_pt": match["distance"],
                     "dpi": dpi,
                     "generated_at": utc_iso(),
                 }
             )
+
+    total_figures = len(figures)
     if write_files:
-        write_jsonl(work / "figures.v1.jsonl", figures)
+        combined = merge_page_scoped_rows(
+            previous_rows,
+            figures,
+            selected_pages=selected if partial else None,
+            source_sha256=source_sha256,
+            previous_source_sha256=previous_summary.get("source_sha256"),
+            stage_fingerprint=stage_fingerprint,
+            previous_stage_fingerprint=previous_summary.get("stage_fingerprint"),
+        )
+        write_jsonl(figures_path, combined)
+        referenced = {str(row.get("file") or "") for row in combined}
+        for stale in fig_dir.glob("fig-*.png"):
+            rel = str(stale.relative_to(work))
+            if rel not in referenced:
+                stale.unlink()
         write_json(
-            work / "s5.summary.json",
+            summary_path,
             {
                 "book_id": book_id,
+                "source_sha256": source_sha256,
+                "stage_fingerprint": stage_fingerprint,
                 "pages": len(selected),
-                "figures": len(figures),
+                "selected_pages": selected,
+                "figures": len(combined),
+                "selected_figures": total_figures,
                 "captions_orphan": orphan_count,
                 "figures_without_caption": without_caption,
+                "partial_update": partial,
                 "dpi": dpi,
             },
         )
@@ -391,7 +420,8 @@ def extract_figures(
     return {
         "book_id": book_id,
         "pages": len(selected),
-        "figures": len(figures),
+        "figures": total_figures,
+        "total_figures": total_figures if not write_files else len(combined),
         "captions_orphan": orphan_count,
         "figures_without_caption": without_caption,
         "files": [f["file"] for f in figures],

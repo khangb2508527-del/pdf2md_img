@@ -48,7 +48,7 @@ def test_release_status_verified_and_errata():
         {"page": 1, "block": 0, "markdown": "x"},
         {"page": 2, "block": 0, "markdown": "y"},
     ]
-    chunks = [{"chunk_id": "c1", "chapter": 1, "text": "x y", "confidence": 0.9, "needs_review": False}]
+    chunks = [{"chunk_id": "c1", "chapter": 1, "text": "x y", "confidence": 0.9, "needs_review": False, "citation": "B, Ch 1, pp. 1-2"}]
     ok = release_book(book, blocks, chunks, pages=[{"page": 1, "class": "TEXT"}, {"page": 2, "class": "TEXT"}])
     assert ok["status"] == "auto_clean"
     assert ok["totals"]["auto_clean"] == 1

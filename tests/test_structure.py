@@ -57,10 +57,12 @@ def test_chapters_sections_and_ranges():
         "orphan_pages": 0,
         "front_matter_pages": 2,
         "back_matter_pages": 6,
+        "section_ambiguous_pages": 0,
     }
     ch1, ch2 = book["chapters"]
-    assert (ch1["chapter_id"], ch1["number"], ch1["page_start"], ch1["page_end"]) == ("ch01", 1, 4, 8)
-    assert [s["section_id"] for s in ch1["sections"]] == ["1.1", "1.2"]
+    assert (ch1["chapter_id"], ch1["number"], ch1["page_start"], ch1["page_end"]) == ("part-1-ch01", 1, 4, 8)
+    assert [s["section_id"] for s in ch1["sections"]] == ["part-1-ch01-sec01", "part-1-ch01-sec02"]
+    assert [s["number"] for s in ch1["sections"]] == ["1.1", "1.2"]
     assert ch2["page_start"] == 9
     assert book["status"] == "built"
     assert book["flags"] == []
@@ -72,7 +74,9 @@ def test_page_map_has_no_orphans_or_duplicates():
     pages = [item["page"] for item in book["page_map"]]
     assert pages == list(range(1, 21))
     assert all(not item.get("orphan") for item in book["page_map"])
-    assert book["page_map"][4]["section_id"] == "1.1"
+    assert book["page_map"][4]["section_id"] == "part-1-ch01-sec01"
+    assert book["page_map"][4]["section_anchor_required"] is True
+    assert book["page_map"][4]["section_start_ids"] == ["part-1-ch01-sec01"]
     assert book["page_map"][19]["kind"] == "back_matter"
 
 
@@ -95,3 +99,67 @@ def test_pages_keeps_blank_inside_index():
     assert normalize_class("BLANK", book=book, page=20) == "BLANK"
     validate(rows[0], "page.v1.json")
     validate(rows[19], "page.v1.json")
+
+
+
+def test_chapter_and_section_ids_are_unique_across_parts():
+    outline = [
+        {"level": 1, "title": "Part 1: Mechanics", "page": 1},
+        {"level": 2, "title": "Ch 1: Motion", "page": 2},
+        {"level": 3, "title": "1.1 Position", "page": 3},
+        {"level": 1, "title": "Part 2: Fields", "page": 6},
+        {"level": 2, "title": "Ch 1: Electromagnetism", "page": 7},
+        {"level": 3, "title": "1.1 Field", "page": 8},
+    ]
+    book = build_book(profile_with(outline, pages=10))
+
+    chapters = book["chapters"]
+    assert [chapter["chapter_id"] for chapter in chapters] == [
+        "part-1-ch01",
+        "part-2-ch01",
+    ]
+    section_ids = [
+        section["section_id"]
+        for chapter in chapters
+        for section in chapter["sections"]
+    ]
+    assert len(section_ids) == len(set(section_ids)) == 2
+    assert [chapter["sections"][0]["number"] for chapter in chapters] == ["1.1", "1.1"]
+    assert book["page_map"][2]["section_id"] == "part-1-ch01-sec01"
+    assert book["page_map"][7]["section_id"] == "part-2-ch01-sec01"
+
+
+def test_same_page_section_starts_are_preserved_and_marked_ambiguous():
+    outline = [
+        {"level": 1, "title": "Part 1: Mechanics", "page": 1},
+        {"level": 2, "title": "Ch 1: Motion", "page": 2},
+        {"level": 3, "title": "1.1 Position", "page": 3},
+        {"level": 3, "title": "1.2 Velocity", "page": 3},
+        {"level": 3, "title": "1.3 Acceleration", "page": 4},
+    ]
+    book = build_book(profile_with(outline, pages=5))
+
+    page = book["page_map"][2]
+    assert page["section_id"] is None
+    assert page["section_ambiguous"] is True
+    assert page["section_ids"] == [
+        "part-1-ch01-sec01",
+        "part-1-ch01-sec02",
+    ]
+    assert book["stats"]["section_ambiguous_pages"] == 1
+    assert book["status"] == "built"
+
+
+def test_unparted_duplicate_chapter_numbers_and_sections_get_unique_ids():
+    outline = [
+        {"level": 1, "title": "Book", "page": 1},
+        {"level": 2, "title": "Ch 1: First", "page": 2},
+        {"level": 3, "title": "1.1 Overview", "page": 3},
+        {"level": 2, "title": "Ch 1: Second", "page": 5},
+        {"level": 3, "title": "1.1 Overview", "page": 6},
+    ]
+    book = build_book(profile_with(outline, pages=8))
+
+    assert [chapter["chapter_id"] for chapter in book["chapters"]] == ["ch01-01", "ch01-02"]
+    ids = [chapter["sections"][0]["section_id"] for chapter in book["chapters"]]
+    assert ids == ["ch01-01-sec01", "ch01-02-sec01"]

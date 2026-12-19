@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 
 from kb.core.schema import validate
 from kb.md2chunk.chunker import chunk_book, classify_type
@@ -126,3 +127,106 @@ def test_verify_detects_content_hash_mismatch():
 def test_chunks_json_serializable():
     chunks = chunk_book(_book(), BLOCKS)
     json.dumps(chunks)
+
+def test_failed_index_rebuild_preserves_previous_database(tmp_path):
+    chunks = chunk_book(_book(), BLOCKS)
+    db = tmp_path / "index.sqlite"
+    build_index(chunks, db)
+    original_ids = {item["chunk_id"] for item in search_index("velocity", db, k=20)}
+
+    duplicate_id_rows = [dict(chunks[0]), dict(chunks[0])]
+    import pytest
+    with pytest.raises(sqlite3.IntegrityError):
+        build_index(duplicate_id_rows, db)
+
+    # Failed staging build must not destroy or replace the last known-good index.
+    assert db.exists()
+    assert {item["chunk_id"] for item in search_index("velocity", db, k=20)} == original_ids
+    assert get_chunk(db, chunks[0]["chunk_id"]) is not None
+
+
+def test_same_page_ambiguous_sections_are_only_assigned_after_text_anchor_match():
+    book = {
+        **_book(),
+        "page_map": [
+            {
+                "page": 1,
+                "chapter_id": "ch01",
+                "section_id": None,
+                "section_ids": ["ch01-sec01", "ch01-sec02"],
+                "section_start_ids": ["ch01-sec01", "ch01-sec02"],
+                "section_anchor_required": True,
+                "section_ambiguous": True,
+            }
+        ],
+        "chapters": [
+            {
+                "chapter_id": "ch01",
+                "number": 1,
+                "title": "Motion",
+                "page_start": 1,
+                "page_end": 1,
+                "sections": [
+                    {"section_id": "ch01-sec01", "number": "1.1", "title": "Position", "page_start": 1, "page_end": 1},
+                    {"section_id": "ch01-sec02", "number": "1.2", "title": "Velocity", "page_start": 1, "page_end": 1},
+                ],
+            }
+        ],
+    }
+    blocks = [
+        {"page": 1, "block": 0, "kind": "text", "plain": "Text before a matched section", "markdown": "Unmapped text.", "confidence": 0.9, "flags": []},
+        {"page": 1, "block": 1, "kind": "text", "plain": "1.1 Position", "markdown": "1.1 Position", "confidence": 0.9, "flags": []},
+        {"page": 1, "block": 2, "kind": "text", "plain": "Text after position", "markdown": "Position details.", "confidence": 0.9, "flags": []},
+        {"page": 1, "block": 3, "kind": "text", "plain": "1.2 Velocity", "markdown": "1.2 Velocity", "confidence": 0.9, "flags": []},
+        {"page": 1, "block": 4, "kind": "text", "plain": "Text after velocity", "markdown": "Velocity details.", "confidence": 0.9, "flags": []},
+    ]
+
+    chunks = chunk_book(book, blocks, target_tokens=1000)
+
+    assert chunks[0]["section"] is None
+    assert "section_mapping_ambiguous" in chunks[0]["qa_flags"]
+    assert chunks[0]["needs_review"] is True
+    assert all(chunk["needs_review"] is False for chunk in chunks[1:])
+    assert chunks[1]["section"] == "ch01-sec01"
+    assert chunks[-1]["section"] == "ch01-sec02"
+    assert "§1.1" in chunks[1]["citation"]
+    assert "§1.2" in chunks[-1]["citation"]
+
+
+
+def test_single_section_start_without_text_anchor_is_not_assigned_to_whole_page():
+    book = {
+        **_book(),
+        "page_map": [
+            {
+                "page": 1,
+                "chapter_id": "ch01",
+                "section_id": "ch01-sec01",
+                "section_start_ids": ["ch01-sec01"],
+                "section_anchor_required": True,
+            }
+        ],
+        "chapters": [
+            {
+                "chapter_id": "ch01",
+                "number": 1,
+                "title": "Motion",
+                "page_start": 1,
+                "page_end": 1,
+                "sections": [
+                    {"section_id": "ch01-sec01", "number": "1.1", "title": "Position", "page_start": 1, "page_end": 1}
+                ],
+            }
+        ],
+    }
+    blocks = [
+        {"page": 1, "block": 0, "kind": "text", "plain": "No outline text here", "markdown": "This is before the heading.", "confidence": 0.9, "flags": []},
+        {"page": 1, "block": 1, "kind": "text", "plain": "Still no heading", "markdown": "This content cannot be safely assigned.", "confidence": 0.9, "flags": []},
+    ]
+
+    chunks = chunk_book(book, blocks)
+
+    assert len(chunks) == 1
+    assert chunks[0]["section"] is None
+    assert chunks[0]["needs_review"] is True
+    assert "section_mapping_ambiguous" in chunks[0]["qa_flags"]

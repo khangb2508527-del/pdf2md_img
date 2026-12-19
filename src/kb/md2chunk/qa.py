@@ -8,6 +8,7 @@ from ..core.schema import sha256_file, sha256_text
 
 UNRESOLVED = re.compile(r"⟦[^⟧]+⟧")
 PUA_CHAR = re.compile(r"[\ue000-\uf8ff]")
+CONTROL_CHAR = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 PLACEHOLDER = re.compile(r"\[không đọc được\]|\[khong doc duoc\]", re.IGNORECASE)
 MATHISH = re.compile(r"\$|\\[A-Za-z]+|[_^]\{")
 
@@ -21,6 +22,7 @@ def qa_chunks(chunks: Iterable[dict[str, Any]], *, max_tokens: int = 1200) -> di
     too_long = 0
     low_conf = 0
     pua = 0
+    control = 0
     for chunk in chunks:
         cid = str(chunk.get("chunk_id"))
         text = str(chunk.get("text") or "")
@@ -30,6 +32,7 @@ def qa_chunks(chunks: Iterable[dict[str, Any]], *, max_tokens: int = 1200) -> di
             flags.append("empty_text")
         if chunk.get("needs_review"):
             needs_review += 1
+            flags.append("needs_review")
         if float(chunk.get("confidence") or 0) < 0.7:
             low_conf += 1
             flags.append("low_confidence")
@@ -39,6 +42,9 @@ def qa_chunks(chunks: Iterable[dict[str, Any]], *, max_tokens: int = 1200) -> di
         if PUA_CHAR.search(text):
             pua += 1
             flags.append("pua_char")
+        if CONTROL_CHAR.search(text):
+            control += 1
+            flags.append("control_char")
         if PLACEHOLDER.search(text):
             flags.append("unreadable_placeholder")
         if len(text) // 4 > max_tokens:
@@ -50,16 +56,18 @@ def qa_chunks(chunks: Iterable[dict[str, Any]], *, max_tokens: int = 1200) -> di
             issues[cid] = flags
     return {
         "chunks": len(chunks),
+        "no_chunks": not chunks,
         "needs_review": needs_review,
         "low_confidence": low_conf,
         "unresolved_glyph": unresolved,
         "pua_char": pua,
+        "control_char": control,
         "empty_text": empty,
         "over_max_tokens": too_long,
         "flagged_chunks": len(issues),
         "issues": issues,
-        # over_max_tokens là cảnh báo chất lượng, không phải lỗi chặn xuất kho.
-        "ok": not empty,
+        # QA is fail-closed: every reported issue requires resolution or an explicit waiver.
+        "ok": bool(chunks) and not issues,
     }
 
 
@@ -96,19 +104,27 @@ def verify_book(
         "path": source_path,
     }
     expected = str(book.get("source_sha256") or "")
-    if check_source and source_path:
+    if check_source:
         from pathlib import Path
 
-        if Path(source_path).exists():
+        if not source_path:
+            source = {"checked": False, "ok": False, "path": source_path, "error": "source_path_missing"}
+            problems.append({"kind": "source_path_missing"})
+        elif not Path(source_path).is_file():
+            source = {"checked": False, "ok": False, "path": source_path, "error": "source_file_missing"}
+            problems.append({"kind": "source_file_missing", "path": source_path})
+        else:
             actual = sha256_file(source_path)
             source = {
                 "checked": True,
-                "ok": actual == expected,
+                "ok": bool(expected) and actual == expected,
                 "path": source_path,
                 "expected": expected,
                 "actual": actual,
             }
-            if actual != expected:
+            if not expected:
+                problems.append({"kind": "source_sha_missing", "actual": actual})
+            elif actual != expected:
                 problems.append({"kind": "source_sha_mismatch", "expected": expected, "actual": actual})
     return {
         "chunks": len(chunks),

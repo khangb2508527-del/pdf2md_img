@@ -143,6 +143,8 @@ main{padding:18px 0 40px}
 .state.running{color:#8ff3e4;background:rgba(61,219,192,.10);border-color:rgba(61,219,192,.35)}
 .state.done{color:#8ff0b3;background:rgba(95,224,141,.09);border-color:rgba(95,224,141,.3)}
 .state.failed{color:#ffa7b2;background:rgba(255,113,131,.09);border-color:rgba(255,113,131,.32)}
+.state.interrupted{color:#ffa7b2;background:rgba(255,113,131,.09);border-color:rgba(255,113,131,.32)}
+.state.warned{color:#ffd189;background:rgba(245,181,69,.09);border-color:rgba(245,181,69,.3)}
 .state.cancelled{color:#ffd189;background:rgba(245,181,69,.09);border-color:rgba(245,181,69,.3)}
 .state.idle{color:var(--muted);background:rgba(147,165,196,.08);border-color:var(--line2)}
 .job-meta{font-size:11.5px;color:var(--dim);font-family:var(--mono);word-break:break-all;margin-bottom:9px}
@@ -399,7 +401,7 @@ const slugify = (name) => {
 };
 const prettyStatus = (s) => ({
   queued: "chờ", starting: "khởi động", running: "đang chạy",
-  done: "xong", warned: "cờ", failed: "lỗi", cancelled: "đã huỷ", idle: "chưa chạy",
+  done: "xong", warned: "cờ", failed: "lỗi", cancelled: "đã huỷ", interrupted: "bị ngắt", idle: "chưa chạy",
 }[s] || s || "—");
 
 function toast(msg, tone = "") {
@@ -728,9 +730,16 @@ async function refreshJob(id, scroll = false) {
       loadBooks();
       loadJobs();
     }
+    state.pollFail = 0;
   } catch (e) {
     clearTimeout(state.poll);
     if (scroll) toast("Không tải được job: " + e.message, "red");
+    // Lỗi mạng thoáng qua không được làm đứng màn hình giám sát: thử lại tối đa 8 lần, giãn dần.
+    state.pollFail = (state.pollFail || 0) + 1;
+    const running = state.job && state.job.id === id && ["starting", "running"].includes(state.job.status);
+    if (running && state.pollFail <= 8) {
+      state.poll = setTimeout(() => refreshJob(id), Math.min(1200 * 2 ** state.pollFail, 15000));
+    }
   }
 }
 
@@ -881,6 +890,8 @@ function init() {
     if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && !$("#run").disabled) startRun();
   });
 
+  // Thả file trượt ra ngoài vùng kéo thả sẽ khiến trình duyệt mở PDF và bỏ trang này.
+  ["dragover", "drop"].forEach((ev) => window.addEventListener(ev, (e) => e.preventDefault()));
   state.pendingBook = new URLSearchParams(location.search).get("book");
   loadHealth();
   loadBooks();

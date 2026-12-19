@@ -245,14 +245,24 @@ def cmd_pages(cfg: Config, args: argparse.Namespace) -> int:
 
 
 def cmd_text(cfg: Config, args: argparse.Namespace) -> int:
+    import pymupdf
+
     from ..core.paths import book_work_dir
-    from ..core.schema import write_json, write_jsonl
+    from ..core.schema import read_json, read_jsonl, write_json, write_jsonl
+    from ..core.artifacts import artifact_fingerprint, merge_page_scoped_rows
 
     profile = load_profile(args.book)
     pdf = str(profile.get("source_path") or "")
     if not pdf or not Path(pdf).exists():
         raise ProbeError(f"Không thấy PDF gốc của {args.book}: {pdf!r}")
+    source_sha256 = str(profile.get("source_sha256") or "")
     mapping, map_meta = load_fontmap(args.book)
+    text_config = cfg.text_cfg(args.book)
+    stage_fingerprint = artifact_fingerprint(
+        "text",
+        config={"text": text_config, "fontmap": mapping, "pymupdf_version": pymupdf.VersionBind},
+        version="text-extractor-v1",
+    )
     page_numbers = None
     if args.pages:
         page_numbers = []
@@ -267,14 +277,27 @@ def cmd_text(cfg: Config, args: argparse.Namespace) -> int:
         pdf,
         page_numbers=page_numbers,
         fontmap=mapping,
-        cfg=cfg.text_cfg(args.book),
+        cfg=text_config,
         progress=args.progress,
     )
     result["book_id"] = args.book
     result["fontmap_meta"] = map_meta
+    result["source_sha256"] = source_sha256
+    result["stage_fingerprint"] = stage_fingerprint
     work = book_work_dir(args.book)
     blocks_path = work / "blocks.jsonl"
     summary_path = work / "s3.summary.json"
+    old_summary = read_json(summary_path) if summary_path.exists() else {}
+    old_blocks = read_jsonl(blocks_path) if blocks_path.exists() else []
+    result["blocks"] = merge_page_scoped_rows(
+        old_blocks,
+        result["blocks"],
+        selected_pages=page_numbers,
+        source_sha256=source_sha256,
+        previous_source_sha256=old_summary.get("source_sha256"),
+        stage_fingerprint=stage_fingerprint,
+        previous_stage_fingerprint=old_summary.get("stage_fingerprint"),
+    )
     write_jsonl(blocks_path, result["blocks"])
     write_json(summary_path, {k: v for k, v in result.items() if k != "blocks"})
     if args.json:

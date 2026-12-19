@@ -7,7 +7,8 @@ from typing import Any
 
 import yaml
 
-from ..core.paths import ROOT
+from ..core.paths import ROOT, profile_path
+from ..core.schema import read_json, sha256_file
 from .symbol_tables import fold_math_alnum, map_pua, pua_hex
 
 # Font ký hiệu đã biết: ký tự ASCII trong các font này thường mã hóa toán tử/ký hiệu,
@@ -39,6 +40,17 @@ def is_unicode_math_font(name: str) -> bool:
 PLAIN_FONT = re.compile(r"(WWDOC14|MetaOT|BundesbahnPi)", re.IGNORECASE)
 
 
+def is_control_char(ch: str) -> bool:
+    """C0/DEL không phải TAB/LF/CR: không bao giờ là chữ nhìn thấy được trong text layer.
+
+    Lưu ý ``str.isspace()``/``str.strip()`` coi ``\\x1c``–``\\x1f`` là khoảng trắng, nên
+    không được dùng chúng để quyết định ký tự "rỗng" (font ký hiệu dùng các mã này
+    cho ``=``, ``−``...).
+    """
+    code = ord(ch)
+    return (code < 32 and ch not in "\t\n\r") or code == 0x7F
+
+
 def _ordinary_char(ch: str) -> bool:
     return ord(ch) < 128 and (ch.isalnum() or ch in " .,;:!?()[]{}/%+-=<>*'\"")
 
@@ -55,28 +67,76 @@ def _candidate_paths(book_id: str) -> list[Path]:
     ]
 
 
+def _active_profile_source(book_id: str) -> tuple[str | None, str]:
+    """Return verified profile SHA and a diagnostic status."""
+    path = profile_path(book_id)
+    if not path.is_file():
+        return None, "profile_missing"
+    try:
+        profile = read_json(path)
+        expected = str(profile.get("source_sha256") or "").strip()
+        source_path = str(profile.get("source_path") or "").strip()
+        if not expected or not source_path or not Path(source_path).is_file():
+            return None, "profile_source_missing"
+        actual = sha256_file(source_path)
+        if actual != expected:
+            return None, "profile_source_changed"
+        return actual, "verified"
+    except (OSError, ValueError, TypeError):
+        return None, "profile_invalid"
+
+
 def load_fontmap(book_id: str | None, *, fallback_default: bool = True) -> tuple[dict[str, dict[str, str]], dict[str, Any]]:
-    """Trả (map, metadata). Không có file thì dùng map mặc định đã xác nhận."""
+    """Load a book map only when its calibration is bound to the active source.
+
+    Legacy maps remain readable only when no profile exists (for offline unit
+    fixtures/tools). Once a book profile exists, an unbound or mismatched map
+    is ignored; the small built-in confirmed subset may still be used.
+    """
     meta: dict[str, Any] = {"book_id": book_id, "source": "none", "confidence": "none"}
     mapping: dict[str, dict[str, str]] = {}
     if book_id:
+        active_sha, profile_status = _active_profile_source(book_id)
         for path in _candidate_paths(book_id):
-            if path.exists():
-                data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+            if not path.is_file():
+                continue
+            data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+            configured_sha = str(data.get("source_sha256") or "").strip()
+            status = "unverified_no_profile"
+            accepted = True
+            if profile_status == "verified":
+                if not configured_sha:
+                    status, accepted = "legacy_unbound", False
+                elif configured_sha != active_sha:
+                    status, accepted = "stale_source", False
+                else:
+                    status = "source_verified"
+            elif profile_status != "profile_missing":
+                status, accepted = profile_status, False
+
+            meta = {
+                "book_id": book_id,
+                "source": str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path),
+                "confidence": str(data.get("confidence") or "unknown") if accepted else "untrusted",
+                "source_sha256": configured_sha or None,
+                "active_source_sha256": active_sha,
+                "source_binding": status,
+            }
+            if accepted:
                 raw = data.get("map") or {}
                 mapping = {
                     str(font): {str(ch): str(rep) for ch, rep in (chars or {}).items()}
                     for font, chars in raw.items()
                 }
-                meta = {
-                    "book_id": book_id,
-                    "source": str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path),
-                    "confidence": str(data.get("confidence") or "unknown"),
-                }
-                break
+            break
     if not mapping and fallback_default:
         mapping = {font: dict(chars) for font, chars in DEFAULT_FONTMAP.items()}
-        meta = {**meta, "source": meta["source"] if meta["source"] != "none" else "builtin-default", "confidence": "confirmed-subset"}
+        meta = {
+            **meta,
+            "source": meta["source"] if meta["source"] != "none" else "builtin-default",
+            "confidence": "confirmed-subset" if meta.get("source_binding") not in ("stale_source", "legacy_unbound") else "untrusted-book-map",
+            "fallback": "builtin-default",
+        }
     return mapping, meta
 
 
@@ -89,9 +149,13 @@ class FontMapper:
         self.unmapped: dict[tuple[str, str], int] = {}
         self.mapped_counts: dict[tuple[str, str], int] = {}
         self.pua_unmapped: dict[tuple[str, str], int] = {}
+        self.control_dropped: dict[tuple[str, str], int] = {}
 
     def _unmapped(self, name: str, ch: str, *, pua: bool = False) -> str:
         self.unmapped[(name, ch)] = self.unmapped.get((name, ch), 0) + 1
+        if is_control_char(ch):
+            # Không để ký tự điều khiển thô nằm trong Markdown: ghi mã U+XXXX nhìn thấy được.
+            return f"\u27e6{name}:U+{ord(ch):04X}\u27e7"
         if pua:
             self.pua_unmapped[(name, ch)] = self.pua_unmapped.get((name, ch), 0) + 1
             label = pua_hex(ch) if 0xF000 <= ord(ch) <= 0xF0FF else f"{ord(ch):04X}"
@@ -110,6 +174,14 @@ class FontMapper:
         if rep is not None:
             self.mapped_counts[(name, ch)] = self.mapped_counts.get((name, ch), 0) + 1
             return rep
+        # Ký tự điều khiển: font ký hiệu / font không rõ vai trò => để lộ mã (không đoán);
+        # font chữ thường => dấu hiệu vô hình (không vẽ gì), bỏ đi và đếm để audit.
+        if is_control_char(ch):
+            body_font = self.body_is(font) if self.body_is else True
+            if SYMBOLIC_FONT.search(name) or not body_font:
+                return self._unmapped(name, ch)
+            self.control_dropped[(name, ch)] = self.control_dropped.get((name, ch), 0) + 1
+            return ""
         # Font nhãn hình: text layer là chữ/số thật (kể cả Å, ký tự Unicode).
         if PLAIN_FONT.search(name):
             return ch
@@ -149,6 +221,7 @@ class FontMapper:
             "unmapped_chars": sum(self.unmapped.values()),
             "pua_unmapped_pairs": len(self.pua_unmapped),
             "pua_unmapped_chars": sum(self.pua_unmapped.values()),
+            "control_dropped_chars": sum(self.control_dropped.values()),
             "mapped_pairs": len(self.mapped_counts),
             "top_unmapped": [
                 {"font": font, "char": ch, "count": count}

@@ -84,9 +84,21 @@ def font_kind(name: str) -> str:
     return ""
 
 
+def legacy_evidence_count(text: str) -> int:
+    """Count characters that can carry legacy Vietnamese text.
+
+    Whitespace and ASCII page numbers commonly use a legacy font in PDF
+    footers, but are not evidence that the page body needs legacy decoding.
+    Keep known non-alphabetic TCVN3 code points (for example superscript ¹).
+    """
+    return sum(1 for char in text if char.isalpha() or char in TCVN3_CONFIRMED)
+
+
 def decode_legacy(font: str, text: str) -> tuple[str, str] | None:
     """Trả (text_đã_giải, kind) hoặc None nếu không phải font legacy VN."""
     kind = font_kind(font)
+    if not kind or legacy_evidence_count(text) == 0:
+        return None
     if kind == "vni":
         return vni_to_unicode(text), kind
     if kind == "tcvn3":

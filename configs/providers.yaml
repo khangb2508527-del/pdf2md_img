@@ -1,6 +1,6 @@
 # Cấu hình provider cho pdf2md_kb_package.
 # Nguyên tắc: code chỉ biết "role"; model/nhà cung cấp đổi bằng file này.
-# API key KHÔNG đặt ở đây. Đọc theo thứ tự: env -> data/.openrouter_key -> API.txt (legacy).
+# API key KHÔNG đặt ở đây. Đọc theo thứ tự: env -> data/.openrouter_key (KHÔNG còn đọc API.txt).
 
 budget:
   openrouter:
@@ -28,6 +28,9 @@ providers:
     timeout_sec: 240
     max_attempts_per_model: 1
     trust_rate_headers: false
+    max_retry_after_sec: 60          # Retry-After lớn hơn thì dừng, không ngủ chờ
+    # provider_preferences:          # bỏ # để không gửi ảnh trang sách tới nhà cung cấp lưu/huấn luyện
+    #   data_collection: "deny"      # (có thể làm một số model free không dùng được)
     models:
       # Ứng viên tại 2026-12-11. Chỉ dùng sau khi catalog xác nhận còn sống.
       vision_preferred:

@@ -34,10 +34,14 @@ INBOX = ROOT / "data" / "inbox"
 JOB_ROOT = ROOT / "data" / "webui" / "jobs"
 MAX_UPLOAD = 400 * 1024 * 1024
 BOOK_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,62}$")
+# subject/lang đi vào đường dẫn library/<subject>/<book> nên phải là một đoạn tên an toàn.
+SUBJECT_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$")
+LANG_RE = re.compile(r"^[A-Za-z]{2,8}$")
+JOB_RE = re.compile(r"^job-\d{8}-\d{6}-[0-9a-f]{4}$")
 SECRET_NAMES = {"api.txt", ".env", ".openrouter_key"}
 
 STAGE_ORDER = [
-    "probe", "structure", "pages", "text", "figures", "formulas",
+    "probe", "structure", "pages", "text", "figures", "formulas", "vision",
     "merge", "chunk", "index", "release", "qa", "verify", "eval", "stats",
 ]
 STAGE_META = {
@@ -47,6 +51,7 @@ STAGE_META = {
     "text": ("S3", "Văn bản + toán", "Trích block theo hình học, ghép span", True),
     "figures": ("S5", "Cắt hình", "Tách hình + caption, xuất PNG", False),
     "formulas": ("S4", "Công thức khó", "Phát hiện phân số/stacked/glyph lạ", False),
+    "vision": ("S6", "Vision công thức", "Gửi crop công thức khó lên model free (cần API key, có request mạng); merge sẽ dùng kết quả", False),
     "merge": ("S7", "Ghép Markdown", "Sinh ch*.md theo chương", False),
     "chunk": ("C1", "Chia chunk", "chunk.v2 bảo vệ code/math/bảng", True),
     "index": ("C4", "Dựng index", "SQLite FTS5 / BM25", True),
@@ -151,6 +156,8 @@ def stage_argv(stage: str, req: dict) -> list[str]:
         return ["probe", req["pdf"], "--book", book, "--source-id", book, "--quiet"]
     if stage == "structure":
         return ["structure", book, "--subject", req["subject"], "--title", req["title"], "--lang", req["lang"]]
+    if stage == "vision":
+        return ["vision", book, "--mode", "equations"]
     if stage in {"pages", "text", "figures", "formulas", "merge", "chunk", "index", "release", "qa", "verify", "eval"}:
         return [stage, book]
     if stage == "stats":
@@ -356,6 +363,7 @@ def execute_job(job: dict) -> None:
         ok = False
     finally:
         job["ended_at"] = now_iso()
+        run_stats = False
         if job.get("cancel_requested"):
             job["status"] = "cancelled"
         elif ok:
@@ -365,6 +373,15 @@ def execute_job(job: dict) -> None:
             except Exception as exc:  # noqa: BLE001 - job đã xong, không đổi trạng thái
                 job["result"] = None
                 job["warning"] = f"không đọc được summary: {exc}"
+            run_stats = not any(st.get("name") == "stats" for st in job["stages"])
+        else:
+            job["status"] = "failed"
+        save_job(job)
+        # Nhả khoá TRƯỚC khi chạy stats (tối đa 120 s) để không chặn job kế tiếp.
+        with LOCK:
+            ACTIVE["job_id"] = None
+            ACTIVE["proc"] = None
+        if run_stats:
             try:
                 subprocess.run(
                     [sys.executable, "-m", "kb", "stats"],
@@ -376,12 +393,42 @@ def execute_job(job: dict) -> None:
                 )
             except (OSError, subprocess.SubprocessError):
                 pass
-        else:
-            job["status"] = "failed"
-        with LOCK:
+
+
+def mark_orphaned_jobs() -> int:
+    """Job còn 'starting/running' khi server khởi động lại thì tiến trình đã chết: đánh dấu interrupted
+    (nếu không, giao diện sẽ thăm dò job đó mãi mãi)."""
+    count = 0
+    if not JOB_ROOT.exists():
+        return 0
+    for path in JOB_ROOT.glob("*/job.json"):
+        data = read_json(path)
+        if not data or data.get("status") not in {"starting", "running"}:
+            continue
+        data["status"] = "interrupted"
+        data["ended_at"] = data.get("ended_at") or now_iso()
+        data["error"] = data.get("error") or "Server khởi động lại trong lúc job đang chạy."
+        for stage in data.get("stages") or []:
+            if stage.get("status") in {"running", "queued"}:
+                stage["status"] = "cancelled"
+        write_json(path, data)
+        count += 1
+    return count
+
+
+def try_reserve() -> bool:
+    """Giữ chỗ nguyên tử cho job mới (kiểm tra + đặt cờ trong cùng một khoá)."""
+    with LOCK:
+        if ACTIVE.get("job_id"):
+            return False
+        ACTIVE["job_id"] = "reserving"
+        return True
+
+
+def release_reservation() -> None:
+    with LOCK:
+        if ACTIVE.get("job_id") == "reserving":
             ACTIVE["job_id"] = None
-            ACTIVE["proc"] = None
-        save_job(job)
 
 
 def start_job(req: dict) -> dict:
@@ -448,9 +495,13 @@ def validate_run(payload: dict) -> tuple[dict | None, str | None]:
     unknown = [s for s in stages if s not in STAGE_META]
     if unknown:
         return None, f"Tầng không hợp lệ: {', '.join(unknown)}"
-    subject = str(payload.get("subject") or "unknown").strip()[:40] or "unknown"
-    title = str(payload.get("title") or book).strip()[:200] or book
-    lang = str(payload.get("lang") or "vi").strip()[:8] or "vi"
+    subject = str(payload.get("subject") or "unknown").strip() or "unknown"
+    if not SUBJECT_RE.match(subject):
+        return None, "subject chỉ gồm chữ, số, '-' hoặc '_' (tối đa 40 ký tự), không chứa '/' hay '..'."
+    title = " ".join(str(payload.get("title") or book).split())[:200] or book
+    lang = str(payload.get("lang") or "vi").strip() or "vi"
+    if not LANG_RE.match(lang):
+        return None, "lang không hợp lệ."
     work = ROOT / "data" / "work" / book
     pdf = payload.get("pdf")
     if "probe" in stages:
@@ -493,6 +544,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Content-Security-Policy", "frame-ancestors 'none'")
+        self.send_header("Referrer-Policy", "no-referrer")
         self.end_headers()
         self.wfile.write(body)
 
@@ -557,7 +611,22 @@ class Handler(BaseHTTPRequestHandler):
             raise ValueError("Body phải là object JSON.")
         return data
 
+    def _guarded(self, fn) -> None:
+        try:
+            return fn()
+        except (BrokenPipeError, ConnectionResetError):
+            return None
+        except Exception as exc:  # noqa: BLE001 - luôn trả JSON thay vì cắt kết nối
+            sys.stderr.write(f"lỗi xử lý {self.command} {self.path}: {exc!r}\n")
+            return self._error(500, "Lỗi nội bộ server.")
+
     def do_GET(self):  # noqa: N802
+        return self._guarded(self._get)
+
+    def do_POST(self):  # noqa: N802
+        return self._guarded(self._post)
+
+    def _get(self) -> None:
         if not self._check_request():
             return
         parsed = urlparse(self.path)
@@ -588,6 +657,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, {"ok": True, "jobs": recent_jobs()})
         if path.startswith("/api/jobs/"):
             job_id = path.rsplit("/", 1)[-1]
+            if not JOB_RE.match(job_id):
+                return self._error(404, "Không thấy job.")
             job = load_job(job_id)
             if not job:
                 return self._error(404, "Không thấy job.")
@@ -604,7 +675,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, {"ok": True, "book": book_summary(book)})
         return self._error(404, "Not found")
 
-    def do_POST(self):  # noqa: N802
+    def _post(self) -> None:
         if not self._check_request(require_origin=True):
             return
         parsed = urlparse(self.path)
@@ -616,17 +687,19 @@ class Handler(BaseHTTPRequestHandler):
                 payload = self._read_json()
             except (ValueError, json.JSONDecodeError) as exc:
                 return self._error(400, f"JSON lỗi: {exc}")
-            with LOCK:
-                if ACTIVE.get("job_id"):
-                    return self._error(409, f"Đang chạy job {ACTIVE['job_id']}; chờ hoặc huỷ trước.")
-            req, error = validate_run(payload)
-            if error:
-                return self._error(409 if "tồn tại" in error else 400, error)
-            job = start_job(req)
+            if not try_reserve():
+                return self._error(409, f"Đang chạy job {ACTIVE.get('job_id')}; chờ hoặc huỷ trước.")
+            try:
+                req, error = validate_run(payload)
+                if error:
+                    return self._error(409 if "tồn tại" in error else 400, error)
+                job = start_job(req)
+            finally:
+                release_reservation()
             return self._json(200, {"ok": True, "job": job})
         if path.startswith("/api/jobs/") and path.endswith("/cancel"):
             job_id = path.split("/")[-2]
-            if not cancel_job(job_id):
+            if not JOB_RE.match(job_id) or not cancel_job(job_id):
                 return self._error(404, "Không thấy job.")
             return self._json(200, {"ok": True, "job_id": job_id, "cancel_requested": True})
         return self._error(404, "Not found")
@@ -654,6 +727,10 @@ class Handler(BaseHTTPRequestHandler):
                     chunk = self.rfile.read(min(1024 * 1024, remaining))
                     if not chunk:
                         break
+                    if remaining == length and not chunk.startswith(b"%PDF-"):
+                        fh.close()
+                        dest.unlink(missing_ok=True)
+                        return self._error(400, "File không phải PDF (thiếu dấu %PDF-).")
                     fh.write(chunk)
                     remaining -= len(chunk)
         except OSError as exc:
@@ -707,6 +784,7 @@ def main(argv: list[str] | None = None) -> int:
         sys.path.insert(0, str(SRC))
     INBOX.mkdir(parents=True, exist_ok=True)
     JOB_ROOT.mkdir(parents=True, exist_ok=True)
+    mark_orphaned_jobs()
 
     httpd = ThreadingHTTPServer((args.host, args.port), Handler)
     httpd.daemon_threads = True

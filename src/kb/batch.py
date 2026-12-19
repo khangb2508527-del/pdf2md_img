@@ -119,13 +119,14 @@ def _finish_pdf(
     rows = build_pages(profile, book)
     write_pages(rows, book_id)
 
-    mapping, _meta = load_fontmap(book_id)
+    mapping, fontmap_meta = load_fontmap(book_id)
     text_result = extract_document(
         str(path),
         fontmap=mapping,
         cfg=cfg.pipeline.get("text", {}) or {},
         progress=progress,
     )
+    text_result["fontmap_config"] = fontmap_meta
     base_blocks = text_result["blocks"]
     write_jsonl(book_work_dir(book_id) / "blocks.jsonl", base_blocks)
     write_json(
@@ -147,7 +148,12 @@ def _finish_pdf(
                 "requests": 0,
             }
             write_json(book_work_dir(book_id) / "ocr.summary.json", ocr_summary)
-    extra = ocr_blocks(book_id)
+    extra = ocr_blocks(
+        book_id,
+        source_sha256=sha,
+        include_ocr=(ocr_mode != "off" and bool(scan_pages)),
+        ocr_pages=scan_pages,
+    )
     blocks = base_blocks + extra
 
     if do_figures:
@@ -157,6 +163,7 @@ def _finish_pdf(
     from .pdf2md.equations import extract_equations
 
     formula_result = extract_equations(str(path), book_id=book_id, fontmap=mapping)
+    formula_result["fontmap"] = fontmap_meta
     write_jsonl(book_work_dir(book_id) / "equations.v1.jsonl", formula_result["equations"])
     write_json(
         book_work_dir(book_id) / "s4.summary.json",
@@ -187,6 +194,13 @@ def _finish_pdf(
     )
     write_release(release, book)
 
+    quality_ok = (
+        bool(qa.get("ok"))
+        and bool(verify.get("ok"))
+        and release.get("status") in ("auto_clean", "verified")
+        and book.get("status") != "flagged"
+        and not book.get("flags")
+    )
     return {
         "stages": ["S0", "S1", "S2", "S3", "S4", "S5", "OCR" if ocr_summary else "OCR-skip", "S7", "C1", "C4", "S8"],
         "pages": profile.get("page_count"),
@@ -195,13 +209,15 @@ def _finish_pdf(
         "chunks": len(chunks),
         "figures": len(list((LIBRARY_DIR / str(book.get("subject")) / book_id / "figures").glob("*.png"))),
         "unmapped_font_pairs": text_result["fontmap"]["unmapped_pairs"],
+        "fontmap_binding": fontmap_meta.get("source_binding", "not_applicable"),
+        "fontmap_source_sha256": fontmap_meta.get("source_sha256"),
         "equations": formula_result["total"],
         "ocr": ocr_summary,
         "qa_flagged": qa.get("flagged_chunks"),
         "verify_problems": len(verify.get("problems") or []),
         "release": release.get("status"),
         "release_totals": release.get("totals"),
-        "status": "ok" if verify.get("ok") else "review",
+        "status": "ok" if quality_ok else "review",
     }
 
 
@@ -232,6 +248,14 @@ def _finish_office(
     write_json(book_work_dir(book_id) / "verify.summary.json", verify)
     release = release_book(book, doc.blocks, chunks)
     write_release(release, book)
+    quality_ok = (
+        bool(qa.get("ok"))
+        and bool(verify.get("ok"))
+        and release.get("status") in ("auto_clean", "verified")
+        and book.get("status") != "flagged"
+        and not book.get("flags")
+        and not doc.warnings
+    )
     return {
         "stages": ["IMPORT", "C1", "C4", "S8"],
         "pages": doc.page_count,
@@ -243,7 +267,7 @@ def _finish_office(
         "verify_problems": len(verify.get("problems") or []),
         "release": release.get("status"),
         "release_totals": release.get("totals"),
-        "status": "ok" if verify.get("ok") else "review",
+        "status": "ok" if quality_ok else "review",
     }
 
 

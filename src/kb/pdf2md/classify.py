@@ -9,6 +9,7 @@ from typing import Any, Iterable, Iterator
 import pymupdf
 
 from .captions import CAPTION_NUMBER as CAPTION
+from .legacy_vn import legacy_evidence_count
 
 pymupdf.TOOLS.mupdf_display_errors(False)
 
@@ -73,6 +74,7 @@ class FontRoles:
 def classify(features: dict[str, Any], cfg: dict[str, Any] | None = None) -> str:
     cfg = cfg or {}
     chars = int(features.get("chars", 0))
+    nonspace_chars = int(features.get("nonspace_chars", chars))
     big = int(features.get("big", 0))
     draw = int(features.get("draw", 0))
     sym = int(features.get("sym", 0))
@@ -86,7 +88,9 @@ def classify(features: dict[str, Any], cfg: dict[str, Any] | None = None) -> str
     figure_draw = int(cfg.get("figure_draw", 50))
     legacy_chars = int(cfg.get("legacy_chars", 5))
 
-    if chars < blank_chars and big == 0 and draw < blank_draw:
+    # A page with any non-whitespace text must never be silently discarded as blank.
+    # This intentionally prefers a conservative TEXT classification over false BLANK.
+    if nonspace_chars == 0 and chars < blank_chars and big == 0 and draw < blank_draw:
         return "BLANK"
     if chars < image_only_chars and big > 0:
         return "IMAGE_ONLY"
@@ -119,19 +123,23 @@ def page_features(page: pymupdf.Page, roles: FontRoles, cfg: dict[str, Any] | No
     chars = sym = legacy = 0
     captions = 0
     text = ""
+    nonspace_chars = 0
     for spans in spans_of(page):
         for span in spans:
             n = len(span.get("text", ""))
             chars += n
             font = span.get("font", "")
-            if not roles.is_body(font):
+            if LEGACY_VN.match(strip_subset(font)):
+                legacy += legacy_evidence_count(span.get("text", ""))
+            elif not roles.is_body(font):
                 sym += n
-            elif LEGACY_VN.match(strip_subset(font)):
-                legacy += n
     try:
         text = page.get_text("text")
+        nonspace_chars = len(re.sub(r"\s+", "", text))
         captions = len(CAPTION.findall(text))
     except Exception:
+        # If text extraction itself fails, do not classify based on missing evidence.
+        nonspace_chars = chars
         captions = 0
     try:
         imgs = page.get_image_info()
@@ -147,6 +155,7 @@ def page_features(page: pymupdf.Page, roles: FontRoles, cfg: dict[str, Any] | No
     row = {
         "page": page.number + 1,
         "chars": chars,
+        "nonspace_chars": nonspace_chars,
         "sym": sym,
         "legacy": legacy,
         "imgs": len(imgs),

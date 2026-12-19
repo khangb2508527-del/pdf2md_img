@@ -15,7 +15,7 @@ from typing import Any, Iterable
 import pymupdf
 
 from ..core.paths import DATA_DIR, book_work_dir
-from ..core.schema import utc_iso, write_json
+from ..core.schema import sha256_file, utc_iso, write_json
 from .classify import strip_subset
 from .fontmap import PLAIN_FONT, SYMBOLIC_FONT, load_fontmap
 
@@ -73,6 +73,7 @@ def census_pdf(
     result = {
         "schema_version": "fontcensus.v1",
         "pdf": str(Path(pdf).resolve()),
+        "source_sha256": sha256_file(pdf),
         "page_count": doc.page_count,
         "pages_scanned": len(selected),
         "pairs": pairs,
@@ -128,6 +129,7 @@ def suggested_yaml(
         "# Cặp đã có trong map chính thức được giữ ở khối 'confirmed'.",
         'schema_version: "2026-12-12.1"',
         f"book_id: {book_id}",
+        f"source_sha256: {census.get('source_sha256') or ''}",
         "confidence: suggested",
         "map:",
     ]
@@ -160,7 +162,17 @@ def census_for_book(book_id: str, *, max_pages: int | None = None) -> dict[str, 
     pdf = str(profile.get("source_path") or "")
     if not pdf or not Path(pdf).exists():
         raise FileNotFoundError(f"Không thấy PDF gốc của {book_id}: {pdf!r}")
+    expected_sha = str(profile.get("source_sha256") or "")
+    actual_sha = sha256_file(pdf)
+    if not expected_sha or actual_sha != expected_sha:
+        raise ValueError(
+            f"PDF nguồn của {book_id} đã thay đổi hoặc profile thiếu SHA-256; chạy probe/batch lại trước fontcensus."
+        )
     result = census_pdf(pdf, max_pages=max_pages)
+    if result.get("source_sha256") != expected_sha:
+        raise ValueError(
+            f"PDF nguồn của {book_id} thay đổi trong lúc fontcensus; bỏ kết quả và chạy lại."
+        )
     result["book_id"] = book_id
     paths = write_census(result, book_id)
     mapping, meta = load_fontmap(book_id)

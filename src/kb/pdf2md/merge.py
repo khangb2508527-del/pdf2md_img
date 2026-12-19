@@ -1,15 +1,47 @@
 """S7 (nền): ghép blocks S3 thành Markdown theo chương/mục, 0 request."""
 from __future__ import annotations
 
+import hashlib
 import json
+import os
 import re
 import shutil
+import tempfile
 from pathlib import Path
 from typing import Any, Iterable
 
 import yaml
 
 from ..core.paths import LIBRARY_DIR, book_work_dir
+from ..core.provenance import active_source_sha256, vision_equation_input_fingerprint
+from ..core.schema import read_json, read_jsonl, sha256_file
+from .anchors import find_section_heading_block_index, remove_section_heading_line
+
+
+
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _atomic_write_text(path: Path, content: str) -> None:
+    """Write one artifact through a sibling temp file, then atomically replace it."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, temp_name = tempfile.mkstemp(
+        prefix=f".{path.name}.", suffix=".tmp", dir=str(path.parent)
+    )
+    temp_path = Path(temp_name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="") as handle:
+            handle.write(content)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temp_path, path)
+    finally:
+        temp_path.unlink(missing_ok=True)
 
 
 def _slug(value: str, limit: int = 70) -> str:
@@ -47,24 +79,59 @@ def _inter(a: list[float], b: list[float]) -> float:
 
 
 def load_vision_equations(book_id: str) -> dict[int, list[dict[str, Any]]]:
-    """Kết quả S6 (vision.v1.jsonl): dòng mới nhất theo eq_id, chỉ lấy dòng có LaTeX."""
-    path = book_work_dir(book_id) / "vision.v1.jsonl"
-    latest: dict[str, dict[str, Any]] = {}
-    if not path.exists():
+    """Load only Vision rows bound to the active PDF and current equation candidates."""
+    work = book_work_dir(book_id)
+    source_sha256 = active_source_sha256(book_id)
+    vision_path = work / "vision.v1.jsonl"
+    equation_path = work / "equations.v1.jsonl"
+    summary_path = work / "s6.summary.json"
+    if (
+        not source_sha256
+        or not vision_path.is_file()
+        or not equation_path.is_file()
+        or not summary_path.is_file()
+    ):
         return {}
-    for line in path.read_text(encoding="utf-8").splitlines():
+
+    summary = read_json(summary_path)
+    stage_fingerprint = str(summary.get("stage_fingerprint") or "")
+    if summary.get("source_sha256") != source_sha256 or not stage_fingerprint:
+        return {}
+
+    expected_inputs: set[str] = set()
+    for equation in read_jsonl(equation_path):
+        if equation.get("source_sha256") != source_sha256:
+            continue
+        expected_inputs.add(
+            vision_equation_input_fingerprint(
+                equation,
+                source_sha256=source_sha256,
+                stage_fingerprint=stage_fingerprint,
+            )
+        )
+
+    latest: dict[str, dict[str, Any]] = {}
+    for line in vision_path.read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
         try:
             row = json.loads(line)
         except json.JSONDecodeError:
             continue
-        if row.get("eq_id"):
-            latest[str(row["eq_id"])] = row
+        input_fingerprint = str(row.get("input_fingerprint") or "")
+        if (
+            input_fingerprint in expected_inputs
+            and row.get("source_sha256") == source_sha256
+            and row.get("stage_fingerprint") == stage_fingerprint
+        ):
+            latest[input_fingerprint] = row
+
     out: dict[int, list[dict[str, Any]]] = {}
     for row in latest.values():
         if str(row.get("latex") or "").strip() and row.get("bbox"):
             out.setdefault(int(row["page"]), []).append(row)
+    for rows in out.values():
+        rows.sort(key=lambda row: (float((row.get("bbox") or [0, 0])[1]), str(row.get("eq_id") or "")))
     return out
 
 
@@ -152,29 +219,56 @@ def chapter_markdown(
     lines.append(f"# {heading}".strip())
     lines.append("")
 
-    sections = {int(s["page_start"]): s for s in chapter.get("sections", [])}
+    sections_by_page: dict[int, list[dict[str, Any]]] = {}
+    for section in chapter.get("sections", []):
+        sections_by_page.setdefault(int(section["page_start"]), []).append(section)
     page_map = {int(item["page"]): item for item in book.get("page_map", [])}
-    emitted_sections: set[str] = set()
 
     for page in range(int(chapter["page_start"]), int(chapter["page_end"]) + 1):
-        section = sections.get(page)
-        if section and section["section_id"] not in emitted_sections:
-            emitted_sections.add(section["section_id"])
-            lines.append(f"## {section['section_id']} {section['title']}".strip())
-            lines.append("")
         entry = page_map.get(page) or {}
-        page_blocks = blocks_by_page.get(page, [])
+        page_blocks = [dict(block) for block in blocks_by_page.get(page, [])]
         page_figures = (figures_by_page or {}).get(page, [])
-        if not page_blocks and not page_figures:
-            continue
+        sections = sections_by_page.get(page, [])
+
+        section_anchors: dict[int, list[dict[str, Any]]] = {}
+        fallback_sections = []
+        for section in sections:
+            anchor = find_section_heading_block_index(page_blocks, section)
+            if anchor is None:
+                anchor = 0
+                fallback_sections.append(section)
+            else:
+                page_blocks[anchor] = remove_section_heading_line(page_blocks[anchor], section)
+            section_anchors.setdefault(anchor, []).append(section)
+
         if entry.get("orphan"):
             lines.append(f"<!-- trang {page}: mồ côi, cần duyệt -->")
+        if fallback_sections:
+            ids = ", ".join(str(section.get("section_id")) for section in fallback_sections)
+            lines.append(
+                f"<!-- Không tìm thấy anchor văn bản cho section {ids}; heading đặt đầu trang và cần duyệt. -->"
+            )
+
         pending = sorted(page_figures, key=lambda f: _natural_key(f.get("number")))
         slots = {id(f): _figure_slot(f, page_blocks) for f in pending}
         for index, block in enumerate(page_blocks + [None]):
+            anchored_sections = section_anchors.get(index, [])
+            if len(anchored_sections) > 1:
+                ids = ", ".join(str(section.get("section_id")) for section in anchored_sections)
+                lines.append(
+                    f"<!-- Nhiều section cùng khớp một block văn bản ({ids}); ranh giới cần duyệt. -->"
+                )
+            for section in anchored_sections:
+                label = section.get("number") or section.get("section_id") or ""
+                title_text = str(section.get("title") or "").strip()
+                heading_text = f"{label} {title_text}".strip()
+                lines.append(f"## {heading_text}".strip())
+                lines.append("")
+
             for figure in [f for f in pending if slots[id(f)] == index]:
                 lines.append(_figure_line(figure))
                 lines.append("")
+
             if block is None:
                 continue
             kind = block.get("kind")
@@ -194,27 +288,54 @@ def chapter_markdown(
 
 
 def _load_and_copy_figures(book_id: str, root: Path) -> dict[int, list[dict[str, Any]]]:
-    """Đọc figures.v1.jsonl, chép ảnh vào library để link tương đối hoạt động."""
-    path = book_work_dir(book_id) / "figures.v1.jsonl"
+    """Copy only figure files bound to the active PDF and S5 stage summary."""
+    work = book_work_dir(book_id)
+    path = work / "figures.v1.jsonl"
+    summary_path = work / "s5.summary.json"
     by_page: dict[int, list[dict[str, Any]]] = {}
-    if not path.exists():
+    source_sha256 = active_source_sha256(book_id)
+    if not source_sha256 or not path.is_file() or not summary_path.is_file():
         return by_page
+    summary = read_json(summary_path)
+    stage_fingerprint = str(summary.get("stage_fingerprint") or "")
+    if summary.get("source_sha256") != source_sha256 or not stage_fingerprint:
+        return by_page
+
     target_dir = root / "figures"
     for line in path.read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
         row = json.loads(line)
-        rel = row.get("file")
-        if not rel:
+        if (
+            row.get("source_sha256") != source_sha256
+            or row.get("stage_fingerprint") != stage_fingerprint
+        ):
             continue
-        source = book_work_dir(book_id) / str(rel)
-        if not source.exists():
+        rel = row.get("file")
+        expected_image_sha = str(row.get("sha256") or "")
+        if not rel or not expected_image_sha:
+            continue
+        source = work / str(rel)
+        if not source.is_file():
+            continue
+        if sha256_file(source) != expected_image_sha:
             continue
         name = source.name
         dest = target_dir / name
-        if not dest.exists() or dest.stat().st_size != source.stat().st_size:
+        if not dest.exists() or sha256_file(dest) != expected_image_sha:
             target_dir.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(source, dest)
+            fd, temp_name = tempfile.mkstemp(
+                prefix=f".{name}.", suffix=".copy", dir=str(target_dir)
+            )
+            os.close(fd)
+            temp_path = Path(temp_name)
+            try:
+                shutil.copy2(source, temp_path)
+                if sha256_file(temp_path) != expected_image_sha:
+                    raise OSError(f"figure copy verification failed: {source}")
+                os.replace(temp_path, dest)
+            finally:
+                temp_path.unlink(missing_ok=True)
         row["library_file"] = f"figures/{name}"
         by_page.setdefault(int(row.get("page") or 0), []).append(row)
     for rows in by_page.values():
@@ -254,27 +375,47 @@ def merge_book(
         "",
     ]
     expected_names: set[str] = set()
+    chapter_number_counts: dict[int, int] = {}
+    for chapter in book.get("chapters", []):
+        number = chapter.get("number")
+        if number is not None:
+            chapter_number_counts[int(number)] = chapter_number_counts.get(int(number), 0) + 1
     for chapter in book.get("chapters", []):
         number = chapter.get("number")
         if chapters is not None and number not in chapters:
             continue
         markdown = chapter_markdown(book, chapter, by_page, figures_by_page)
-        name = f"ch{number:02d}.md" if number else f"{chapter.get('chapter_id') or 'ch00'}.md"
+        chapter_id = str(chapter.get("chapter_id") or "ch00")
+        if number is not None and chapter_number_counts.get(int(number), 0) == 1:
+            name = f"ch{int(number):02d}.md"
+        elif number is not None:
+            name = f"ch{int(number):02d}-{_slug(chapter_id, 50)}.md"
+        else:
+            name = f"ch-{_slug(chapter_id, 60)}.md"
         expected_names.add(name)
         target = root / name
-        target.write_text(markdown, encoding="utf-8")
+        _atomic_write_text(target, markdown)
         written.append(str(target))
+    # The navigation index always describes the complete book, not just this filtered run.
+    # Filtered merges update selected chapter files only and must preserve all other chapters.
+    for chapter in book.get("chapters", []):
+        number = chapter.get("number")
+        name = f"ch{number:02d}.md" if number else f"{chapter.get('chapter_id') or 'ch00'}.md"
+        if chapters is not None and name not in expected_names and not (root / name).is_file():
+            continue
         label = f"Ch {number}: {chapter.get('title')}" if number else str(chapter.get("title"))
         index_lines.append(f"- [{label}]({name}) - trang {chapter.get('page_start')}–{chapter.get('page_end')}")
-    # Dọn file chương cũ do lần merge trước sinh ra với tên khác.
-    for stale in root.glob("ch*.md"):
-        if stale.name not in expected_names and stale.name != "index.md":
-            stale.unlink()
-    (root / "index.md").write_text("\n".join(index_lines).rstrip() + "\n", encoding="utf-8")
+    _atomic_write_text(root / "index.md", "\n".join(index_lines).rstrip() + "\n")
     # Bản sao cấu trúc sách để md2chunk đọc trực tiếp library/<môn>/<sách>/book.v1.json
-    (root / "book.v1.json").write_text(
-        json.dumps(book, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    _atomic_write_text(
+        root / "book.v1.json",
+        json.dumps(book, ensure_ascii=False, indent=2) + "\n",
     )
+    # Delete obsolete chapters only after all replacement metadata was written successfully.
+    if chapters is None:
+        for stale in root.glob("ch*.md"):
+            if stale.name not in expected_names and stale.name != "index.md":
+                stale.unlink()
     return {
         "book_id": book_id,
         "subject": subject,

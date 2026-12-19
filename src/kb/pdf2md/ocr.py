@@ -20,7 +20,8 @@ import pymupdf
 
 from ..core.errors import ProbeError
 from ..core.paths import ROOT, book_work_dir
-from ..core.schema import read_jsonl, utc_iso, write_json, write_jsonl
+from ..core.schema import read_json, read_jsonl, sha256_file, utc_iso, write_json, write_jsonl
+from ..core.provenance import active_source_sha256, artifact_fingerprint, verify_source_for_book
 
 DEFAULT_LANGS = "vie+eng"
 DEFAULT_PSM = 6
@@ -153,10 +154,51 @@ def ocr_image(image: str | Path, *, langs: str = DEFAULT_LANGS, psm: int = DEFAU
     return {"text": text, "confidence": confidence, "words": len(words), "langs": langs}
 
 
-def _page_rows(path: Path) -> dict[int, dict[str, Any]]:
+def _page_rows(
+    path: Path, *, source_sha256: str, stage_fingerprint: str
+) -> dict[int, dict[str, Any]]:
     if not path.exists():
         return {}
-    return {int(row["page"]): row for row in read_jsonl(path) if row.get("page")}
+    valid: dict[int, dict[str, Any]] = {}
+    for row in read_jsonl(path):
+        if (
+            row.get("page")
+            and row.get("source_sha256") == source_sha256
+            and row.get("stage_fingerprint") == stage_fingerprint
+            and row.get("status") in ("ok", "empty")
+        ):
+            valid[int(row["page"])] = row
+    return valid
+
+
+def _tesseract_identity(exe: str, langs: str) -> dict[str, Any]:
+    try:
+        proc = subprocess.run(
+            [exe, "--version"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            env=_env(),
+            timeout=15,
+        )
+        version = (proc.stdout or proc.stderr).splitlines()[0].strip()
+    except (OSError, subprocess.SubprocessError, IndexError):
+        version = "unknown"
+
+    env = _env()
+    roots = []
+    if env.get("TESSDATA_PREFIX"):
+        roots.append(Path(env["TESSDATA_PREFIX"]))
+    roots.extend([ROOT / "tessdata", Path(exe).resolve().parent / "tessdata"])
+    traineddata: dict[str, str] = {}
+    for lang in sorted(set(langs.split("+"))):
+        for root in roots:
+            candidate = root / f"{lang}.traineddata"
+            if candidate.is_file():
+                traineddata[lang] = sha256_file(candidate)
+                break
+    return {"version": version, "traineddata_sha256": traineddata}
 
 
 def run_ocr(
@@ -170,6 +212,7 @@ def run_ocr(
     max_pages: int | None = None,
     progress: bool = False,
 ) -> dict[str, Any]:
+    source_sha256 = verify_source_for_book(book_id, pdf)
     work = book_work_dir(book_id)
     if pages is None:
         pages_file = work / "pages.jsonl"
@@ -192,8 +235,21 @@ def run_ocr(
             "thêm vào PATH hoặc đặt KB_TESSERACT. Sau đó chạy lại `kb ocr <book>`."
         )
     used_langs = resolve_langs(langs, exe)
+    engine = _tesseract_identity(exe, used_langs)
+    stage_fingerprint = artifact_fingerprint(
+        "ocr",
+        {
+            "langs": used_langs,
+            "dpi": int(dpi),
+            "psm": int(psm),
+            "tesseract": engine,
+        },
+        version="ocr-v2",
+    )
     out_path = work / "ocr.v1.jsonl"
-    done = _page_rows(out_path)
+    done = _page_rows(
+        out_path, source_sha256=source_sha256, stage_fingerprint=stage_fingerprint
+    )
     todo = [p for p in wanted if p not in done]
     page_dir = work / "ocr_pages"
     results: list[dict[str, Any]] = []
@@ -202,13 +258,22 @@ def run_ocr(
         try:
             result = ocr_image(image, langs=used_langs, psm=psm, exe=exe)
         except ProbeError as exc:
-            row = {"page": pn, "status": "error", "error": str(exc)[:300], "generated_at": utc_iso()}
+            row = {
+                "page": pn,
+                "status": "error",
+                "source_sha256": source_sha256,
+                "stage_fingerprint": stage_fingerprint,
+                "error": str(exc)[:300],
+                "generated_at": utc_iso(),
+            }
             results.append(row)
             if progress:
                 print(f"  trang {pn}: lỗi {exc}")
             continue
         row = {
             "page": pn,
+            "source_sha256": source_sha256,
+            "stage_fingerprint": stage_fingerprint,
             "status": "ok" if result["text"] else "empty",
             "markdown": result["text"],
             "confidence": result["confidence"],
@@ -223,7 +288,7 @@ def run_ocr(
             print(f"  trang {pn}: {len(result['text'])} ký tự, conf={result['confidence']}")
     merged = dict(done)
     for row in results:
-        if row.get("status") == "ok":
+        if row.get("status") in ("ok", "empty"):
             merged[int(row["page"])] = row
     write_jsonl(out_path, [merged[p] for p in sorted(merged)])
 
@@ -243,12 +308,17 @@ def run_ocr(
                 "confidence": conf,
                 "flags": list(row.get("flags") or ["ocr"]),
                 "source": "ocr",
+                "source_sha256": source_sha256,
+                "stage_fingerprint": stage_fingerprint,
             }
         )
     write_jsonl(work / "ocr_blocks.jsonl", blocks)
     summary = {
         "stage": "ocr",
         "book_id": book_id,
+        "source_sha256": source_sha256,
+        "stage_fingerprint": stage_fingerprint,
+        "engine_identity": engine,
         "pages": len(wanted),
         "done_before": len(done),
         "todo_before": len(todo),
@@ -267,11 +337,48 @@ def run_ocr(
     return summary
 
 
-def ocr_blocks(book_id: str) -> list[dict[str, Any]]:
+def ocr_blocks(
+    book_id: str,
+    *,
+    source_sha256: str | None = None,
+    include_ocr: bool = True,
+    ocr_pages: Iterable[int] | None = None,
+) -> list[dict[str, Any]]:
+    """Load only OCR/Vision blocks bound to the current book source.
+
+    Legacy sidecars without source hashes or stage fingerprints are ignored.
+    When OCR is disabled for the current run, historical OCR blocks are not
+    silently reintroduced; page-Vision blocks remain separately source-checked.
+    """
     work = book_work_dir(book_id)
+    active_sha = active_source_sha256(book_id)
+    # Never trust a caller-supplied hash without checking it against the
+    # current profile and re-hashing the profile's source file.
+    if not active_sha or (source_sha256 is not None and source_sha256 != active_sha):
+        return []
+    current_sha = active_sha
+
     rows: list[dict[str, Any]] = []
-    for name in ("ocr_blocks.jsonl", "vision_blocks.jsonl"):
-        path = work / name
-        if path.exists():
-            rows.extend(read_jsonl(path))
+    sources = []
+    if include_ocr:
+        sources.append(("ocr_blocks.jsonl", "ocr.summary.json", None if ocr_pages is None else {int(p) for p in ocr_pages}))
+    sources.append(("vision_blocks.jsonl", "vision_blocks.summary.json", None))
+
+    for rows_name, summary_name, allowed_pages in sources:
+        path = work / rows_name
+        summary_path = work / summary_name
+        if not path.is_file() or not summary_path.is_file():
+            continue
+        summary = read_json(summary_path)
+        fingerprint = str(summary.get("stage_fingerprint") or "")
+        if summary.get("source_sha256") != current_sha or not fingerprint:
+            continue
+        for row in read_jsonl(path):
+            if row.get("source_sha256") != current_sha:
+                continue
+            if row.get("stage_fingerprint") != fingerprint:
+                continue
+            if allowed_pages is not None and int(row.get("page") or 0) not in allowed_pages:
+                continue
+            rows.append(row)
     return rows
