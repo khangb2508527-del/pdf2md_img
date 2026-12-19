@@ -1,0 +1,31 @@
+{
+  "id": "short-text-page",
+  "description": "Trang chỉ một dòng ngắn: không bị coi là trang trống, không bị biến thành công thức",
+  "source": {
+    "generator": "short_text_page"
+  },
+  "checks": [
+    {
+      "id": "p1-not-blank",
+      "type": "page_class",
+      "page": 1,
+      "equals": "TEXT"
+    },
+    {
+      "id": "p1-text",
+      "type": "text_contains",
+      "page": 1,
+      "text": "Sample physics note"
+    },
+    {
+      "id": "prose-not-display-math",
+      "type": "block_kind_not",
+      "page": 1,
+      "contains": "Sample physics note",
+      "kinds": [
+        "math"
+      ],
+      "known_issue": "Câu văn có kèm 'v = s / t' bị phân loại cả khối là math nên merge bọc $$...$$"
+    }
+  ]
+}

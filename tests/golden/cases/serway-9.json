@@ -1,0 +1,88 @@
+{
+  "id": "serway-9",
+  "description": "Serway Physics 9th ed: 12 trang đại diện (class của trang). PDF thật, chạy local với --pdf-dir",
+  "source": {
+    "local": {
+      "name": "Serway_Physics_for_Scientists_Engineers_Modern_Physics_9th_Ed.pdf",
+      "sha256": null
+    }
+  },
+  "checks": [
+    {
+      "id": "batch-ok",
+      "type": "batch_ok"
+    },
+    {
+      "id": "p1-class",
+      "type": "page_class",
+      "page": 1,
+      "equals": "IMAGE_ONLY"
+    },
+    {
+      "id": "p68-class",
+      "type": "page_class",
+      "page": 68,
+      "equals": "MATH+FIGURE"
+    },
+    {
+      "id": "p86-class",
+      "type": "page_class",
+      "page": 86,
+      "equals": "TEXT"
+    },
+    {
+      "id": "p129-class",
+      "type": "page_class",
+      "page": 129,
+      "equals": "MATH"
+    },
+    {
+      "id": "p196-class",
+      "type": "page_class",
+      "page": 196,
+      "equals": "FIGURE"
+    },
+    {
+      "id": "p250-class",
+      "type": "page_class",
+      "page": 250,
+      "equals": "TEXT"
+    },
+    {
+      "id": "p342-class",
+      "type": "page_class",
+      "page": 342,
+      "equals": "FIGURE"
+    },
+    {
+      "id": "p389-class",
+      "type": "page_class",
+      "page": 389,
+      "equals": "MATH"
+    },
+    {
+      "id": "p452-class",
+      "type": "page_class",
+      "page": 452,
+      "equals": "MATH"
+    },
+    {
+      "id": "p458-class",
+      "type": "page_class",
+      "page": 458,
+      "equals": "MATH+FIGURE"
+    },
+    {
+      "id": "p463-class",
+      "type": "page_class",
+      "page": 463,
+      "equals": "FIGURE"
+    },
+    {
+      "id": "p602-class",
+      "type": "page_class",
+      "page": 602,
+      "equals": "BLANK"
+    }
+  ]
+}

@@ -10,6 +10,7 @@ def build_parser() -> argparse.ArgumentParser:
         cmd_audit,
         cmd_batch,
         cmd_bench,
+        cmd_check_golden,
         cmd_chunk,
         cmd_compose,
         cmd_describe,
@@ -55,6 +56,17 @@ def build_parser() -> argparse.ArgumentParser:
     d.add_argument("--refresh", action="store_true", help="tải lại catalog")
     d.add_argument("--json", action="store_true")
     d.set_defaults(func=cmd_doctor)
+
+    g = sub.add_parser("check-golden", help="chạy bộ golden (pipeline thật) và chấm điểm theo nhóm lỗi")
+    g.add_argument("--cases", help="thư mục case (mặc định tests/golden/cases)")
+    g.add_argument("--only", help="chỉ chạy các case id này, cách nhau bằng dấu phẩy")
+    g.add_argument("--pdf-dir", help="thư mục chứa PDF thật cho case local (hoặc biến KB_GOLDEN_PDFS)")
+    g.add_argument("--require-local", action="store_true", help="case local thiếu PDF thì tính là hỏng thay vì bỏ qua")
+    g.add_argument("--timeout", type=int, default=1800, help="giây tối đa cho lần chạy pipeline")
+    g.add_argument("--keep", help="giữ dữ liệu trung gian ở thư mục này để soi lỗi")
+    g.add_argument("--out", help="ghi báo cáo JSON ra file")
+    g.add_argument("--json", action="store_true")
+    g.set_defaults(func=cmd_check_golden)
 
     m = sub.add_parser("models", help="liệt kê model free/vision/text")
     m.add_argument("--free", action="store_true")

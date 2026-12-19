@@ -1,0 +1,27 @@
+{
+  "id": "script-runs",
+  "description": "Chữ Hy Lạp kèm chỉ số dưới: không mất ký tự, không nhân đôi ký tự cơ sở",
+  "source": {
+    "generator": "script_runs"
+  },
+  "checks": [
+    {
+      "id": "greek-kept",
+      "type": "text_contains",
+      "page": 1,
+      "text": "λ"
+    },
+    {
+      "id": "no-doubled-subscript",
+      "type": "text_absent",
+      "page": 1,
+      "text": "CC"
+    },
+    {
+      "id": "equation-tail",
+      "type": "text_contains",
+      "page": 1,
+      "text": "h / (m c)"
+    }
+  ]
+}

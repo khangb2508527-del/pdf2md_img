@@ -43,6 +43,8 @@ Ràng buộc: máy yếu, ~1000 request/ngày (OpenRouter free), đổi được
   (VNI/VnTime), trang scan, bảng, tài liệu thuần chữ.
 - Lệnh `kb check-golden`: chạy pipeline trên bộ golden, so với kết quả mong đợi, in bảng điểm theo từng loại lỗi.
 - PDF bản quyền không đưa vào repo: lưu hash + script tải/cấp phát ở máy cục bộ; CI dùng tài liệu mẫu nhỏ tự tạo.
+- **Đã có (PR check-golden):** `kb check-golden`, 7 case tổng hợp chạy ở CI + case local `serway-9`. Còn phải làm: thêm case cho
+  slide, bài tập có lời giải, tiếng Việt font cũ (VNI/VnTime), bảng, và gắn PDF thật qua `--pdf-dir`.
 - **Xong khi:** một lệnh cho ra điểm số lặp lại được; mọi PR sau đó phải không làm giảm điểm.
 
 ### W2 — Một lớp provenance duy nhất
