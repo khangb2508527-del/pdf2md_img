@@ -28,7 +28,7 @@ def _book(chapters=3, per=3, opener=True):
 def test_infers_chapters_with_opener_pages():
     items = infer_chapter_outline(_book())
     assert [(i["page"], i["title"]) for i in items] == [
-        (1, "Ch1: Title number 1"), (4, "Ch2: Title number 2"), (7, "Ch3: Title number 3"),
+        (1, "Chapter 1: Title number 1"), (4, "Chapter 2: Title number 2"), (7, "Chapter 3: Title number 3"),
     ]
     assert all(i["level"] == 2 and i["synthetic"] for i in items)
 
@@ -67,4 +67,4 @@ def test_build_book_uses_inferred_outline_and_flags_it():
 def test_trailing_page_number_stripped_only_when_it_varies():
     pages = [("c h a p t e r\n1 Alpha beta", "o")] + [(f"Chapter 1 Alpha beta {n}", "b") for n in (5, 7, 9)]
     pages += [("c h a p t e r\n2 Gamma delta", "o")] + [(f"Chapter 2 Gamma delta {n}", "b") for n in (11, 13)]
-    assert [i["title"] for i in infer_chapter_outline(_pdf(pages))] == ["Ch1: Alpha beta", "Ch2: Gamma delta"]
+    assert [i["title"] for i in infer_chapter_outline(_pdf(pages))] == ["Chapter 1: Alpha beta", "Chapter 2: Gamma delta"]

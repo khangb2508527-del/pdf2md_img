@@ -50,7 +50,9 @@ def available() -> bool:
 def _env() -> dict[str, str]:
     env = dict(os.environ)
     tessdata = ROOT / "tessdata"
-    if tessdata.exists():
+    # Chỉ ép TESSDATA_PREFIX khi thư mục có dữ liệu ngôn ngữ thật; thư mục chỉ có
+    # configs/ (traineddata không được commit) sẽ làm hỏng Tesseract cài sẵn trên máy.
+    if tessdata.exists() and any(tessdata.glob("*.traineddata")):
         # Luôn ưu tiên dữ liệu trong package (vie/eng/osd/configs) để chạy được
         # trên máy khác mà không phụ thuộc biến môi trường của hệ thống.
         env["TESSDATA_PREFIX"] = str(tessdata)

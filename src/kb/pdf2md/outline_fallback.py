@@ -84,5 +84,5 @@ def infer_chapter_outline(doc: Any, *, page_limit: int | None = None) -> list[di
     items = []
     for number in numbers:
         title = _pick_title(titles[number])
-        items.append({"level": 2, "title": f"Ch{number}: {title}", "page": starts[number], "synthetic": True})
+        items.append({"level": 2, "title": f"Chapter {number}: {title}", "page": starts[number], "synthetic": True})
     return items
