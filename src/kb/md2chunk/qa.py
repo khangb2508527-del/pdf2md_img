@@ -116,3 +116,90 @@ def verify_book(
         "source": source,
         "ok": not problems,
     }
+
+
+_NUM = r"(\d+(?:[.,]\d+)?)"
+_UNIT = r"(%|‰|kg|mg|g|tấn|tạ|km|cm|mm|m|ha|năm|triệu|tỷ)?"
+_VALUE_HINT = r"(?:[:=–—-]|là|chiếm|đạt|khoảng|bằng)"
+
+
+def _to_float(value: str) -> float:
+    return float(str(value).replace(",", "."))
+
+
+def _pairs_for_object(text: str, name: str) -> list[float]:
+    pattern = re.compile(
+        re.escape(name) + r"\s*(?:\([^)]{0,20}\))?\s*" + _VALUE_HINT + r"?\s*" + _NUM + r"\s*" + _UNIT,
+        re.IGNORECASE,
+    )
+    return [_to_float(m.group(1)) for m in pattern.finditer(text or "")]
+
+
+def check_object_value_pairs(
+    summary_text: str,
+    body_text: str,
+    *,
+    objects: list[str] | None = None,
+    rel_tol: float = 0.05,
+) -> dict[str, Any]:
+    """C4(c): kiểm cặp (đối tượng, giá trị) giữa tóm tắt và thân bài.
+
+    Trả về danh sách lệch: cùng đối tượng, giá trị trong tóm tắt không khớp bất kỳ
+    giá trị nào của đối tượng đó trong thân bài (sai lệch tương đối > ``rel_tol``).
+    Nếu không chỉ định ``objects`` thì lấy các cặp dạng ``X: số``/``X là số``/``X chiếm số``
+    trong tóm tắt làm ứng viên.
+    """
+    candidates: list[str] = list(objects or [])
+    if not candidates:
+        for m in re.finditer(
+            r"([A-Za-zÀ-ỹ][A-Za-zÀ-ỹ\s-]{1,30}?)\s*" + _VALUE_HINT + r"\s*" + _NUM + r"\s*" + _UNIT,
+            summary_text or "",
+        ):
+            name = m.group(1).strip()
+            if name and name not in candidates:
+                candidates.append(name)
+    checked = 0
+    mismatches: list[dict[str, Any]] = []
+    for name in candidates:
+        summary_values = _pairs_for_object(summary_text, name)
+        if not summary_values:
+            continue
+        body_values = _pairs_for_object(body_text, name)
+        checked += 1
+        if not body_values:
+            continue
+        for value in summary_values:
+            if not any(abs(value - other) <= rel_tol * max(1.0, abs(other)) for other in body_values):
+                mismatches.append(
+                    {"object": name, "summary_value": value, "body_values": body_values}
+                )
+    return {"checked": checked, "mismatches": mismatches, "ok": not mismatches}
+
+
+_FIG_DEF = re.compile(r"^\s*(?:Hình|Figure|Fig\.)\s+(\d+(?:\.\d+)?)\s*[.:]", re.IGNORECASE)
+_FIG_REF = re.compile(r"\b(?:Hình|Figure|Fig\.)\s+(\d+(?:\.\d+)?)", re.IGNORECASE)
+
+
+def check_figure_references(text: str, *, defined: Iterable[str] | None = None) -> dict[str, Any]:
+    """C4(c): mọi tham chiếu ``Hình N``/``Figure N`` phải có caption định nghĩa.
+
+    ``defined`` = số hiệu hình đã biết (từ figures.v1.jsonl); nếu None thì lấy từ
+    các dòng mở đầu bằng ``Hình N.``/``Figure N:`` trong chính văn bản.
+    """
+    refs: set[str] = set()
+    found_defs: set[str] = set()
+    for line in (text or "").splitlines():
+        head = _FIG_DEF.match(line)
+        if head:
+            found_defs.add(head.group(1))
+            continue
+        for m in _FIG_REF.finditer(line):
+            refs.add(m.group(1))
+    defined_set = {str(d) for d in (defined if defined is not None else found_defs)}
+    dangling = sorted(refs - defined_set)
+    return {
+        "defined": sorted(defined_set),
+        "references": sorted(refs),
+        "dangling": dangling,
+        "ok": not dangling,
+    }

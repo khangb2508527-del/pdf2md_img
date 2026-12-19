@@ -163,6 +163,30 @@ def _render(page: pymupdf.Page, box: pymupdf.Rect, target: Path, dpi: int = 200)
     return hashlib.sha256(target.read_bytes()).hexdigest()
 
 
+def chart_text_in_box(page: pymupdf.Page, box: pymupdf.Rect) -> str:
+    """C4(e): chữ nằm trong khung hình (nhãn trục, số liệu, bảng trong ảnh) → sidecar.
+
+    Chỉ lấy dòng có tâm nằm trong bbox hình; trả "" nếu không có.
+    """
+    try:
+        data = page.get_text("dict", flags=pymupdf.TEXTFLAGS_TEXT)
+    except Exception:
+        return ""
+    lines_out: list[str] = []
+    for block in data.get("blocks", []):
+        if block.get("type") != 0:
+            continue
+        for line in block.get("lines", []):
+            text = "".join(s.get("text", "") for s in line.get("spans", [])).strip()
+            if not text:
+                continue
+            rect = pymupdf.Rect(line["bbox"])
+            cx, cy = (rect.x0 + rect.x1) / 2, (rect.y0 + rect.y1) / 2
+            if box.x0 <= cx <= box.x1 and box.y0 <= cy <= box.y1:
+                lines_out.append(text)
+    return "\n".join(lines_out).strip()
+
+
 def extract_figures(
     pdf: str,
     *,
@@ -205,6 +229,7 @@ def extract_figures(
             used_names[base] = used_names.get(base, 0) + 1
             path = fig_dir / name
             sha = _render(page, match["box"], path, dpi=dpi) if write_files else ""
+            chart_text = chart_text_in_box(page, match["box"])
             figures.append(
                 {
                     "fig_id": f"{book_id}:fig-{number}-p{pn}" if base in used_names and used_names[base] > 1 else f"{book_id}:fig-{number}",
@@ -217,6 +242,9 @@ def extract_figures(
                     "sha256": sha,
                     "distance_pt": match["distance"],
                     "dpi": dpi,
+                    "chart_text": chart_text or None,
+                    "chart_text_source": "text_layer" if chart_text else None,
+                    "has_text": bool(chart_text),
                     "generated_at": utc_iso(),
                 }
             )

@@ -1,6 +1,7 @@
 """S0 Probe: đọc PDF, phân loại trang, ghi profile.v1.json. 0 request."""
 from __future__ import annotations
 
+import re
 import sys
 import time
 from collections import Counter
@@ -21,6 +22,32 @@ def infer_source_id(pdf: str | Path) -> str:
     stem = Path(pdf).stem
     cleaned = "".join(ch if ch.isalnum() or ch in "-_." else "_" for ch in stem).strip("_")
     return cleaned or "source"
+
+
+DOI_RE = re.compile(r"\b10\.\d{4,9}/[^\s\"'<>\]\)]+", re.IGNORECASE)
+
+
+def detect_doi(doc: pymupdf.Document) -> str | None:
+    """C4(d): nhận diện DOI từ metadata hoặc 5 trang đầu (định danh thật thay tên file hỏng)."""
+    import re
+
+    candidates: list[str] = []
+    try:
+        for key, value in (doc.metadata or {}).items():
+            if value:
+                candidates.append(str(value))
+    except Exception:
+        pass
+    for index in range(min(5, doc.page_count)):
+        try:
+            candidates.append(doc[index].get_text("text") or "")
+        except Exception:
+            continue
+    for text in candidates:
+        match = DOI_RE.search(text)
+        if match:
+            return match.group(0).rstrip(".,;:")
+    return None
 
 
 def probe_pdf(
@@ -87,6 +114,8 @@ def probe_pdf(
     except Exception:
         toc = []
     metadata = {k: v for k, v in (doc.metadata or {}).items() if v is not None}
+    doi = detect_doi(doc)
+    sha = sha256_file(path)
     doc.close()
 
     classes = Counter(r["class"] for r in rows)
@@ -100,7 +129,8 @@ def probe_pdf(
         "source_id": source,
         "book_id": book_id or source,
         "source_path": str(path.resolve()),
-        "source_sha256": sha256_file(path),
+        "source_sha256": sha,
+        "identity": {"doi": doi, "content_sha256": sha},
         "generated_at": utc_iso(),
         "generated_seconds": round(time.time() - started, 2),
         "page_count": total_pages,

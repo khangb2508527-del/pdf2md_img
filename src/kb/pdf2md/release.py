@@ -18,27 +18,28 @@ from ..core.schema import utc_iso, write_json
 UNRESOLVED = re.compile(r"⟦[^⟧]+⟧")
 THIN_PAGE_RATIO = 0.6
 DEFAULT_V7: dict[str, int] = {"formulas": 30, "figures": 10, "paragraphs": 10, "max_errors": 0}
+# Giá trị lấy từ P1 (data/bench/v3_class_thresholds.json: word_ratio_min đo thật).
 DEFAULT_RELEASE_THRESHOLDS: dict[str, dict[str, Any]] = {
     "textbook_en": {
-        "ocr_match_min": 0.97, "v7": {"formulas": 30, "figures": 10, "paragraphs": 10, "max_errors": 0}
+        "ocr_match_min": 0.91, "v7": {"formulas": 30, "figures": 10, "paragraphs": 10, "max_errors": 0}
     },
     "textbook_vi": {
-        "ocr_match_min": 0.95, "v7": {"formulas": 20, "figures": 10, "paragraphs": 10, "max_errors": 0}
+        "ocr_match_min": 0.73, "v7": {"formulas": 20, "figures": 10, "paragraphs": 10, "max_errors": 0}
     },
     "exercise_vn": {
-        "ocr_match_min": 0.93, "v7": {"formulas": 10, "figures": 5, "paragraphs": 5, "max_errors": 0}
+        "ocr_match_min": 0.08, "v7": {"formulas": 10, "figures": 5, "paragraphs": 5, "max_errors": 0}
     },
     "slide": {
-        "ocr_match_min": 0.93, "v7": {"formulas": 10, "figures": 10, "paragraphs": 10, "max_errors": 0}
+        "ocr_match_min": 0.45, "v7": {"formulas": 10, "figures": 10, "paragraphs": 10, "max_errors": 0}
     },
     "article": {
-        "ocr_match_min": 0.95, "v7": {"formulas": 8, "figures": 5, "paragraphs": 8, "max_errors": 0}
+        "ocr_match_min": 0.89, "v7": {"formulas": 8, "figures": 5, "paragraphs": 8, "max_errors": 0}
     },
     "scan_book": {
-        "ocr_match_min": 0.90, "v7": {"formulas": 10, "figures": 5, "paragraphs": 10, "max_errors": 0}
+        "ocr_match_min": 0.94, "v7": {"formulas": 10, "figures": 5, "paragraphs": 10, "max_errors": 0}
     },
     "handwritten_note": {
-        "ocr_match_min": 0.85, "v7": {"formulas": 5, "figures": 3, "paragraphs": 5, "max_errors": 0}
+        "ocr_match_min": 0.0, "v7": {"formulas": 5, "figures": 3, "paragraphs": 5, "max_errors": 0}
     },
 }
 V7_GROUPS = ("formulas", "figures", "paragraphs")

@@ -1,0 +1,46 @@
+{
+  "golden_version": 1,
+  "doc_class": "handwritten_note",
+  "book_id": "cnxhkh",
+  "source_id": "F_CNXHKH",
+  "source_profile": "data/work/cnxhkh/profile.v1.json",
+  "count": 2,
+  "selection": "2 handwritten pages (plan P1.6: F 2 trang viết tay)",
+  "review_status": "auto_from_profile_unreviewed",
+  "pages": [
+    {
+      "page": 133,
+      "class": "FIGURE",
+      "expected": {
+        "class": "FIGURE",
+        "chars": 225,
+        "sym": 2,
+        "legacy": 0,
+        "imgs": 0,
+        "big": 0,
+        "tiny": 0,
+        "draw": 279,
+        "caps": 0,
+        "source_kind": "handwritten_note"
+      },
+      "notes": []
+    },
+    {
+      "page": 134,
+      "class": "FIGURE",
+      "expected": {
+        "class": "FIGURE",
+        "chars": 194,
+        "sym": 2,
+        "legacy": 0,
+        "imgs": 0,
+        "big": 0,
+        "tiny": 0,
+        "draw": 224,
+        "caps": 0,
+        "source_kind": "handwritten_note"
+      },
+      "notes": []
+    }
+  ]
+}

@@ -1,0 +1,1159 @@
+{
+  "generated_at": "2026-12-19T02:16:53.604355+00:00",
+  "rows": [
+    {
+      "doc_class": "textbook_en",
+      "book_id": "serway-9",
+      "page": 68,
+      "lang": "eng",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.9817,
+        "digit_ratio": 0.8214,
+        "chars": 4251
+      },
+      "after": {
+        "word_ratio": 0.9804,
+        "digit_ratio": 0.9167,
+        "chars": 4348
+      },
+      "word_ratio": 0.9804,
+      "digit_ratio": 0.9167
+    },
+    {
+      "doc_class": "textbook_en",
+      "book_id": "serway-9",
+      "page": 86,
+      "lang": "eng",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.9818,
+        "digit_ratio": 0.5833,
+        "chars": 3783
+      },
+      "after": {
+        "word_ratio": 0.9763,
+        "digit_ratio": 0.6364,
+        "chars": 3701
+      },
+      "word_ratio": 0.9763,
+      "digit_ratio": 0.6364
+    },
+    {
+      "doc_class": "textbook_en",
+      "book_id": "serway-9",
+      "page": 129,
+      "lang": "eng",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.9742,
+        "digit_ratio": 0.7451,
+        "chars": 3371
+      },
+      "after": {
+        "word_ratio": 0.9728,
+        "digit_ratio": 0.8372,
+        "chars": 3423
+      },
+      "word_ratio": 0.9728,
+      "digit_ratio": 0.8372
+    },
+    {
+      "doc_class": "textbook_en",
+      "book_id": "serway-9",
+      "page": 196,
+      "lang": "eng",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.9665,
+        "digit_ratio": 0.7647,
+        "chars": 3723
+      },
+      "after": {
+        "word_ratio": 0.9594,
+        "digit_ratio": 0.7143,
+        "chars": 3655
+      },
+      "word_ratio": 0.9594,
+      "digit_ratio": 0.7143
+    },
+    {
+      "doc_class": "textbook_en",
+      "book_id": "serway-9",
+      "page": 250,
+      "lang": "eng",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.9541,
+        "digit_ratio": 0.5238,
+        "chars": 3655
+      },
+      "after": {
+        "word_ratio": 0.9754,
+        "digit_ratio": 1.0,
+        "chars": 3653
+      },
+      "word_ratio": 0.9754,
+      "digit_ratio": 1.0
+    },
+    {
+      "doc_class": "textbook_en",
+      "book_id": "serway-9",
+      "page": 342,
+      "lang": "eng",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.9948,
+        "digit_ratio": 0.7619,
+        "chars": 3175
+      },
+      "after": {
+        "word_ratio": 0.9779,
+        "digit_ratio": 0.875,
+        "chars": 3091
+      },
+      "word_ratio": 0.9779,
+      "digit_ratio": 0.875
+    },
+    {
+      "doc_class": "textbook_en",
+      "book_id": "serway-9",
+      "page": 389,
+      "lang": "eng",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.9479,
+        "digit_ratio": 0.6786,
+        "chars": 3434
+      },
+      "after": {
+        "word_ratio": 0.9286,
+        "digit_ratio": 0.8182,
+        "chars": 3472
+      },
+      "word_ratio": 0.9286,
+      "digit_ratio": 0.8182
+    },
+    {
+      "doc_class": "textbook_en",
+      "book_id": "serway-9",
+      "page": 452,
+      "lang": "eng",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.987,
+        "digit_ratio": 0.6173,
+        "chars": 5589
+      },
+      "after": {
+        "word_ratio": 0.9693,
+        "digit_ratio": 0.6892,
+        "chars": 5644
+      },
+      "word_ratio": 0.9693,
+      "digit_ratio": 0.6892
+    },
+    {
+      "doc_class": "textbook_en",
+      "book_id": "serway-9",
+      "page": 458,
+      "lang": "eng",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.9527,
+        "digit_ratio": 0.35,
+        "chars": 2972
+      },
+      "after": {
+        "word_ratio": 0.951,
+        "digit_ratio": 0.5192,
+        "chars": 3109
+      },
+      "word_ratio": 0.951,
+      "digit_ratio": 0.5192
+    },
+    {
+      "doc_class": "textbook_en",
+      "book_id": "serway-9",
+      "page": 463,
+      "lang": "eng",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.9655,
+        "digit_ratio": 0.7429,
+        "chars": 3621
+      },
+      "after": {
+        "word_ratio": 0.9692,
+        "digit_ratio": 0.8,
+        "chars": 3593
+      },
+      "word_ratio": 0.9692,
+      "digit_ratio": 0.8
+    },
+    {
+      "doc_class": "exercise_vn",
+      "book_id": "co-hoc-bai-tap-ch2",
+      "page": 1,
+      "lang": "vie",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.1343,
+        "digit_ratio": 0.5143,
+        "chars": 934
+      },
+      "word_ratio": 0.1343,
+      "digit_ratio": 0.5143
+    },
+    {
+      "doc_class": "exercise_vn",
+      "book_id": "co-hoc-bai-tap-ch2",
+      "page": 2,
+      "lang": "vie",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.1724,
+        "digit_ratio": 0.6957,
+        "chars": 861
+      },
+      "word_ratio": 0.1724,
+      "digit_ratio": 0.6957
+    },
+    {
+      "doc_class": "exercise_vn",
+      "book_id": "co-hoc-bai-tap-ch2",
+      "page": 3,
+      "lang": "vie",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.1061,
+        "digit_ratio": 0.6364,
+        "chars": 1385
+      },
+      "word_ratio": 0.1061,
+      "digit_ratio": 0.6364
+    },
+    {
+      "doc_class": "exercise_vn",
+      "book_id": "co-hoc-bai-tap-ch2",
+      "page": 4,
+      "lang": "vie",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.1364,
+        "digit_ratio": 0.7931,
+        "chars": 1348
+      },
+      "word_ratio": 0.1364,
+      "digit_ratio": 0.7931
+    },
+    {
+      "doc_class": "exercise_vn",
+      "book_id": "co-hoc-bai-tap-ch2",
+      "page": 5,
+      "lang": "vie",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.1957,
+        "digit_ratio": 0.5758,
+        "chars": 917
+      },
+      "word_ratio": 0.1957,
+      "digit_ratio": 0.5758
+    },
+    {
+      "doc_class": "exercise_vn",
+      "book_id": "co-hoc-bai-tap-ch2",
+      "page": 6,
+      "lang": "vie",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.225,
+        "digit_ratio": 0.6111,
+        "chars": 661
+      },
+      "word_ratio": 0.225,
+      "digit_ratio": 0.6111
+    },
+    {
+      "doc_class": "exercise_vn",
+      "book_id": "co-hoc-bai-tap-ch2",
+      "page": 7,
+      "lang": "vie",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.1392,
+        "digit_ratio": 0.5714,
+        "chars": 1309
+      },
+      "word_ratio": 0.1392,
+      "digit_ratio": 0.5714
+    },
+    {
+      "doc_class": "exercise_vn",
+      "book_id": "co-hoc-bai-tap-ch2",
+      "page": 8,
+      "lang": "vie",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.0889,
+        "digit_ratio": 0.4848,
+        "chars": 659
+      },
+      "word_ratio": 0.0889,
+      "digit_ratio": 0.4848
+    },
+    {
+      "doc_class": "exercise_vn",
+      "book_id": "co-hoc-bai-tap-ch2",
+      "page": 9,
+      "lang": "vie",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.1806,
+        "digit_ratio": 0.725,
+        "chars": 1241
+      },
+      "word_ratio": 0.1806,
+      "digit_ratio": 0.725
+    },
+    {
+      "doc_class": "exercise_vn",
+      "book_id": "co-hoc-bai-tap-ch2",
+      "page": 10,
+      "lang": "vie",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.1064,
+        "digit_ratio": 0.561,
+        "chars": 783
+      },
+      "word_ratio": 0.1064,
+      "digit_ratio": 0.561
+    },
+    {
+      "doc_class": "exercise_vn",
+      "book_id": "co-hoc-bai-tap-ch2",
+      "page": 11,
+      "lang": "vie",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.1429,
+        "digit_ratio": 0.4762,
+        "chars": 493
+      },
+      "word_ratio": 0.1429,
+      "digit_ratio": 0.4762
+    },
+    {
+      "doc_class": "exercise_vn",
+      "book_id": "co-hoc-bai-tap-ch2",
+      "page": 12,
+      "lang": "vie",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.1455,
+        "digit_ratio": 0.8,
+        "chars": 918
+      },
+      "word_ratio": 0.1455,
+      "digit_ratio": 0.8
+    },
+    {
+      "doc_class": "exercise_vn",
+      "book_id": "co-hoc-bai-tap-ch2",
+      "page": 13,
+      "lang": "vie",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.1408,
+        "digit_ratio": 0.5862,
+        "chars": 1108
+      },
+      "word_ratio": 0.1408,
+      "digit_ratio": 0.5862
+    },
+    {
+      "doc_class": "exercise_vn",
+      "book_id": "co-hoc-bai-tap-ch2",
+      "page": 14,
+      "lang": "vie",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.1228,
+        "digit_ratio": 0.6923,
+        "chars": 609
+      },
+      "word_ratio": 0.1228,
+      "digit_ratio": 0.6923
+    },
+    {
+      "doc_class": "slide",
+      "book_id": "quang-luong-tu",
+      "page": 9,
+      "lang": "vie",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.9219,
+        "digit_ratio": 1.0,
+        "chars": 792
+      },
+      "word_ratio": 0.9219,
+      "digit_ratio": 1.0
+    },
+    {
+      "doc_class": "slide",
+      "book_id": "quang-luong-tu",
+      "page": 10,
+      "lang": "vie",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.75,
+        "digit_ratio": 0.4545,
+        "chars": 594
+      },
+      "word_ratio": 0.75,
+      "digit_ratio": 0.4545
+    },
+    {
+      "doc_class": "slide",
+      "book_id": "quang-luong-tu",
+      "page": 14,
+      "lang": "vie",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.4615,
+        "digit_ratio": 0.0,
+        "chars": 137
+      },
+      "word_ratio": 0.4615,
+      "digit_ratio": 0.0
+    },
+    {
+      "doc_class": "slide",
+      "book_id": "quang-luong-tu",
+      "page": 17,
+      "lang": "vie",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.9333,
+        "digit_ratio": 0.875,
+        "chars": 544
+      },
+      "word_ratio": 0.9333,
+      "digit_ratio": 0.875
+    },
+    {
+      "doc_class": "slide",
+      "book_id": "quang-luong-tu",
+      "page": 25,
+      "lang": "vie",
+      "mode": "text",
+      "before": {
+        "word_ratio": 1.0,
+        "digit_ratio": 1.0,
+        "chars": 229
+      },
+      "word_ratio": 1.0,
+      "digit_ratio": 1.0
+    },
+    {
+      "doc_class": "slide",
+      "book_id": "quang-luong-tu",
+      "page": 29,
+      "lang": "vie",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.8947,
+        "digit_ratio": 0.4412,
+        "chars": 693
+      },
+      "word_ratio": 0.8947,
+      "digit_ratio": 0.4412
+    },
+    {
+      "doc_class": "slide",
+      "book_id": "quang-luong-tu",
+      "page": 31,
+      "lang": "vie",
+      "mode": "text",
+      "skipped": "no_text_layer"
+    },
+    {
+      "doc_class": "slide",
+      "book_id": "quang-luong-tu",
+      "page": 69,
+      "lang": "vie",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.7692,
+        "digit_ratio": 0.8,
+        "chars": 311
+      },
+      "word_ratio": 0.7692,
+      "digit_ratio": 0.8
+    },
+    {
+      "doc_class": "article",
+      "book_id": "jca-bai-bao",
+      "page": 1,
+      "lang": "vie+eng",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.9921,
+        "digit_ratio": 0.7778,
+        "chars": 3245
+      },
+      "word_ratio": 0.9921,
+      "digit_ratio": 0.7778
+    },
+    {
+      "doc_class": "article",
+      "book_id": "jca-bai-bao",
+      "page": 2,
+      "lang": "vie+eng",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.9872,
+        "digit_ratio": 0.975,
+        "chars": 3774
+      },
+      "word_ratio": 0.9872,
+      "digit_ratio": 0.975
+    },
+    {
+      "doc_class": "article",
+      "book_id": "jca-bai-bao",
+      "page": 3,
+      "lang": "vie+eng",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.9343,
+        "digit_ratio": 0.7571,
+        "chars": 3593
+      },
+      "word_ratio": 0.9343,
+      "digit_ratio": 0.7571
+    },
+    {
+      "doc_class": "article",
+      "book_id": "jca-bai-bao",
+      "page": 4,
+      "lang": "vie+eng",
+      "mode": "text",
+      "before": {
+        "word_ratio": 1.0,
+        "digit_ratio": 0.9722,
+        "chars": 2516
+      },
+      "word_ratio": 1.0,
+      "digit_ratio": 0.9722
+    },
+    {
+      "doc_class": "article",
+      "book_id": "jca-bai-bao",
+      "page": 5,
+      "lang": "vie+eng",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.9943,
+        "digit_ratio": 0.9787,
+        "chars": 3194
+      },
+      "word_ratio": 0.9943,
+      "digit_ratio": 0.9787
+    },
+    {
+      "doc_class": "article",
+      "book_id": "jca-bai-bao",
+      "page": 6,
+      "lang": "vie+eng",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.9951,
+        "digit_ratio": 0.8571,
+        "chars": 3512
+      },
+      "word_ratio": 0.9951,
+      "digit_ratio": 0.8571
+    },
+    {
+      "doc_class": "article",
+      "book_id": "jca-bai-bao",
+      "page": 7,
+      "lang": "vie+eng",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.9947,
+        "digit_ratio": 0.9734,
+        "chars": 4268
+      },
+      "word_ratio": 0.9947,
+      "digit_ratio": 0.9734
+    },
+    {
+      "doc_class": "article",
+      "book_id": "ctu-bai-bao",
+      "page": 1,
+      "lang": "vie+eng",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.9312,
+        "digit_ratio": 0.9565,
+        "chars": 3443
+      },
+      "word_ratio": 0.9312,
+      "digit_ratio": 0.9565
+    },
+    {
+      "doc_class": "article",
+      "book_id": "ctu-bai-bao",
+      "page": 2,
+      "lang": "vie+eng",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.9764,
+        "digit_ratio": 0.9091,
+        "chars": 5075
+      },
+      "word_ratio": 0.9764,
+      "digit_ratio": 0.9091
+    },
+    {
+      "doc_class": "article",
+      "book_id": "ctu-bai-bao",
+      "page": 3,
+      "lang": "vie+eng",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.9118,
+        "digit_ratio": 0.8,
+        "chars": 871
+      },
+      "word_ratio": 0.9118,
+      "digit_ratio": 0.8
+    },
+    {
+      "doc_class": "article",
+      "book_id": "ctu-bai-bao",
+      "page": 4,
+      "lang": "vie+eng",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.9479,
+        "digit_ratio": 0.7692,
+        "chars": 3946
+      },
+      "word_ratio": 0.9479,
+      "digit_ratio": 0.7692
+    },
+    {
+      "doc_class": "article",
+      "book_id": "ctu-bai-bao",
+      "page": 5,
+      "lang": "vie+eng",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.9464,
+        "digit_ratio": 0.8219,
+        "chars": 3598
+      },
+      "word_ratio": 0.9464,
+      "digit_ratio": 0.8219
+    },
+    {
+      "doc_class": "article",
+      "book_id": "ctu-bai-bao",
+      "page": 6,
+      "lang": "vie+eng",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.9686,
+        "digit_ratio": 0.8116,
+        "chars": 3595
+      },
+      "word_ratio": 0.9686,
+      "digit_ratio": 0.8116
+    },
+    {
+      "doc_class": "article",
+      "book_id": "ctu-bai-bao",
+      "page": 7,
+      "lang": "vie+eng",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.9721,
+        "digit_ratio": 0.9626,
+        "chars": 4713
+      },
+      "word_ratio": 0.9721,
+      "digit_ratio": 0.9626
+    },
+    {
+      "doc_class": "article",
+      "book_id": "ctu-bai-bao",
+      "page": 8,
+      "lang": "vie+eng",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.9825,
+        "digit_ratio": 0.9825,
+        "chars": 4807
+      },
+      "word_ratio": 0.9825,
+      "digit_ratio": 0.9825
+    },
+    {
+      "doc_class": "textbook_vi",
+      "book_id": "hoa-dai-cuong-1",
+      "page": 5,
+      "lang": "vie",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.9838,
+        "digit_ratio": 0.7778,
+        "chars": 2699
+      },
+      "after": {
+        "word_ratio": 0.9838,
+        "digit_ratio": 0.875,
+        "chars": 2682
+      },
+      "word_ratio": 0.9838,
+      "digit_ratio": 0.875
+    },
+    {
+      "doc_class": "textbook_vi",
+      "book_id": "hoa-dai-cuong-1",
+      "page": 24,
+      "lang": "vie",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.9926,
+        "digit_ratio": 0.9333,
+        "chars": 2096
+      },
+      "after": {
+        "word_ratio": 0.9853,
+        "digit_ratio": 0.4545,
+        "chars": 2229
+      },
+      "word_ratio": 0.9853,
+      "digit_ratio": 0.4545
+    },
+    {
+      "doc_class": "textbook_vi",
+      "book_id": "hoa-dai-cuong-1",
+      "page": 45,
+      "lang": "vie",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.9833,
+        "digit_ratio": 0.875,
+        "chars": 3327
+      },
+      "after": {
+        "word_ratio": 0.9779,
+        "digit_ratio": 0.7297,
+        "chars": 3350
+      },
+      "word_ratio": 0.9779,
+      "digit_ratio": 0.7297
+    },
+    {
+      "doc_class": "textbook_vi",
+      "book_id": "hoa-dai-cuong-1",
+      "page": 61,
+      "lang": "vie",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.9375,
+        "digit_ratio": 0.6213,
+        "chars": 2827
+      },
+      "after": {
+        "word_ratio": 0.9375,
+        "digit_ratio": 0.5218,
+        "chars": 4835
+      },
+      "word_ratio": 0.9375,
+      "digit_ratio": 0.5218
+    },
+    {
+      "doc_class": "textbook_vi",
+      "book_id": "hoa-dai-cuong-1",
+      "page": 100,
+      "lang": "vie",
+      "mode": "text",
+      "before": {
+        "word_ratio": 1.0,
+        "digit_ratio": 0.65,
+        "chars": 2534
+      },
+      "after": {
+        "word_ratio": 1.0,
+        "digit_ratio": 0.641,
+        "chars": 2565
+      },
+      "word_ratio": 1.0,
+      "digit_ratio": 0.641
+    },
+    {
+      "doc_class": "textbook_vi",
+      "book_id": "hoa-dai-cuong-1",
+      "page": 150,
+      "lang": "vie",
+      "mode": "text",
+      "before": {
+        "word_ratio": 1.0,
+        "digit_ratio": 0.9024,
+        "chars": 3012
+      },
+      "after": {
+        "word_ratio": 1.0,
+        "digit_ratio": 0.8537,
+        "chars": 3024
+      },
+      "word_ratio": 1.0,
+      "digit_ratio": 0.8537
+    },
+    {
+      "doc_class": "textbook_vi",
+      "book_id": "ktct-mac-lenin",
+      "page": 10,
+      "lang": "vie",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.9362,
+        "digit_ratio": 1.0,
+        "chars": 1252
+      },
+      "after": {
+        "word_ratio": 0.9362,
+        "digit_ratio": 1.0,
+        "chars": 1229
+      },
+      "word_ratio": 0.9362,
+      "digit_ratio": 1.0
+    },
+    {
+      "doc_class": "textbook_vi",
+      "book_id": "ktct-mac-lenin",
+      "page": 50,
+      "lang": "vie",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.9633,
+        "digit_ratio": 1.0,
+        "chars": 1455
+      },
+      "after": {
+        "word_ratio": 0.9633,
+        "digit_ratio": 1.0,
+        "chars": 1432
+      },
+      "word_ratio": 0.9633,
+      "digit_ratio": 1.0
+    },
+    {
+      "doc_class": "textbook_vi",
+      "book_id": "ktct-mac-lenin",
+      "page": 100,
+      "lang": "vie",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.916,
+        "digit_ratio": 1.0,
+        "chars": 1374
+      },
+      "after": {
+        "word_ratio": 0.916,
+        "digit_ratio": 1.0,
+        "chars": 1348
+      },
+      "word_ratio": 0.916,
+      "digit_ratio": 1.0
+    },
+    {
+      "doc_class": "textbook_vi",
+      "book_id": "ktct-mac-lenin",
+      "page": 150,
+      "lang": "vie",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.9689,
+        "digit_ratio": 1.0,
+        "chars": 1527
+      },
+      "after": {
+        "word_ratio": 0.9689,
+        "digit_ratio": 1.0,
+        "chars": 1498
+      },
+      "word_ratio": 0.9689,
+      "digit_ratio": 1.0
+    },
+    {
+      "doc_class": "textbook_vi",
+      "book_id": "ktct-mac-lenin",
+      "page": 220,
+      "lang": "vie",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.9217,
+        "digit_ratio": 1.0,
+        "chars": 1411
+      },
+      "after": {
+        "word_ratio": 0.9217,
+        "digit_ratio": 1.0,
+        "chars": 1369
+      },
+      "word_ratio": 0.9217,
+      "digit_ratio": 1.0
+    },
+    {
+      "doc_class": "textbook_vi",
+      "book_id": "dong-hoc-chat-diem",
+      "page": 1,
+      "lang": "vie",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.7564,
+        "digit_ratio": 0.4615,
+        "chars": 1008
+      },
+      "after": {
+        "word_ratio": 0.9143,
+        "digit_ratio": 0.4,
+        "chars": 1068
+      },
+      "word_ratio": 0.9143,
+      "digit_ratio": 0.4
+    },
+    {
+      "doc_class": "textbook_vi",
+      "book_id": "dong-hoc-chat-diem",
+      "page": 4,
+      "lang": "vie",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.7083,
+        "digit_ratio": 0.4167,
+        "chars": 469
+      },
+      "after": {
+        "word_ratio": 0.75,
+        "digit_ratio": 0.3333,
+        "chars": 621
+      },
+      "word_ratio": 0.75,
+      "digit_ratio": 0.3333
+    },
+    {
+      "doc_class": "textbook_vi",
+      "book_id": "dong-hoc-chat-diem",
+      "page": 8,
+      "lang": "vie",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.7895,
+        "digit_ratio": 0.4308,
+        "chars": 737
+      },
+      "after": {
+        "word_ratio": 0.8235,
+        "digit_ratio": 0.4,
+        "chars": 957
+      },
+      "word_ratio": 0.8235,
+      "digit_ratio": 0.4
+    },
+    {
+      "doc_class": "textbook_vi",
+      "book_id": "dong-hoc-chat-diem",
+      "page": 12,
+      "lang": "vie",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.75,
+        "digit_ratio": 0.4286,
+        "chars": 1021
+      },
+      "after": {
+        "word_ratio": 0.807,
+        "digit_ratio": 0.375,
+        "chars": 1371
+      },
+      "word_ratio": 0.807,
+      "digit_ratio": 0.375
+    },
+    {
+      "doc_class": "textbook_vi",
+      "book_id": "dong-hoc-chat-diem",
+      "page": 16,
+      "lang": "vie",
+      "mode": "text",
+      "before": {
+        "word_ratio": 0.7778,
+        "digit_ratio": 0.5968,
+        "chars": 1168
+      },
+      "after": {
+        "word_ratio": 0.8667,
+        "digit_ratio": 0.5763,
+        "chars": 1355
+      },
+      "word_ratio": 0.8667,
+      "digit_ratio": 0.5763
+    },
+    {
+      "doc_class": "scan_book",
+      "book_id": "cnxhkh",
+      "page": 2,
+      "lang": "vie",
+      "mode": "stability",
+      "word_ratio": 1.0,
+      "digit_ratio": 1.0,
+      "target": "ocr300",
+      "target_chars": 103,
+      "ocr_chars": 82
+    },
+    {
+      "doc_class": "scan_book",
+      "book_id": "cnxhkh",
+      "page": 50,
+      "lang": "vie",
+      "mode": "stability",
+      "word_ratio": 0.9794,
+      "digit_ratio": 1.0,
+      "target": "ocr300",
+      "target_chars": 1169,
+      "ocr_chars": 1169
+    },
+    {
+      "doc_class": "scan_book",
+      "book_id": "cnxhkh",
+      "page": 52,
+      "lang": "vie",
+      "mode": "stability",
+      "word_ratio": 0.9817,
+      "digit_ratio": 0.8333,
+      "target": "ocr300",
+      "target_chars": 1394,
+      "ocr_chars": 1392
+    },
+    {
+      "doc_class": "scan_book",
+      "book_id": "cnxhkh",
+      "page": 75,
+      "lang": "vie",
+      "mode": "stability",
+      "word_ratio": 0.9927,
+      "digit_ratio": 1.0,
+      "target": "ocr300",
+      "target_chars": 1413,
+      "ocr_chars": 1413
+    },
+    {
+      "doc_class": "scan_book",
+      "book_id": "cnxhkh",
+      "page": 100,
+      "lang": "vie",
+      "mode": "stability",
+      "word_ratio": 0.9685,
+      "digit_ratio": 0.8571,
+      "target": "ocr300",
+      "target_chars": 1493,
+      "ocr_chars": 1494
+    },
+    {
+      "doc_class": "scan_book",
+      "book_id": "cnxhkh",
+      "page": 150,
+      "lang": "vie",
+      "mode": "stability",
+      "skipped": "empty_page"
+    },
+    {
+      "doc_class": "scan_book",
+      "book_id": "cnxhkh",
+      "page": 200,
+      "lang": "vie",
+      "mode": "stability",
+      "word_ratio": 0.9926,
+      "digit_ratio": 1.0,
+      "target": "ocr300",
+      "target_chars": 1329,
+      "ocr_chars": 1327
+    },
+    {
+      "doc_class": "scan_book",
+      "book_id": "cnxhkh",
+      "page": 250,
+      "lang": "vie",
+      "mode": "stability",
+      "word_ratio": 0.969,
+      "digit_ratio": 1.0,
+      "target": "ocr300",
+      "target_chars": 1425,
+      "ocr_chars": 1425
+    },
+    {
+      "doc_class": "handwritten_note",
+      "book_id": "cnxhkh",
+      "page": 133,
+      "lang": "vie",
+      "mode": "stability",
+      "word_ratio": 0.0,
+      "digit_ratio": 0.5556,
+      "target": "ocr300",
+      "target_chars": 91,
+      "ocr_chars": 82
+    },
+    {
+      "doc_class": "handwritten_note",
+      "book_id": "cnxhkh",
+      "page": 134,
+      "lang": "vie",
+      "mode": "stability",
+      "word_ratio": 0.0,
+      "digit_ratio": 0.6429,
+      "target": "ocr300",
+      "target_chars": 156,
+      "ocr_chars": 173
+    },
+    {
+      "doc_class": "handwritten_note",
+      "book_id": "cnxhkh",
+      "page": 137,
+      "lang": "vie",
+      "mode": "stability",
+      "word_ratio": 0.0,
+      "digit_ratio": 0.7778,
+      "target": "ocr300",
+      "target_chars": 77,
+      "ocr_chars": 65
+    },
+    {
+      "doc_class": "handwritten_note",
+      "book_id": "cnxhkh",
+      "page": 149,
+      "lang": "vie",
+      "mode": "stability",
+      "word_ratio": 0.0,
+      "digit_ratio": 1.0,
+      "target": "ocr300",
+      "target_chars": 67,
+      "ocr_chars": 108
+    },
+    {
+      "doc_class": "handwritten_note",
+      "book_id": "cnxhkh",
+      "page": 169,
+      "lang": "vie",
+      "mode": "stability",
+      "skipped": "empty_page"
+    }
+  ]
+}

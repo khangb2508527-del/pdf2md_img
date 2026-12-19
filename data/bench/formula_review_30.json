@@ -1,0 +1,663 @@
+{
+  "seed": 20261218,
+  "generated_at": "2026-12-19T02:18:35.418995+00:00",
+  "selection": "random.sample(seed=20261218) từ equations.v1.jsonl: 20 Serway + 10 Hóa (local_latex không rỗng, không glyph, 12–160 ký tự, bbox hợp lệ)",
+  "reviewer": "agent-vision: deepseek-v4.1-flash-free (AI đọc ảnh crop, KHÔNG phải người duyệt)",
+  "reviewed_at": "2026-12-19T02:20:07+00:00",
+  "items": [
+    {
+      "idx": 1,
+      "book_id": "serway-9",
+      "eq_id": "serway-9:p103:e005",
+      "page": 103,
+      "kind": "numbered_display",
+      "equation_number": "3.15",
+      "bbox": [
+        221.60000610351562,
+        332.3712158203125,
+        285.0619812011719,
+        351.5545654296875
+      ],
+      "latex": "$$R_{x} = A_{x} + B_{x}$$",
+      "chunk_id": "serway-9:ch03:3.4:0125:ab4421",
+      "crop": "01_serway-9_p103_e005.png",
+      "review": {
+        "correct": true,
+        "note": "Đúng R_x = A_x + B_x (crop có cả R_y)."
+      }
+    },
+    {
+      "idx": 2,
+      "book_id": "serway-9",
+      "eq_id": "serway-9:p124:e007",
+      "page": 124,
+      "kind": "stacked_scripts",
+      "equation_number": null,
+      "bbox": [
+        235.00399780273438,
+        464.40985107421875,
+        339.43438720703125,
+        556.5740356445312
+      ],
+      "latex": "$$(1) y T = y_{i T} + 102t - 1^{1}$$",
+      "chunk_id": "serway-9:ch04:4.3:0153:5d8492",
+      "crop": "02_serway-9_p124_e007.png",
+      "review": {
+        "correct": false,
+        "note": "Sai: crop y_T = y_iT + (0)t − ½gt²; LaTeX 'y T = y_{i T} + 102t - 1^{1}' mất phân số/căn."
+      }
+    },
+    {
+      "idx": 3,
+      "book_id": "serway-9",
+      "eq_id": "serway-9:p296:e005",
+      "page": 296,
+      "kind": "stacked_scripts",
+      "equation_number": null,
+      "bbox": [
+        61.58599853515625,
+        346.46490478515625,
+        122.38499450683594,
+        438.6289978027344
+      ],
+      "latex": "$$2_{2}m 1v/22 2 + 1^{1}$$",
+      "chunk_id": "serway-9:ch09:9.4:0396:9b6aea",
+      "crop": "03_serway-9_p296_e005.png",
+      "review": {
+        "correct": false,
+        "note": "Sai: crop v' = ½m(v/2)²...; LaTeX '2_{2}m 1v/22 2 + 1^{1}' vỡ."
+      }
+    },
+    {
+      "idx": 4,
+      "book_id": "serway-9",
+      "eq_id": "serway-9:p301:e004",
+      "page": 301,
+      "kind": "stacked_scripts",
+      "equation_number": "9.27",
+      "bbox": [
+        163.3491973876953,
+        159.22242736816406,
+        230.21481323242188,
+        179.91893005371094
+      ],
+      "latex": "$$K_{i} = K_{f} \\to 1^{1}$$",
+      "chunk_id": "serway-9:ch09:9.5:0401:1133aa",
+      "crop": "04_serway-9_p301_e004.png",
+      "review": {
+        "correct": false,
+        "note": "Thiếu: crop K_i = K_f → ½m₁v_f²...; LaTeX chỉ 'K_{i} = K_{f} \\to 1^{1}'."
+      }
+    },
+    {
+      "idx": 5,
+      "book_id": "serway-9",
+      "eq_id": "serway-9:p332:e007",
+      "page": 332,
+      "kind": "numbered_display",
+      "equation_number": "2.13",
+      "bbox": [
+        393.710205078125,
+        690.7095947265625,
+        445.525390625,
+        708.7658081054688
+      ],
+      "latex": "$$v_{f} = v_{i} + at$$",
+      "chunk_id": "serway-9:ch10:10.2:0448:f05f57",
+      "crop": "05_serway-9_p332_e007.png",
+      "review": {
+        "correct": true,
+        "note": "Đúng v_f = v_i + at (crop động học)."
+      }
+    },
+    {
+      "idx": 6,
+      "book_id": "serway-9",
+      "eq_id": "serway-9:p354:e003",
+      "page": 354,
+      "kind": "stacked_scripts",
+      "equation_number": null,
+      "bbox": [
+        220.74081420898438,
+        169.70191955566406,
+        545.4906005859375,
+        189.79742431640625
+      ],
+      "latex": "$2_{2}$$I_{CM}$$\\omega ^{2}$ represents the rotational kinetic energy of the object about its",
+      "chunk_id": "serway-9:ch10:10.9:0476:bf62de",
+      "crop": "06_serway-9_p354_e003.png",
+      "review": {
+        "correct": false,
+        "note": "Sai: crop K = ½I_CM ω² + ½M v_CM²; LaTeX chỉ '2_{2}I_{CM} ω²' + chữ."
+      }
+    },
+    {
+      "idx": 7,
+      "book_id": "serway-9",
+      "eq_id": "serway-9:p377:e003",
+      "page": 377,
+      "kind": "numbered_display",
+      "equation_number": "11.13",
+      "bbox": [
+        227.7030029296875,
+        241.71652221679688,
+        251.958984375,
+        276.9005432128906
+      ],
+      "latex": "$$\\int \\tau$$",
+      "chunk_id": "serway-9:ch11:11.2:0509:7f490b",
+      "crop": "07_serway-9_p377_e003.png",
+      "review": {
+        "correct": false,
+        "note": "Thiếu: crop Στ_ext = dL/dt; LaTeX chỉ '$$\\int \\tau$$'."
+      }
+    },
+    {
+      "idx": 8,
+      "book_id": "serway-9",
+      "eq_id": "serway-9:p432:e009",
+      "page": 432,
+      "kind": "stacked_scripts",
+      "equation_number": "13.9",
+      "bbox": [
+        341.1622009277344,
+        620.9011840820312,
+        415.85711669921875,
+        747.8812255859375
+      ],
+      "latex": "$$2 0 r^{\\to} \\times v^{\\to}dt 0 = ^{1}$$",
+      "chunk_id": "serway-9:ch13:13.4:0584:fb85a9",
+      "crop": "08_serway-9_p432_e009.png",
+      "review": {
+        "correct": false,
+        "note": "Sai: crop dA/dt = ½|r×v| = L/2M; LaTeX '2 0 r^{\\to} \\times v^{\\to}dt 0 = ^{1}'."
+      }
+    },
+    {
+      "idx": 9,
+      "book_id": "serway-9",
+      "eq_id": "serway-9:p532:e011",
+      "page": 532,
+      "kind": "stacked_scripts",
+      "equation_number": "16.20",
+      "bbox": [
+        300.2330017089844,
+        362.6221923828125,
+        383.3290100097656,
+        383.32305908203125
+      ],
+      "latex": "$$E_{\\lambda} = U_{\\lambda} + K \\lambda = 1^{1}$$",
+      "chunk_id": "serway-9:ch16:16.5:0721:2a01fc",
+      "crop": "09_serway-9_p532_e011.png",
+      "review": {
+        "correct": false,
+        "note": "Thiếu/sai: crop E_A = U_A + K_A = ½kA²...; LaTeX 'E_{λ}=U_{λ}+K λ = 1^{1}'."
+      }
+    },
+    {
+      "idx": 10,
+      "book_id": "serway-9",
+      "eq_id": "serway-9:p651:e004",
+      "page": 651,
+      "kind": "numbered_display",
+      "equation_number": "20.4",
+      "bbox": [
+        172.79750061035156,
+        130.39398193359375,
+        225.6894989013672,
+        147.60397338867188
+      ],
+      "latex": "$$Q = mc \\Delta T$$",
+      "chunk_id": "serway-9:ch20:ch20-s09:0882:5c3bf9",
+      "crop": "10_serway-9_p651_e004.png",
+      "review": {
+        "correct": true,
+        "note": "Đúng Q = mcΔT."
+      }
+    },
+    {
+      "idx": 11,
+      "book_id": "serway-9",
+      "eq_id": "serway-9:p812:e001",
+      "page": 812,
+      "kind": "stacked_scripts",
+      "equation_number": null,
+      "bbox": [
+        308.49530029296875,
+        27.638904571533203,
+        446.4700927734375,
+        119.13981628417969
+      ],
+      "latex": "$$cal value 3k_{e}d 2^{2} mg/14RL24 1^{/2}.$$",
+      "chunk_id": "serway-9:ch25:ch25-s10:1101:3c48ef",
+      "crop": "11_serway-9_p812_e001.png",
+      "review": {
+        "correct": false,
+        "note": "Sai: crop là đoạn văn + công thức [k_e d²mg/(4RL)]^{1/2}; LaTeX 'cal value 3k_{e}d 2^{2} mg/14RL24 1^{/2}.'."
+      }
+    },
+    {
+      "idx": 12,
+      "book_id": "serway-9",
+      "eq_id": "serway-9:p870:e002",
+      "page": 870,
+      "kind": "numbered_display",
+      "equation_number": "28.1",
+      "bbox": [
+        327.1958923339844,
+        231.21725463867188,
+        392.4039001464844,
+        253.21725463867188
+      ],
+      "latex": "$$\\Delta V = \\epsilon - Ir$$",
+      "chunk_id": "serway-9:ch28:28.1:1185:510f58",
+      "crop": "12_serway-9_p870_e002.png",
+      "review": {
+        "correct": true,
+        "note": "Đúng ΔV = ε − Ir (crop pin)."
+      }
+    },
+    {
+      "idx": 13,
+      "book_id": "serway-9",
+      "eq_id": "serway-9:p1021:e005",
+      "page": 1021,
+      "kind": "numbered_display",
+      "equation_number": "32.28",
+      "bbox": [
+        252.37600708007812,
+        231.7423858642578,
+        309.9859924316406,
+        257.5598907470703
+      ],
+      "latex": "$$dt = -i^{2}R$$",
+      "chunk_id": "serway-9:ch32:32.6:1370:958d60",
+      "crop": "13_serway-9_p1021_e005.png",
+      "review": {
+        "correct": false,
+        "note": "Sai: crop L di/dt = −i²R; LaTeX 'dt = -i^{2}R' mất L di/."
+      }
+    },
+    {
+      "idx": 14,
+      "book_id": "serway-9",
+      "eq_id": "serway-9:p1023:e003",
+      "page": 1023,
+      "kind": "numbered_display",
+      "equation_number": "32.2",
+      "bbox": [
+        397.49798583984375,
+        158.2349853515625,
+        442.0229797363281,
+        182.67098999023438
+      ],
+      "latex": "$$L = N\\Phi ^{B}$$",
+      "chunk_id": "serway-9:ch32:ch32-s08:1372:fd5cef",
+      "crop": "14_serway-9_p1023_e003.png",
+      "review": {
+        "correct": false,
+        "note": "Sai chỉ số: crop L = NΦ_B/i; LaTeX 'L = N\\Phi ^{B}' (mũ thay vì dưới)."
+      }
+    },
+    {
+      "idx": 15,
+      "book_id": "serway-9",
+      "eq_id": "serway-9:p1295:e003",
+      "page": 1295,
+      "kind": "numbered_display",
+      "equation_number": "40.11",
+      "bbox": [
+        384.489013671875,
+        201.9794921875,
+        451.9848937988281,
+        220.69630432128906
+      ],
+      "latex": "$$K max = hf - \\phi$$",
+      "chunk_id": "serway-9:ch40:ch40-s10:1727:e4a155",
+      "crop": "15_serway-9_p1295_e003.png",
+      "review": {
+        "correct": true,
+        "note": "Đúng K_max = hf − φ (LaTeX 'K max' thiếu _ nhưng ký hiệu/số đúng)."
+      }
+    },
+    {
+      "idx": 16,
+      "book_id": "serway-9",
+      "eq_id": "serway-9:p1346:e002",
+      "page": 1346,
+      "kind": "stacked_scripts",
+      "equation_number": null,
+      "bbox": [
+        362.9334716796875,
+        169.2200164794922,
+        425.91351318359375,
+        291.8163146972656
+      ],
+      "latex": "$$3 be^{-2r/a0}d = 0$$",
+      "chunk_id": "serway-9:ch42:42.5:1800:151c8b",
+      "crop": "16_serway-9_p1346_e002.png",
+      "review": {
+        "correct": false,
+        "note": "Sai: crop ∂P_1s/∂r = 0 dẫn xuất (4r²/a₀³)e^{-2r/a₀}...; LaTeX '3 be^{-2r/a0}d = 0'."
+      }
+    },
+    {
+      "idx": 17,
+      "book_id": "serway-9",
+      "eq_id": "serway-9:p1431:e006",
+      "page": 1431,
+      "kind": "numbered_display",
+      "equation_number": "44.11",
+      "bbox": [
+        207.9587860107422,
+        257.4498291015625,
+        258.4393768310547,
+        277.14459228515625
+      ],
+      "latex": "88Ra $\\to$ 222",
+      "chunk_id": "serway-9:ch44:44.5:1914:d9598a",
+      "crop": "17_serway-9_p1431_e006.png",
+      "review": {
+        "correct": false,
+        "note": "Thiếu: crop ²³⁸₉₂U → ²³⁴₉₀Th + ⁴₂He; LaTeX chỉ '88Ra → 222'."
+      }
+    },
+    {
+      "idx": 18,
+      "book_id": "serway-9",
+      "eq_id": "serway-9:p1440:e004",
+      "page": 1440,
+      "kind": "numbered_display",
+      "equation_number": "44.26",
+      "bbox": [
+        364.5166931152344,
+        199.23992919921875,
+        402.8114929199219,
+        218.6244659423828
+      ],
+      "latex": "$$6_{6}C + \\gamma$$",
+      "chunk_id": "serway-9:ch44:44.6:1926:deaaf2",
+      "crop": "18_serway-9_p1440_e004.png",
+      "review": {
+        "correct": false,
+        "note": "Thiếu/sai: crop phản ứng ¹²₆C* + e⁻ + ν̄ → ¹²₆C + γ; LaTeX '6_{6}C + \\gamma'."
+      }
+    },
+    {
+      "idx": 19,
+      "book_id": "serway-9",
+      "eq_id": "serway-9:p1455:e003",
+      "page": 1455,
+      "kind": "stacked_scripts",
+      "equation_number": null,
+      "bbox": [
+        141.6320037841797,
+        235.09437561035156,
+        184.95001220703125,
+        255.68988037109375
+      ],
+      "latex": "$$2kBT \\approx 3$$",
+      "chunk_id": "serway-9:ch45:45.2:1950:a697e0",
+      "crop": "19_serway-9_p1455_e003.png",
+      "review": {
+        "correct": false,
+        "note": "Sai: crop ε = 3/2 k_B T ≈ ⅔(1.3...); LaTeX '2kBT \\approx 3'."
+      }
+    },
+    {
+      "idx": 20,
+      "book_id": "serway-9",
+      "eq_id": "serway-9:p1462:e008",
+      "page": 1462,
+      "kind": "numbered_display",
+      "equation_number": "45.4",
+      "bbox": [
+        355.35430908203125,
+        507.94000244140625,
+        450.5981140136719,
+        527.3245849609375
+      ],
+      "latex": "$$1_{1}H  ​  ​ Q = 4.03 MeV$$",
+      "chunk_id": "serway-9:ch45:45.4:1959:783379",
+      "crop": "20_serway-9_p1462_e008.png",
+      "review": {
+        "correct": false,
+        "note": "Sai: crop bảng phản ứng D-D/D-T Q=4.03 MeV; LaTeX '1_{1}H   Q = 4.03 MeV' (mất ký hiệu phản ứng)."
+      }
+    },
+    {
+      "idx": 21,
+      "book_id": "hoa-dai-cuong-1",
+      "eq_id": "hoa-dai-cuong-1:p21:e002",
+      "page": 21,
+      "kind": "numbered_display",
+      "equation_number": "2.1",
+      "bbox": [
+        158.27999877929688,
+        264.7060852050781,
+        302.48675537109375,
+        282.2978210449219
+      ],
+      "latex": "$$M = x_{1} m_{1}+ x_{2} m_{2}+ x_{3} m_{3}+ ...$$",
+      "chunk_id": "hoa-dai-cuong-1:ch02:sec:0019:671b27",
+      "crop": "21_hoa-dai-cuong-1_p21_e002.png",
+      "review": {
+        "correct": true,
+        "note": "Đúng M = x₁m₁ + x₂m₂ + x₃m₃ + ..."
+      }
+    },
+    {
+      "idx": 22,
+      "book_id": "hoa-dai-cuong-1",
+      "eq_id": "hoa-dai-cuong-1:p31:e005",
+      "page": 31,
+      "kind": "numbered_display",
+      "equation_number": "3.8",
+      "bbox": [
+        234.48001098632812,
+        445.3060607910156,
+        301.4387512207031,
+        462.98175048828125
+      ],
+      "latex": "$$E = E_{đ} + E_{t} =$$",
+      "chunk_id": "hoa-dai-cuong-1:ch03:sec:0028:e0c645",
+      "crop": "22_hoa-dai-cuong-1_p31_e005.png",
+      "review": {
+        "correct": false,
+        "note": "Thiếu: crop E = E_đ + E_t = mv²/2; LaTeX dừng ở '='."
+      }
+    },
+    {
+      "idx": 23,
+      "book_id": "hoa-dai-cuong-1",
+      "eq_id": "hoa-dai-cuong-1:p31:e009",
+      "page": 31,
+      "kind": "numbered_display",
+      "equation_number": "3.10",
+      "bbox": [
+        158.24411010742188,
+        653.8660278320312,
+        268.6783447265625,
+        671.425537109375
+      ],
+      "latex": "$$m = 9.109 x 10^{–31} kg$$",
+      "chunk_id": "hoa-dai-cuong-1:ch03:sec:0029:29fa4f",
+      "crop": "23_hoa-dai-cuong-1_p31_e009.png",
+      "review": {
+        "correct": true,
+        "note": "Đúng giá trị m = 9.109×10⁻³¹ kg (LaTeX ghi 'x' thay '×'; ký hiệu đạt)."
+      }
+    },
+    {
+      "idx": 24,
+      "book_id": "hoa-dai-cuong-1",
+      "eq_id": "hoa-dai-cuong-1:p152:e001",
+      "page": 152,
+      "kind": "numbered_display",
+      "equation_number": "7.9",
+      "bbox": [
+        192.1161346435547,
+        646.52490234375,
+        248.95028686523438,
+        664.1055908203125
+      ],
+      "latex": "$$R = PV/nT$$",
+      "chunk_id": "hoa-dai-cuong-1:ch07:sec:0133:99d684",
+      "crop": "24_hoa-dai-cuong-1_p152_e001.png",
+      "review": {
+        "correct": true,
+        "note": "Đúng R = PV/nT."
+      }
+    },
+    {
+      "idx": 25,
+      "book_id": "hoa-dai-cuong-1",
+      "eq_id": "hoa-dai-cuong-1:p153:e003",
+      "page": 153,
+      "kind": "numbered_display",
+      "equation_number": "7.11",
+      "bbox": [
+        259.72406005859375,
+        467.0260925292969,
+        371.1482238769531,
+        484.7378234863281
+      ],
+      "latex": "$$n_{tổng} = n_{1} + n_{2} + n_{3} + ...$$",
+      "chunk_id": "hoa-dai-cuong-1:ch07:sec:0134:f2256d",
+      "crop": "25_hoa-dai-cuong-1_p153_e003.png",
+      "review": {
+        "correct": true,
+        "note": "Đúng n_tổng = n₁ + n₂ + n₃ + ..."
+      }
+    },
+    {
+      "idx": 26,
+      "book_id": "hoa-dai-cuong-1",
+      "eq_id": "hoa-dai-cuong-1:p153:e004",
+      "page": 153,
+      "kind": "numbered_display",
+      "equation_number": "7.12",
+      "bbox": [
+        259.818359375,
+        508.0660705566406,
+        375.78936767578125,
+        525.77783203125
+      ],
+      "latex": "$$P_{tổng} = P_{1} + P_{2} + P_{3} + ...$$",
+      "chunk_id": "hoa-dai-cuong-1:ch07:sec:0134:f2256d",
+      "crop": "26_hoa-dai-cuong-1_p153_e004.png",
+      "review": {
+        "correct": true,
+        "note": "Đúng P_tổng = P₁ + P₂ + P₃ + ..."
+      }
+    },
+    {
+      "idx": 27,
+      "book_id": "hoa-dai-cuong-1",
+      "eq_id": "hoa-dai-cuong-1:p153:e005",
+      "page": 153,
+      "kind": "numbered_display",
+      "equation_number": "7.14",
+      "bbox": [
+        259.6777648925781,
+        563.8660278320312,
+        369.94915771484375,
+        581.5777587890625
+      ],
+      "latex": "$$x_{i} = n_{i} / n_{tổng} = P_{i} / P_{tổng}$$",
+      "chunk_id": "hoa-dai-cuong-1:ch07:sec:0134:f2256d",
+      "crop": "27_hoa-dai-cuong-1_p153_e005.png",
+      "review": {
+        "correct": true,
+        "note": "Đúng x_i = n_i/n_tổng = P_i/P_tổng."
+      }
+    },
+    {
+      "idx": 28,
+      "book_id": "hoa-dai-cuong-1",
+      "eq_id": "hoa-dai-cuong-1:p153:e006",
+      "page": 153,
+      "kind": "numbered_display",
+      "equation_number": "7.14",
+      "bbox": [
+        259.818359375,
+        584.5060424804688,
+        356.61053466796875,
+        602.0978393554688
+      ],
+      "latex": "$$x_{1} + x_{2} + x_{3} + ... = 1$$",
+      "chunk_id": "hoa-dai-cuong-1:ch07:sec:0134:f2256d",
+      "crop": "28_hoa-dai-cuong-1_p153_e006.png",
+      "review": {
+        "correct": true,
+        "note": "Đúng x₁ + x₂ + x₃ + ... = 1."
+      }
+    },
+    {
+      "idx": 29,
+      "book_id": "hoa-dai-cuong-1",
+      "eq_id": "hoa-dai-cuong-1:p154:e003",
+      "page": 154,
+      "kind": "numbered_display",
+      "equation_number": "7.16",
+      "bbox": [
+        124.44000244140625,
+        385.0660705566406,
+        221.3795166015625,
+        402.74176025390625
+      ],
+      "latex": "$$F(u) = 4π ($$",
+      "chunk_id": "hoa-dai-cuong-1:ch07:sec:0134:f2256d",
+      "crop": "29_hoa-dai-cuong-1_p154_e003.png",
+      "review": {
+        "correct": false,
+        "note": "Thiếu: crop F(u) = 4π(M/2πRT)^{3/2} u² e^{-...}; LaTeX dừng ở 'F(u) = 4π('."
+      }
+    },
+    {
+      "idx": 30,
+      "book_id": "hoa-dai-cuong-1",
+      "eq_id": "hoa-dai-cuong-1:p186:e004",
+      "page": 186,
+      "kind": "hard_glyph",
+      "equation_number": null,
+      "bbox": [
+        141.36000061035156,
+        628.7860717773438,
+        243.73721313476562,
+        646.4617919921875
+      ],
+      "latex": "$$n = 25 mL ethanol ×$$",
+      "chunk_id": "hoa-dai-cuong-1:ch09:sec:0161:f0b0a2",
+      "crop": "30_hoa-dai-cuong-1_p186_e004.png",
+      "review": {
+        "correct": false,
+        "note": "Thiếu: crop n = 25 mL ethanol × 0,789 g/mL / 46,07 g/mol; LaTeX dừng ở '×' (hard_glyph)."
+      }
+    }
+  ],
+  "review_summary": {
+    "total": 30,
+    "correct": 12,
+    "errors": 18,
+    "accuracy": 0.4,
+    "threshold_required": 0.95,
+    "passed": false,
+    "by_book": {
+      "serway-9": {
+        "n": 20,
+        "correct": 5,
+        "errors": 15
+      },
+      "hoa-dai-cuong-1": {
+        "n": 10,
+        "correct": 7,
+        "errors": 3
+      }
+    }
+  },
+  "correct": 12,
+  "total": 30,
+  "accuracy": 0.4,
+  "passed": false
+}

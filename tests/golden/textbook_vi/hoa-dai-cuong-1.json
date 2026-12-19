@@ -1,0 +1,108 @@
+{
+  "golden_version": 1,
+  "doc_class": "textbook_vi",
+  "book_id": "hoa-dai-cuong-1",
+  "source_id": "E_HoaDaiCuong1",
+  "source_profile": "data/work/hoa-dai-cuong-1/profile.v1.json",
+  "count": 6,
+  "selection": "6-page sample for V3 textbook_vi",
+  "review_status": "auto_from_profile_unreviewed",
+  "pages": [
+    {
+      "page": 5,
+      "class": "FIGURE",
+      "expected": {
+        "class": "FIGURE",
+        "chars": 2665,
+        "sym": 12,
+        "legacy": 0,
+        "imgs": 1,
+        "big": 1,
+        "tiny": 0,
+        "draw": 0,
+        "caps": 1
+      },
+      "notes": []
+    },
+    {
+      "page": 24,
+      "class": "MATH+FIGURE",
+      "expected": {
+        "class": "MATH+FIGURE",
+        "chars": 2058,
+        "sym": 81,
+        "legacy": 0,
+        "imgs": 7,
+        "big": 3,
+        "tiny": 4,
+        "draw": 12,
+        "caps": 2
+      },
+      "notes": []
+    },
+    {
+      "page": 45,
+      "class": "TEXT",
+      "expected": {
+        "class": "TEXT",
+        "chars": 3277,
+        "sym": 7,
+        "legacy": 0,
+        "imgs": 0,
+        "big": 0,
+        "tiny": 0,
+        "draw": 0,
+        "caps": 0
+      },
+      "notes": []
+    },
+    {
+      "page": 61,
+      "class": "MATH+FIGURE",
+      "expected": {
+        "class": "MATH+FIGURE",
+        "chars": 2352,
+        "sym": 1637,
+        "legacy": 0,
+        "imgs": 0,
+        "big": 0,
+        "tiny": 0,
+        "draw": 1257,
+        "caps": 0
+      },
+      "notes": []
+    },
+    {
+      "page": 100,
+      "class": "FIGURE",
+      "expected": {
+        "class": "FIGURE",
+        "chars": 2493,
+        "sym": 4,
+        "legacy": 0,
+        "imgs": 3,
+        "big": 2,
+        "tiny": 1,
+        "draw": 0,
+        "caps": 0
+      },
+      "notes": []
+    },
+    {
+      "page": 150,
+      "class": "FIGURE",
+      "expected": {
+        "class": "FIGURE",
+        "chars": 2956,
+        "sym": 5,
+        "legacy": 0,
+        "imgs": 0,
+        "big": 0,
+        "tiny": 0,
+        "draw": 0,
+        "caps": 1
+      },
+      "notes": []
+    }
+  ]
+}

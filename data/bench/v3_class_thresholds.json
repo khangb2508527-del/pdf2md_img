@@ -1,0 +1,293 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-19T02:17:28.615298+00:00",
+  "method": "threshold = floor(min_observed * 0.98, 2 decimals); digit 0 if any observed 0; 0 request (tesseract local)",
+  "raw": "data/bench/v3_class_thresholds.raw.json",
+  "groups": {
+    "textbook_en/serway-9": {
+      "doc_class": "textbook_en",
+      "book_id": "serway-9",
+      "n_pages": 10,
+      "word_min": 0.9286,
+      "word_median": 0.971,
+      "word_max": 0.9804,
+      "digit_min": 0.5192,
+      "digit_median": 0.8091,
+      "digit_max": 1.0,
+      "pages": [
+        68,
+        86,
+        129,
+        196,
+        250,
+        342,
+        389,
+        452,
+        458,
+        463
+      ],
+      "mode": "text"
+    },
+    "exercise_vn/co-hoc-bai-tap-ch2": {
+      "doc_class": "exercise_vn",
+      "book_id": "co-hoc-bai-tap-ch2",
+      "n_pages": 14,
+      "word_min": 0.0889,
+      "word_median": 0.14,
+      "word_max": 0.225,
+      "digit_min": 0.4762,
+      "digit_median": 0.5987,
+      "digit_max": 0.8,
+      "pages": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14
+      ],
+      "mode": "text"
+    },
+    "slide/quang-luong-tu": {
+      "doc_class": "slide",
+      "book_id": "quang-luong-tu",
+      "n_pages": 7,
+      "word_min": 0.4615,
+      "word_median": 0.8947,
+      "word_max": 1.0,
+      "digit_min": 0.0,
+      "digit_median": 0.8,
+      "digit_max": 1.0,
+      "pages": [
+        9,
+        10,
+        14,
+        17,
+        25,
+        29,
+        69
+      ],
+      "mode": "text"
+    },
+    "article/jca-bai-bao": {
+      "doc_class": "article",
+      "book_id": "jca-bai-bao",
+      "n_pages": 7,
+      "word_min": 0.9343,
+      "word_median": 0.9943,
+      "word_max": 1.0,
+      "digit_min": 0.7571,
+      "digit_median": 0.9722,
+      "digit_max": 0.9787,
+      "pages": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "mode": "text"
+    },
+    "article/ctu-bai-bao": {
+      "doc_class": "article",
+      "book_id": "ctu-bai-bao",
+      "n_pages": 8,
+      "word_min": 0.9118,
+      "word_median": 0.9583,
+      "word_max": 0.9825,
+      "digit_min": 0.7692,
+      "digit_median": 0.8655,
+      "digit_max": 0.9825,
+      "pages": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "mode": "text"
+    },
+    "textbook_vi/hoa-dai-cuong-1": {
+      "doc_class": "textbook_vi",
+      "book_id": "hoa-dai-cuong-1",
+      "n_pages": 6,
+      "word_min": 0.9375,
+      "word_median": 0.9846,
+      "word_max": 1.0,
+      "digit_min": 0.4545,
+      "digit_median": 0.6854,
+      "digit_max": 0.875,
+      "pages": [
+        5,
+        24,
+        45,
+        61,
+        100,
+        150
+      ],
+      "mode": "text"
+    },
+    "textbook_vi/ktct-mac-lenin": {
+      "doc_class": "textbook_vi",
+      "book_id": "ktct-mac-lenin",
+      "n_pages": 5,
+      "word_min": 0.916,
+      "word_median": 0.9362,
+      "word_max": 0.9689,
+      "digit_min": 1.0,
+      "digit_median": 1.0,
+      "digit_max": 1.0,
+      "pages": [
+        10,
+        50,
+        100,
+        150,
+        220
+      ],
+      "mode": "text"
+    },
+    "textbook_vi/dong-hoc-chat-diem": {
+      "doc_class": "textbook_vi",
+      "book_id": "dong-hoc-chat-diem",
+      "n_pages": 5,
+      "word_min": 0.75,
+      "word_median": 0.8235,
+      "word_max": 0.9143,
+      "digit_min": 0.3333,
+      "digit_median": 0.4,
+      "digit_max": 0.5763,
+      "pages": [
+        1,
+        4,
+        8,
+        12,
+        16
+      ],
+      "mode": "text"
+    },
+    "scan_book/cnxhkh": {
+      "doc_class": "scan_book",
+      "book_id": "cnxhkh",
+      "n_pages": 7,
+      "word_min": 0.9685,
+      "word_median": 0.9817,
+      "word_max": 1.0,
+      "digit_min": 0.8333,
+      "digit_median": 1.0,
+      "digit_max": 1.0,
+      "pages": [
+        2,
+        50,
+        52,
+        75,
+        100,
+        200,
+        250
+      ],
+      "mode": "stability"
+    },
+    "handwritten_note/cnxhkh": {
+      "doc_class": "handwritten_note",
+      "book_id": "cnxhkh",
+      "n_pages": 4,
+      "word_min": 0.0,
+      "word_median": 0.0,
+      "word_max": 0.0,
+      "digit_min": 0.5556,
+      "digit_median": 0.7104,
+      "digit_max": 1.0,
+      "pages": [
+        133,
+        134,
+        137,
+        149
+      ],
+      "mode": "stability"
+    }
+  },
+  "classes": {
+    "textbook_en": {
+      "word_ratio_min": 0.91,
+      "digit_ratio_min": 0.5,
+      "observed_word_min": 0.9286,
+      "observed_digit_min": 0.5192,
+      "n_pages": 10,
+      "method": "text_layer_vs_ocr200",
+      "source_pages": 10,
+      "note": "Serway 10 trang golden (text layer vs tesseract 200dpi)"
+    },
+    "exercise_vn": {
+      "word_ratio_min": 0.08,
+      "digit_ratio_min": 0.46,
+      "observed_word_min": 0.0889,
+      "observed_digit_min": 0.4762,
+      "n_pages": 14,
+      "method": "text_layer_vs_ocr200",
+      "source_pages": 14,
+      "note": "B 14/14 trang (LEGACY_VN: text layer mã hóa cũ, OCR đọc tiếng Việt → khớp từ thấp; ngưỡng sàn)"
+    },
+    "slide": {
+      "word_ratio_min": 0.45,
+      "digit_ratio_min": 0.0,
+      "observed_word_min": 0.4615,
+      "observed_digit_min": 0.0,
+      "n_pages": 7,
+      "method": "text_layer_vs_ocr200",
+      "source_pages": 7,
+      "note": "C 7 trang text/math (trang slide thưa chữ/số; ngưỡng số = 0 vì có trang OCR không ra số)"
+    },
+    "article": {
+      "word_ratio_min": 0.89,
+      "digit_ratio_min": 0.74,
+      "observed_word_min": 0.9118,
+      "observed_digit_min": 0.7571,
+      "n_pages": 15,
+      "method": "text_layer_vs_ocr200",
+      "source_pages": 15,
+      "note": "D1 7/7 + D2 8/8 trang"
+    },
+    "textbook_vi": {
+      "word_ratio_min": 0.73,
+      "digit_ratio_min": 0.32,
+      "observed_word_min": 0.75,
+      "observed_digit_min": 0.3333,
+      "n_pages": 16,
+      "method": "text_layer_vs_ocr200",
+      "source_pages": 16,
+      "note": "Hóa + KTCT + Động học (text layer vs tesseract 200dpi)"
+    },
+    "scan_book": {
+      "word_ratio_min": 0.94,
+      "digit_ratio_min": 0.81,
+      "observed_word_min": 0.9685,
+      "observed_digit_min": 0.8333,
+      "n_pages": 7,
+      "method": "stability_200_300dpi",
+      "source_pages": 7,
+      "note": "F 7 trang scan in (ổn định OCR 200dpi vs 300dpi)"
+    },
+    "handwritten_note": {
+      "word_ratio_min": 0.0,
+      "digit_ratio_min": 0.54,
+      "observed_word_min": 0.0,
+      "observed_digit_min": 0.5556,
+      "n_pages": 4,
+      "method": "stability_200_300dpi",
+      "source_pages": 4,
+      "note": "F 4 trang viết tay (ổn định OCR 200dpi vs 300dpi; chữ viết tay OCR không đáng tin → luôn cần duyệt)"
+    }
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "qa.v1.json",
+  "title": "Tổng hợp QA chunk (qa.summary.json) — cảnh báo chất lượng, ok=false chỉ khi có lỗi chặn",
+  "type": "object",
+  "required": ["chunks", "flagged_chunks", "issues", "ok"],
+  "properties": {
+    "chunks": {"type": "integer", "minimum": 0},
+    "needs_review": {"type": "integer", "minimum": 0},
+    "low_confidence": {"type": "integer", "minimum": 0},
+    "unresolved_glyph": {"type": "integer", "minimum": 0},
+    "pua_char": {"type": "integer", "minimum": 0},
+    "empty_text": {"type": "integer", "minimum": 0},
+    "over_max_tokens": {"type": "integer", "minimum": 0},
+    "flagged_chunks": {"type": "integer", "minimum": 0},
+    "issues": {
+      "type": "object",
+      "additionalProperties": {"type": "array", "items": {"type": "string"}}
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kind"],
+        "properties": {
+          "kind": {"type": "string"},
+          "ok": {"type": "boolean"},
+          "detail": {}
+        }
+      }
+    },
+    "ok": {"type": "boolean"}
+  },
+  "additionalProperties": true
+}

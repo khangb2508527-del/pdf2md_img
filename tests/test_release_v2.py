@@ -106,7 +106,7 @@ def test_chapter_ocr_pass_required():
 def test_threshold_is_per_doc_class():
     review = _review(
         doc_class="article",
-        ocr_check={"match_ratio": 0.955, "pages_checked": 80},
+        ocr_check={"match_ratio": 0.90, "pages_checked": 80},
         chapters={
             "ch01": {
                 "ocr_pass": True,

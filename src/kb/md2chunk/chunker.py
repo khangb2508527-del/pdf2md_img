@@ -23,6 +23,20 @@ from ..pdf2md.structure import place_blocks
 BENIGN_FLAGS = {"has_math", "fraction_candidates", "legacy_vn_decoded", "table"}
 
 
+IMAGE_RE = re.compile(r"!\[([^\]]*)\]\(([^)]*)\)")
+CAPTION_ALT = re.compile(r"^(?:(?:Figure|Hình)\s*[\d.\-]*)?$", re.IGNORECASE)
+
+
+def captionless_images(text: str) -> int:
+    """C4: ảnh không có caption thật (alt rỗng hoặc chỉ 'Hình'/'Figure N') → đếm."""
+    count = 0
+    for alt, _path in IMAGE_RE.findall(text or ""):
+        alt = alt.strip()
+        if not alt or CAPTION_ALT.match(alt) or re.fullmatch(r"(?:Figure|Hình)\s*[\d.\-]+:?", alt, re.IGNORECASE):
+            count += 1
+    return count
+
+
 def estimate_tokens(text: str) -> int:
     return max(1, len(re.findall(r"\S+", text)) if any(ord(c) > 127 for c in text) else len(text) // 4)
 
@@ -162,6 +176,8 @@ def chunk_book(
         flags: list[str] = []
         for meta in current["parts_meta"]:
             flags.extend(str(f) for f in (meta.get("flags") or []))
+        if captionless_images(text):
+            flags.append("figure_without_caption")
         pages = sorted({p for meta in current["parts_meta"] for p in meta.get("pages", [])})
         citation = _citation(book, chapter, section, pages)
         chunk = {
@@ -183,6 +199,7 @@ def chunk_book(
             "chunk_index": index,
             "source_file": source_file,
             "source_sha256": source_sha,
+            "doi": book.get("doi"),
             "content_hash": sha256_text(text),
             "config_version": config_version,
             "parser_tier": "hybrid",

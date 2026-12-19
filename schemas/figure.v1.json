@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "figure.v1.json",
+  "title": "Hình ảnh + caption + sidecar chart_text (S5, 0 request)",
+  "type": "object",
+  "required": ["fig_id", "book_id", "page", "caption", "bbox", "sha256"],
+  "properties": {
+    "fig_id": {"type": "string", "minLength": 1},
+    "book_id": {"type": "string", "minLength": 1},
+    "page": {"type": "integer", "minimum": 1},
+    "printed_page": {"type": ["integer", "null"]},
+    "number": {"type": ["string", "null"]},
+    "caption": {"type": "string"},
+    "bbox": {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
+    "file": {"type": ["string", "null"]},
+    "library_file": {"type": ["string", "null"]},
+    "sha256": {"type": "string"},
+    "distance_pt": {"type": "number"},
+    "dpi": {"type": "integer", "minimum": 72},
+    "chart_text": {
+      "type": ["string", "null"],
+      "description": "Chữ nằm trong khung hình (nhãn trục, bảng trong ảnh) tách khỏi thân bài; null/không có = không có chữ."
+    },
+    "chart_text_source": {"type": "string", "enum": ["text_layer", "ocr", "vision", "manual"]},
+    "has_text": {"type": "boolean"},
+    "source_kind": {"type": "string"},
+    "generated_at": {"type": "string"}
+  },
+  "additionalProperties": true
+}

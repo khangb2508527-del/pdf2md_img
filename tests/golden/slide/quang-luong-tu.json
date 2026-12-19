@@ -1,0 +1,142 @@
+{
+  "golden_version": 1,
+  "doc_class": "slide",
+  "book_id": "quang-luong-tu",
+  "source_id": "C_BaiGiang_QuangLuongTu",
+  "source_profile": "data/profile/C_BaiGiang_QuangLuongTu.profile.json",
+  "count": 8,
+  "selection": "8-page sample: text/math/figure/legacy_vn representative",
+  "review_status": "auto_from_profile_unreviewed",
+  "pages": [
+    {
+      "page": 1,
+      "class": "FIGURE",
+      "expected": {
+        "class": "FIGURE",
+        "chars": 144,
+        "sym": 0,
+        "legacy": 0,
+        "imgs": 5,
+        "big": 5,
+        "tiny": 0,
+        "draw": 2,
+        "caps": 0
+      },
+      "notes": []
+    },
+    {
+      "page": 9,
+      "class": "TEXT",
+      "expected": {
+        "class": "TEXT",
+        "chars": 775,
+        "sym": 0,
+        "legacy": 0,
+        "imgs": 3,
+        "big": 0,
+        "tiny": 3,
+        "draw": 7,
+        "caps": 0
+      },
+      "notes": []
+    },
+    {
+      "page": 10,
+      "class": "FIGURE",
+      "expected": {
+        "class": "FIGURE",
+        "chars": 574,
+        "sym": 18,
+        "legacy": 0,
+        "imgs": 4,
+        "big": 1,
+        "tiny": 3,
+        "draw": 7,
+        "caps": 0
+      },
+      "notes": []
+    },
+    {
+      "page": 14,
+      "class": "TEXT",
+      "expected": {
+        "class": "TEXT",
+        "chars": 129,
+        "sym": 0,
+        "legacy": 0,
+        "imgs": 3,
+        "big": 0,
+        "tiny": 3,
+        "draw": 11,
+        "caps": 0
+      },
+      "notes": []
+    },
+    {
+      "page": 17,
+      "class": "MATH",
+      "expected": {
+        "class": "MATH",
+        "chars": 492,
+        "sym": 39,
+        "legacy": 0,
+        "imgs": 0,
+        "big": 0,
+        "tiny": 0,
+        "draw": 6,
+        "caps": 0
+      },
+      "notes": []
+    },
+    {
+      "page": 25,
+      "class": "FIGURE",
+      "expected": {
+        "class": "FIGURE",
+        "chars": 223,
+        "sym": 0,
+        "legacy": 0,
+        "imgs": 2,
+        "big": 1,
+        "tiny": 1,
+        "draw": 4,
+        "caps": 0
+      },
+      "notes": []
+    },
+    {
+      "page": 29,
+      "class": "MATH+FIGURE",
+      "expected": {
+        "class": "MATH+FIGURE",
+        "chars": 514,
+        "sym": 78,
+        "legacy": 0,
+        "imgs": 2,
+        "big": 2,
+        "tiny": 0,
+        "draw": 19,
+        "caps": 0
+      },
+      "notes": []
+    },
+    {
+      "page": 69,
+      "class": "LEGACY_VN",
+      "expected": {
+        "class": "LEGACY_VN",
+        "chars": 288,
+        "sym": 12,
+        "legacy": 60,
+        "imgs": 3,
+        "big": 0,
+        "tiny": 3,
+        "draw": 16,
+        "caps": 0
+      },
+      "notes": [
+        "Trang ghép span đa font (Đ+ồng) — C4(g)."
+      ]
+    }
+  ]
+}

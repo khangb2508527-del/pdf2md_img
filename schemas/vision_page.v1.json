@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "vision_page.v1.json",
+  "title": "Bản ghi vision trang scan (vision_pages.v1.jsonl) — ok hoặc error",
+  "type": "object",
+  "required": ["page", "status", "generated_at"],
+  "properties": {
+    "page": {"type": "integer", "minimum": 1},
+    "status": {"type": "string", "enum": ["ok", "empty", "error"]},
+    "markdown": {"type": "string"},
+    "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+    "flags": {"type": "array", "items": {"type": "string"}},
+    "source_kind": {"type": "string", "enum": ["book", "handwritten_note"]},
+    "attempts": {"type": "integer", "minimum": 1},
+    "error": {"type": "string"},
+    "generated_at": {"type": "string", "minLength": 1}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"status": {"enum": ["ok", "empty"]}}},
+      "then": {"required": ["markdown", "confidence"]}
+    },
+    {
+      "if": {"properties": {"status": {"const": "error"}}},
+      "then": {"required": ["error", "attempts"]}
+    }
+  ],
+  "additionalProperties": true
+}

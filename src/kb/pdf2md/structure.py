@@ -378,6 +378,8 @@ def build_book(
         "lang": lang,
         "source_path": profile.get("source_path"),
         "source_sha256": profile.get("source_sha256"),
+        "doi": (profile.get("identity") or {}).get("doi"),
+        "identity": profile.get("identity") or {"content_sha256": profile.get("source_sha256")},
         "page_count": page_count,
         "outline": profile.get("outline") or {},
         "parts": parts,

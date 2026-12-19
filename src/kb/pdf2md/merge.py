@@ -41,7 +41,21 @@ def _figure_line(figure: dict[str, Any]) -> str:
     file = Path(str(figure.get("library_file") or figure.get("file") or "")).as_posix()
     label = f"Figure {number}" if number else "Hình"
     alt = f"{label}: {caption}" if caption else label
-    return f"![{alt}]({file})"
+    line = f"![{alt}]({file})"
+    chart_text = str(figure.get("chart_text") or "").strip()
+    if chart_text:
+        # C4(e)(i): chữ trong hình đi kèm dưới dạng sidecar, không trộn vào thân bài.
+        quoted = "\n".join("> " + row.strip() for row in chart_text.splitlines() if row.strip())
+        line += f"\n\n> chart_text{(' ' + label) if number else ''}:\n{quoted}"
+    return line
+
+
+def _plain_norm(text: str) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"[^\wÀ-ỹ]+", " ", str(text or "").lower())).strip()
+
+
+def _chart_sidecar(page_figures: list[dict[str, Any]]) -> list[str]:
+    return [_plain_norm(f.get("chart_text")) for f in page_figures if str(f.get("chart_text") or "").strip()]
 
 
 def chapter_markdown(
@@ -74,6 +88,7 @@ def chapter_markdown(
             continue
         if entry.get("orphan"):
             lines.append(f"<!-- trang {page}: mồ côi, cần duyệt -->")
+        sidecars = _chart_sidecar(page_figures)
         for block in page_blocks:
             kind = block.get("kind")
             markdown = (block.get("markdown") or "").strip()
@@ -81,6 +96,11 @@ def chapter_markdown(
                 continue
             if kind == "figure_label":
                 continue
+            if sidecars and kind != "table":
+                plain = _plain_norm(block.get("plain") or re.sub(r"[$#*`>|]", " ", markdown))
+                # C4(e)(i): bỏ khối thân bài trùng chữ đã nằm trong chart_text của hình cùng trang.
+                if plain and len(plain) >= 3 and any(plain in side or side in plain for side in sidecars if len(side) >= 3):
+                    continue
             section = sections.get(block.get("section_id"))
             if section and section["section_id"] not in emitted_sections:
                 emitted_sections.add(section["section_id"])

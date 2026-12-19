@@ -1,0 +1,92 @@
+{
+  "golden_version": 1,
+  "doc_class": "textbook_vi",
+  "book_id": "dong-hoc-chat-diem",
+  "source_id": "G_DongHoc",
+  "source_profile": "data/work/dong-hoc-chat-diem/profile.v1.json",
+  "count": 5,
+  "selection": "5-page sample for V3 textbook_vi; sách 16 trang ≤20 → P4 duyệt 100%",
+  "review_status": "auto_from_profile_unreviewed",
+  "pages": [
+    {
+      "page": 1,
+      "class": "MATH+FIGURE",
+      "expected": {
+        "class": "MATH+FIGURE",
+        "chars": 969,
+        "sym": 37,
+        "legacy": 0,
+        "imgs": 6,
+        "big": 2,
+        "tiny": 4,
+        "draw": 10,
+        "caps": 0
+      },
+      "notes": []
+    },
+    {
+      "page": 4,
+      "class": "MATH+FIGURE",
+      "expected": {
+        "class": "MATH+FIGURE",
+        "chars": 422,
+        "sym": 60,
+        "legacy": 0,
+        "imgs": 8,
+        "big": 4,
+        "tiny": 4,
+        "draw": 33,
+        "caps": 0
+      },
+      "notes": []
+    },
+    {
+      "page": 8,
+      "class": "MATH+FIGURE",
+      "expected": {
+        "class": "MATH+FIGURE",
+        "chars": 657,
+        "sym": 60,
+        "legacy": 0,
+        "imgs": 5,
+        "big": 1,
+        "tiny": 4,
+        "draw": 29,
+        "caps": 0
+      },
+      "notes": []
+    },
+    {
+      "page": 12,
+      "class": "MATH",
+      "expected": {
+        "class": "MATH",
+        "chars": 953,
+        "sym": 31,
+        "legacy": 0,
+        "imgs": 4,
+        "big": 0,
+        "tiny": 4,
+        "draw": 29,
+        "caps": 0
+      },
+      "notes": []
+    },
+    {
+      "page": 16,
+      "class": "FIGURE",
+      "expected": {
+        "class": "FIGURE",
+        "chars": 1100,
+        "sym": 4,
+        "legacy": 0,
+        "imgs": 5,
+        "big": 1,
+        "tiny": 4,
+        "draw": 28,
+        "caps": 0
+      },
+      "notes": []
+    }
+  ]
+}

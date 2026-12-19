@@ -1,0 +1,114 @@
+{
+  "golden_version": 1,
+  "doc_class": "scan_book",
+  "book_id": "cnxhkh",
+  "source_id": "F_CNXHKH",
+  "source_profile": "data/work/cnxhkh/profile.v1.json",
+  "count": 6,
+  "selection": "6 printed scan pages (plan P1.6: F in + 2 viết tay)",
+  "review_status": "auto_from_profile_unreviewed",
+  "pages": [
+    {
+      "page": 50,
+      "class": "IMAGE_ONLY",
+      "expected": {
+        "class": "IMAGE_ONLY",
+        "chars": 0,
+        "sym": 0,
+        "legacy": 0,
+        "imgs": 1,
+        "big": 1,
+        "tiny": 0,
+        "draw": 0,
+        "caps": 0,
+        "source_kind": "printed"
+      },
+      "notes": []
+    },
+    {
+      "page": 52,
+      "class": "IMAGE_ONLY",
+      "expected": {
+        "class": "IMAGE_ONLY",
+        "chars": 0,
+        "sym": 0,
+        "legacy": 0,
+        "imgs": 1,
+        "big": 1,
+        "tiny": 0,
+        "draw": 0,
+        "caps": 0,
+        "source_kind": "printed"
+      },
+      "notes": []
+    },
+    {
+      "page": 75,
+      "class": "IMAGE_ONLY",
+      "expected": {
+        "class": "IMAGE_ONLY",
+        "chars": 0,
+        "sym": 0,
+        "legacy": 0,
+        "imgs": 1,
+        "big": 1,
+        "tiny": 0,
+        "draw": 0,
+        "caps": 0,
+        "source_kind": "printed"
+      },
+      "notes": []
+    },
+    {
+      "page": 100,
+      "class": "IMAGE_ONLY",
+      "expected": {
+        "class": "IMAGE_ONLY",
+        "chars": 0,
+        "sym": 0,
+        "legacy": 0,
+        "imgs": 1,
+        "big": 1,
+        "tiny": 0,
+        "draw": 0,
+        "caps": 0,
+        "source_kind": "printed"
+      },
+      "notes": []
+    },
+    {
+      "page": 160,
+      "class": "IMAGE_ONLY",
+      "expected": {
+        "class": "IMAGE_ONLY",
+        "chars": 0,
+        "sym": 0,
+        "legacy": 0,
+        "imgs": 1,
+        "big": 1,
+        "tiny": 0,
+        "draw": 0,
+        "caps": 0,
+        "source_kind": "printed"
+      },
+      "notes": []
+    },
+    {
+      "page": 200,
+      "class": "IMAGE_ONLY",
+      "expected": {
+        "class": "IMAGE_ONLY",
+        "chars": 0,
+        "sym": 0,
+        "legacy": 0,
+        "imgs": 1,
+        "big": 1,
+        "tiny": 0,
+        "draw": 0,
+        "caps": 0,
+        "source_kind": "printed"
+      },
+      "notes": []
+    }
+  ]
+}

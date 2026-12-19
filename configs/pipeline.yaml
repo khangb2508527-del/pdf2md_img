@@ -66,29 +66,40 @@ release:
   # verified chỉ khi review.v1.json (schema v2) có V7 + OCR đạt cho TỪNG chương,
   # đúng ngưỡng của lớp tài liệu (doc_class). v1 cấp sách không đủ căn cứ.
   # v7: cỡ mẫu tối thiểu mỗi chương (formulas/figures/paragraphs) + số lỗi tối đa.
-  # Bảng dưới là mặc định ban đầu; P1 đo lại bằng bench/người duyệt rồi cập nhật.
+  # ocr_match_min lấy từ P1: data/bench/v3_class_thresholds.json (word_ratio_min đo thật).
   review:
     textbook_en:
-      ocr_match_min: 0.97
+      ocr_match_min: 0.91
       v7: {formulas: 30, figures: 10, paragraphs: 10, max_errors: 0}
     textbook_vi:
-      ocr_match_min: 0.95
+      ocr_match_min: 0.73
       v7: {formulas: 20, figures: 10, paragraphs: 10, max_errors: 0}
     exercise_vn:
-      ocr_match_min: 0.93
+      ocr_match_min: 0.08
       v7: {formulas: 10, figures: 5, paragraphs: 5, max_errors: 0}
     slide:
-      ocr_match_min: 0.93
+      ocr_match_min: 0.45
       v7: {formulas: 10, figures: 10, paragraphs: 10, max_errors: 0}
     article:
-      ocr_match_min: 0.95
+      ocr_match_min: 0.89
       v7: {formulas: 8, figures: 5, paragraphs: 8, max_errors: 0}
     scan_book:
-      ocr_match_min: 0.90
+      ocr_match_min: 0.94
       v7: {formulas: 10, figures: 5, paragraphs: 10, max_errors: 0}
     handwritten_note:
-      ocr_match_min: 0.85
+      ocr_match_min: 0.0
       v7: {formulas: 5, figures: 3, paragraphs: 5, max_errors: 0}
+
+# P1/V3: ngưỡng khớp OCR local ↔ văn bản theo lớp (đo bằng scripts/bench_v3_thresholds.py;
+# báo cáo data/bench/v3_class_thresholds.md). Không áp ngưỡng Serway cho lớp khác.
+v3_thresholds:
+  textbook_en: {word_ratio_min: 0.91, digit_ratio_min: 0.50, n_pages: 10, method: text_layer_vs_ocr200}
+  textbook_vi: {word_ratio_min: 0.73, digit_ratio_min: 0.32, n_pages: 16, method: text_layer_vs_ocr200}
+  exercise_vn: {word_ratio_min: 0.08, digit_ratio_min: 0.46, n_pages: 14, method: text_layer_vs_ocr200, note: legacy_vn_text_layer}
+  slide: {word_ratio_min: 0.45, digit_ratio_min: 0.0, n_pages: 7, method: text_layer_vs_ocr200, note: digit_threshold_zero}
+  article: {word_ratio_min: 0.89, digit_ratio_min: 0.74, n_pages: 15, method: text_layer_vs_ocr200}
+  scan_book: {word_ratio_min: 0.94, digit_ratio_min: 0.81, n_pages: 7, method: stability_200_300dpi}
+  handwritten_note: {word_ratio_min: 0.0, digit_ratio_min: 0.54, n_pages: 4, method: stability_200_300dpi, note: never_auto_verify_by_v3}
 
 md2chunk:
   target_tokens: 700

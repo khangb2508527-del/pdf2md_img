@@ -84,12 +84,22 @@ def classify(features: dict[str, Any], cfg: dict[str, Any] | None = None) -> str
     math_sym = int(cfg.get("math_sym_chars", 20))
     figure_draw = int(cfg.get("figure_draw", 50))
     legacy_chars = int(cfg.get("legacy_chars", 5))
+    bg_full = int(features.get("bg_full", 0))
 
     if chars < blank_chars and big == 0 and draw < blank_draw:
         return "BLANK"
     if chars < image_only_chars and big > 0:
         return "IMAGE_ONLY"
-    labels: list[str] = []
+    # C4/P2: trang có ảnh nền phủ gần kín trang (scan) + text layer thật + 0 nét vẽ + 0 caption
+    # là trang văn bản, không phải FIGURE (KTCT 282 trang bị FIGURE giả; Hóa bg_full=0).
+    if bg_full and chars >= 200 and draw == 0 and caps == 0:
+        labels: list[str] = []
+        if sym >= math_sym:
+            labels.append("MATH")
+        if legacy >= legacy_chars:
+            labels.insert(0, "LEGACY_VN")
+        return "+".join(labels) or "TEXT"
+    labels = []
     if sym >= math_sym:
         labels.append("MATH")
     if caps or big or draw > figure_draw:
@@ -136,7 +146,19 @@ def page_features(page: pymupdf.Page, roles: FontRoles, cfg: dict[str, Any] | No
         imgs = page.get_image_info()
     except Exception:
         imgs = []
-    big = sum(1 for im in imgs if int(im.get("width", 0)) >= 100 and int(im.get("height", 0)) >= 100)
+    big = 0
+    bg_full = 0
+    for im in imgs:
+        if int(im.get("width", 0)) >= 100 and int(im.get("height", 0)) >= 100:
+            big += 1
+            bbox = im.get("bbox")
+            try:
+                area = float(bbox[2] - bbox[0]) * float(bbox[3] - bbox[1])
+                page_area = float(page.rect.width) * float(page.rect.height) or 1.0
+                if area / page_area >= 0.85:
+                    bg_full += 1
+            except Exception:
+                pass
     draw = 0
     if not skip_drawings:
         try:
@@ -181,6 +203,7 @@ def page_features(page: pymupdf.Page, roles: FontRoles, cfg: dict[str, Any] | No
         "legacy": legacy,
         "imgs": len(imgs),
         "big": big,
+        "bg_full": bg_full,
         "tiny": len(imgs) - big,
         "draw": draw,
         "caps": captions,

@@ -1,0 +1,92 @@
+{
+  "golden_version": 1,
+  "doc_class": "textbook_vi",
+  "book_id": "ktct-mac-lenin",
+  "source_id": "H_KTCT",
+  "source_profile": "data/work/ktct-mac-lenin/profile.v1.json",
+  "count": 5,
+  "selection": "5-page sample for V3 textbook_vi",
+  "review_status": "auto_from_profile_unreviewed",
+  "pages": [
+    {
+      "page": 10,
+      "class": "FIGURE",
+      "expected": {
+        "class": "FIGURE",
+        "chars": 1226,
+        "sym": 0,
+        "legacy": 0,
+        "imgs": 1,
+        "big": 1,
+        "tiny": 0,
+        "draw": 0,
+        "caps": 0
+      },
+      "notes": []
+    },
+    {
+      "page": 50,
+      "class": "FIGURE",
+      "expected": {
+        "class": "FIGURE",
+        "chars": 1426,
+        "sym": 0,
+        "legacy": 0,
+        "imgs": 1,
+        "big": 1,
+        "tiny": 0,
+        "draw": 0,
+        "caps": 0
+      },
+      "notes": []
+    },
+    {
+      "page": 100,
+      "class": "FIGURE",
+      "expected": {
+        "class": "FIGURE",
+        "chars": 1347,
+        "sym": 0,
+        "legacy": 0,
+        "imgs": 1,
+        "big": 1,
+        "tiny": 0,
+        "draw": 0,
+        "caps": 0
+      },
+      "notes": []
+    },
+    {
+      "page": 150,
+      "class": "FIGURE",
+      "expected": {
+        "class": "FIGURE",
+        "chars": 1498,
+        "sym": 0,
+        "legacy": 0,
+        "imgs": 1,
+        "big": 1,
+        "tiny": 0,
+        "draw": 0,
+        "caps": 0
+      },
+      "notes": []
+    },
+    {
+      "page": 220,
+      "class": "FIGURE",
+      "expected": {
+        "class": "FIGURE",
+        "chars": 1355,
+        "sym": 0,
+        "legacy": 0,
+        "imgs": 1,
+        "big": 1,
+        "tiny": 0,
+        "draw": 0,
+        "caps": 0
+      },
+      "notes": []
+    }
+  ]
+}

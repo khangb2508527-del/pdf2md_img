@@ -1,0 +1,236 @@
+{
+  "golden_version": 1,
+  "doc_class": "exercise_vn",
+  "book_id": "co-hoc-bai-tap-ch2",
+  "source_id": "B_BaiTap_CoHoc_Ch2",
+  "source_profile": "data/profile/B_BaiTap_CoHoc_Ch2.profile.json",
+  "count": 14,
+  "selection": "all 14 pages (plan P1.6: B duyệt 100% trang)",
+  "review_status": "auto_from_profile_unreviewed",
+  "pages": [
+    {
+      "page": 1,
+      "class": "LEGACY_VN",
+      "expected": {
+        "class": "LEGACY_VN",
+        "chars": 859,
+        "sym": 18,
+        "legacy": 840,
+        "imgs": 0,
+        "big": 0,
+        "tiny": 0,
+        "draw": 6,
+        "caps": 0
+      },
+      "notes": []
+    },
+    {
+      "page": 2,
+      "class": "LEGACY_VN",
+      "expected": {
+        "class": "LEGACY_VN",
+        "chars": 805,
+        "sym": 17,
+        "legacy": 788,
+        "imgs": 0,
+        "big": 0,
+        "tiny": 0,
+        "draw": 7,
+        "caps": 0
+      },
+      "notes": []
+    },
+    {
+      "page": 3,
+      "class": "LEGACY_VN+MATH",
+      "expected": {
+        "class": "LEGACY_VN+MATH",
+        "chars": 1240,
+        "sym": 48,
+        "legacy": 1192,
+        "imgs": 0,
+        "big": 0,
+        "tiny": 0,
+        "draw": 5,
+        "caps": 0
+      },
+      "notes": []
+    },
+    {
+      "page": 4,
+      "class": "LEGACY_VN",
+      "expected": {
+        "class": "LEGACY_VN",
+        "chars": 1322,
+        "sym": 4,
+        "legacy": 1315,
+        "imgs": 0,
+        "big": 0,
+        "tiny": 0,
+        "draw": 7,
+        "caps": 0
+      },
+      "notes": []
+    },
+    {
+      "page": 5,
+      "class": "LEGACY_VN+MATH",
+      "expected": {
+        "class": "LEGACY_VN+MATH",
+        "chars": 842,
+        "sym": 24,
+        "legacy": 818,
+        "imgs": 0,
+        "big": 0,
+        "tiny": 0,
+        "draw": 13,
+        "caps": 0
+      },
+      "notes": []
+    },
+    {
+      "page": 6,
+      "class": "LEGACY_VN+MATH",
+      "expected": {
+        "class": "LEGACY_VN+MATH",
+        "chars": 604,
+        "sym": 22,
+        "legacy": 580,
+        "imgs": 0,
+        "big": 0,
+        "tiny": 0,
+        "draw": 5,
+        "caps": 0
+      },
+      "notes": []
+    },
+    {
+      "page": 7,
+      "class": "LEGACY_VN",
+      "expected": {
+        "class": "LEGACY_VN",
+        "chars": 1254,
+        "sym": 12,
+        "legacy": 1240,
+        "imgs": 0,
+        "big": 0,
+        "tiny": 0,
+        "draw": 6,
+        "caps": 0
+      },
+      "notes": []
+    },
+    {
+      "page": 8,
+      "class": "LEGACY_VN",
+      "expected": {
+        "class": "LEGACY_VN",
+        "chars": 617,
+        "sym": 10,
+        "legacy": 607,
+        "imgs": 0,
+        "big": 0,
+        "tiny": 0,
+        "draw": 5,
+        "caps": 0
+      },
+      "notes": []
+    },
+    {
+      "page": 9,
+      "class": "LEGACY_VN+MATH+FIGURE",
+      "expected": {
+        "class": "LEGACY_VN+MATH+FIGURE",
+        "chars": 1131,
+        "sym": 24,
+        "legacy": 1106,
+        "imgs": 0,
+        "big": 0,
+        "tiny": 0,
+        "draw": 18,
+        "caps": 2
+      },
+      "notes": []
+    },
+    {
+      "page": 10,
+      "class": "LEGACY_VN+MATH+FIGURE",
+      "expected": {
+        "class": "LEGACY_VN+MATH+FIGURE",
+        "chars": 625,
+        "sym": 49,
+        "legacy": 576,
+        "imgs": 0,
+        "big": 0,
+        "tiny": 0,
+        "draw": 46,
+        "caps": 1
+      },
+      "notes": []
+    },
+    {
+      "page": 11,
+      "class": "LEGACY_VN+MATH+FIGURE",
+      "expected": {
+        "class": "LEGACY_VN+MATH+FIGURE",
+        "chars": 380,
+        "sym": 34,
+        "legacy": 342,
+        "imgs": 0,
+        "big": 0,
+        "tiny": 0,
+        "draw": 13,
+        "caps": 1
+      },
+      "notes": []
+    },
+    {
+      "page": 12,
+      "class": "LEGACY_VN+FIGURE",
+      "expected": {
+        "class": "LEGACY_VN+FIGURE",
+        "chars": 855,
+        "sym": 15,
+        "legacy": 833,
+        "imgs": 0,
+        "big": 0,
+        "tiny": 0,
+        "draw": 28,
+        "caps": 1
+      },
+      "notes": []
+    },
+    {
+      "page": 13,
+      "class": "LEGACY_VN",
+      "expected": {
+        "class": "LEGACY_VN",
+        "chars": 1085,
+        "sym": 3,
+        "legacy": 1082,
+        "imgs": 2,
+        "big": 0,
+        "tiny": 2,
+        "draw": 33,
+        "caps": 0
+      },
+      "notes": []
+    },
+    {
+      "page": 14,
+      "class": "LEGACY_VN",
+      "expected": {
+        "class": "LEGACY_VN",
+        "chars": 601,
+        "sym": 2,
+        "legacy": 599,
+        "imgs": 0,
+        "big": 0,
+        "tiny": 0,
+        "draw": 1,
+        "caps": 0
+      },
+      "notes": []
+    }
+  ]
+}
