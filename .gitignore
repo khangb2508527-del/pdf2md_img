@@ -17,3 +17,7 @@ __pycache__/
 .pytest_cache/
 .venv/
 venv/
+
+# Build artifacts
+*.egg-info/
+src/*.egg-info/
