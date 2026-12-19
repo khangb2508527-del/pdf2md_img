@@ -1,7 +1,11 @@
 from __future__ import annotations
 
+import hashlib
+import json
+
 import yaml
 
+from kb.pdf2md import merge as merge_module
 from kb.pdf2md.merge import chapter_markdown, merge_book
 
 
@@ -84,7 +88,58 @@ def test_merge_can_filter_chapters(tmp_path):
             "sections": [],
         }
     ]
+    # Seed both chapter artifacts with a full merge, then rerun only chapter 2.
+    merge_book(book, BLOCKS, library_dir=tmp_path)
     result = merge_book(book, BLOCKS, chapters={2}, library_dir=tmp_path)
     assert result["chapters"] == 1
-    assert (tmp_path / "physics" / "demo" / "ch02.md").exists()
-    assert not (tmp_path / "physics" / "demo" / "ch01.md").exists()
+    root = tmp_path / "physics" / "demo"
+    assert (root / "ch02.md").exists()
+    # A filtered merge must not remove a previously generated, unselected chapter.
+    assert (root / "ch01.md").exists()
+    index = (root / "index.md").read_text(encoding="utf-8")
+    assert "(ch01.md)" in index and "(ch02.md)" in index
+
+
+def test_filtered_merge_keeps_existing_unselected_chapter_content(tmp_path):
+    book = dict(BOOK)
+    book["chapters"] = BOOK["chapters"] + [
+        {
+            "chapter_id": "ch02",
+            "number": 2,
+            "title": "Khác",
+            "page_start": 2,
+            "page_end": 2,
+            "sections": [],
+        }
+    ]
+    root = tmp_path / "physics" / "demo"
+    root.mkdir(parents=True)
+    original = "# Ch 1: bản đã xử lý trước đó\n\nNội dung cần được giữ.\n"
+    (root / "ch01.md").write_text(original, encoding="utf-8")
+    merge_book(book, BLOCKS, chapters={2}, library_dir=tmp_path)
+    assert (root / "ch01.md").read_text(encoding="utf-8") == original
+
+
+def test_figure_copy_replaces_same_size_stale_destination(tmp_path, monkeypatch):
+    work = tmp_path / "work" / "demo"
+    source_dir = work / "figures"
+    source_dir.mkdir(parents=True)
+    source = source_dir / "figure.png"
+    source.write_bytes(b"new-image")
+    manifest = {
+        "page": 1,
+        "number": "1.1",
+        "file": "figures/figure.png",
+        "sha256": hashlib.sha256(b"new-image").hexdigest(),
+    }
+    (work / "figures.v1.jsonl").write_text(json.dumps(manifest) + "\n", encoding="utf-8")
+    monkeypatch.setattr(merge_module, "book_work_dir", lambda _book_id: work)
+
+    root = tmp_path / "library" / "physics" / "demo"
+    dest = root / "figures" / "figure.png"
+    dest.parent.mkdir(parents=True)
+    dest.write_bytes(b"old-image")  # Same byte length; size-only checks would miss this.
+
+    rows = merge_module._load_and_copy_figures("demo", root)
+    assert rows[1][0]["library_file"] == "figures/figure.png"
+    assert dest.read_bytes() == b"new-image"
