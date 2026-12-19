@@ -69,8 +69,11 @@ def verify_book(
     *,
     source_path: str | None = None,
     check_source: bool = True,
+    figures: Iterable[dict[str, Any]] | None = None,
+    summaries: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     chunks = list(chunks)
+    warnings: list[str] = []
     problems: list[dict[str, Any]] = []
     ids = [str(c.get("chunk_id")) for c in chunks]
     if len(ids) != len(set(ids)):
@@ -110,9 +113,28 @@ def verify_book(
             }
             if actual != expected:
                 problems.append({"kind": "source_sha_mismatch", "expected": expected, "actual": actual})
+    # C4(c): tham chiếu hình + cặp (đối tượng, giá trị) tóm tắt–thân bài (cảnh báo, không chặn verify).
+    qa_checks: dict[str, Any] = {}
+    body_text = "\n\n".join(str(c.get("text") or "") for c in chunks)
+    if figures is not None:
+        defined = [str(f.get("number")) for f in figures if f.get("number") not in (None, "")]
+        fig_check = check_figure_references(body_text, defined=defined)
+        qa_checks["figure_refs"] = fig_check
+        for num in fig_check["dangling"]:
+            warnings.append(f"figure_reference_dangling:{num}")
+    if summaries:
+        pair_rows = []
+        for name, summary_text in summaries.items():
+            pairs = check_object_value_pairs(summary_text, body_text)
+            pair_rows.append({"name": name, **pairs})
+            for mismatch in pairs["mismatches"]:
+                warnings.append(f"object_value_mismatch:{name}:{mismatch['object']}:{mismatch['summary_value']}")
+        qa_checks["object_pairs"] = pair_rows
     return {
         "chunks": len(chunks),
         "problems": problems,
+        "warnings": warnings,
+        "qa_checks": qa_checks,
         "source": source,
         "ok": not problems,
     }
