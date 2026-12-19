@@ -32,6 +32,7 @@ def qa_chunks(chunks: Iterable[dict[str, Any]], *, max_tokens: int = 1200) -> di
             flags.append("empty_text")
         if chunk.get("needs_review"):
             needs_review += 1
+            flags.append("needs_review")
         if float(chunk.get("confidence") or 0) < 0.7:
             low_conf += 1
             flags.append("low_confidence")
@@ -55,6 +56,7 @@ def qa_chunks(chunks: Iterable[dict[str, Any]], *, max_tokens: int = 1200) -> di
             issues[cid] = flags
     return {
         "chunks": len(chunks),
+        "no_chunks": not chunks,
         "needs_review": needs_review,
         "low_confidence": low_conf,
         "unresolved_glyph": unresolved,
@@ -64,8 +66,8 @@ def qa_chunks(chunks: Iterable[dict[str, Any]], *, max_tokens: int = 1200) -> di
         "over_max_tokens": too_long,
         "flagged_chunks": len(issues),
         "issues": issues,
-        # over_max_tokens là cảnh báo chất lượng, không phải lỗi chặn xuất kho.
-        "ok": not empty,
+        # QA is fail-closed: every reported issue requires resolution or an explicit waiver.
+        "ok": bool(chunks) and not issues,
     }
 
 
@@ -102,19 +104,27 @@ def verify_book(
         "path": source_path,
     }
     expected = str(book.get("source_sha256") or "")
-    if check_source and source_path:
+    if check_source:
         from pathlib import Path
 
-        if Path(source_path).exists():
+        if not source_path:
+            source = {"checked": False, "ok": False, "path": source_path, "error": "source_path_missing"}
+            problems.append({"kind": "source_path_missing"})
+        elif not Path(source_path).is_file():
+            source = {"checked": False, "ok": False, "path": source_path, "error": "source_file_missing"}
+            problems.append({"kind": "source_file_missing", "path": source_path})
+        else:
             actual = sha256_file(source_path)
             source = {
                 "checked": True,
-                "ok": actual == expected,
+                "ok": bool(expected) and actual == expected,
                 "path": source_path,
                 "expected": expected,
                 "actual": actual,
             }
-            if actual != expected:
+            if not expected:
+                problems.append({"kind": "source_sha_missing", "actual": actual})
+            elif actual != expected:
                 problems.append({"kind": "source_sha_mismatch", "expected": expected, "actual": actual})
     return {
         "chunks": len(chunks),

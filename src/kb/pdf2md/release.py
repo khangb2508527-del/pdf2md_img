@@ -132,6 +132,18 @@ def release_book(
     block_pages = {int(b["page"]) for b in blocks}
     image_only = {p for p, cls in page_class.items() if cls in ("IMAGE_ONLY", "SCAN")}
     blank = {p for p, cls in page_class.items() if cls == "BLANK"}
+    page_text_count = {
+        int(p["page"]): int(p.get("text_chars") or p.get("chars") or 0)
+        for p in (pages or [])
+        if p.get("page")
+    }
+    for page, count in (page_chars or {}).items():
+        page_text_count[int(page)] = max(page_text_count.get(int(page), 0), int(count or 0))
+    blank_with_text = {p for p in blank if page_text_count.get(p, 0) > 0}
+    trusted_blank = blank - blank_with_text
+    structure_flags = [str(flag) for flag in (book.get("flags") or []) if str(flag)]
+    if book.get("status") == "flagged" and not structure_flags:
+        structure_flags.append("book_status_flagged")
     block_chars: dict[int, int] = {}
     for block in blocks:
         page = int(block["page"])
@@ -147,7 +159,7 @@ def release_book(
         end = int(chapter.get("page_end") or start)
         expected = set(range(start, end + 1))
         covered = {p for p in block_pages if start <= p <= end}
-        missing = sorted(p for p in expected - covered if p not in blank)
+        missing = sorted(p for p in expected - covered if p not in trusted_blank)
         scan_missing = sorted(p for p in missing if p in image_only)
         real_missing = sorted(p for p in missing if p not in image_only)
         chapter_chunks = [
@@ -172,6 +184,13 @@ def release_book(
                     thin.append(page)
         reasons: list[str] = []
         status = "verified" if review_ok else "auto_clean"
+        contradictory_blank_pages = sorted(expected & blank_with_text)
+        if contradictory_blank_pages:
+            status = "flagged" if status in ("verified", "auto_clean") else status
+            reasons.append(f"blank_with_text_pages:{len(contradictory_blank_pages)}")
+        if structure_flags:
+            status = "flagged" if status in ("verified", "auto_clean") else status
+            reasons.append("book_structure_flagged:" + ",".join(structure_flags))
         if real_missing:
             status = "errata"
             reasons.append(f"missing_pages:{len(real_missing)}")
