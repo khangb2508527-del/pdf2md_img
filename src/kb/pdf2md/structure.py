@@ -77,12 +77,44 @@ def _is_chapter(node: dict[str, Any]) -> bool:
     return bool(CHAPTER_RE.match(node["title"] or ""))
 
 
-def _chapter_meta(node: dict[str, Any]) -> dict[str, Any]:
+def _chapter_meta(
+    node: dict[str, Any],
+    *,
+    part_id: str | None = None,
+    ordinal: int = 1,
+    duplicate_count: int = 1,
+) -> dict[str, Any]:
     match = CHAPTER_RE.match(node["title"] or "")
     number = int(match.group(1)) if match else None
     title = match.group(2).strip() if match else node["title"]
-    cid = f"ch{number:02d}" if number else f"ch-{_slug(title)}"
+    base = f"{part_id}-ch{number:02d}" if part_id and number else (
+        f"ch{number:02d}" if number else f"{part_id}-ch-{_slug(title)}" if part_id else f"ch-{_slug(title)}"
+    )
+    cid = f"{base}-{ordinal:02d}" if duplicate_count > 1 else base
     return {"chapter_id": cid, "number": number, "title": title}
+
+
+def _section_rows(chapter_node: dict[str, Any], chapter_id: str) -> list[dict[str, Any]]:
+    sections = []
+    for sec_ordinal, sec in enumerate(
+        (node for node in chapter_node["children"] if node["level"] == 3),
+        start=1,
+    ):
+        match = SECTION_RE.match(sec["title"])
+        number = match.group(1) if match else None
+        sec_title = (match.group(2).strip() if match and match.group(2).strip() else sec["title"])
+        section_id = f"{chapter_id}-sec{sec_ordinal:02d}"
+        sec["_section_id"] = section_id
+        sections.append(
+            {
+                "section_id": section_id,
+                "number": number,
+                "title": sec_title,
+                "page_start": sec["page_start"],
+                "page_end": sec["page_end"],
+            }
+        )
+    return sections
 
 
 def build_book(
@@ -91,7 +123,7 @@ def build_book(
     subject: str = "",
     title: str = "",
     lang: str = "",
-    version: str = "1",
+    version: str = "2",
 ) -> dict[str, Any]:
     """Dựng cây Part → Chapter → Section và ánh xạ từng trang.
 
@@ -115,41 +147,64 @@ def build_book(
         flags.append("outline_count_mismatch")
 
     parts: list[dict[str, Any]] = []
-    part_nodes = [n for n in roots if _is_part(n)]
-    for index, node in enumerate(part_nodes, start=1):
+    part_nodes = [node for node in roots if _is_part(node)]
+    part_number_counts: dict[int, int] = {}
+    for node in part_nodes:
         match = PART_RE.match(node["title"])
-        number = int(match.group(1)) if match else index
+        number = int(match.group(1)) if match else 0
+        part_number_counts[number] = part_number_counts.get(number, 0) + 1
+
+    for part_ordinal, node in enumerate(part_nodes, start=1):
+        match = PART_RE.match(node["title"])
+        number = int(match.group(1)) if match else part_ordinal
         part_title = match.group(2).strip() if match else node["title"]
-        node["_part_id"] = f"part-{number}"
+        base_part_id = f"part-{number}"
+        part_id = (
+            f"{base_part_id}-{part_ordinal:02d}"
+            if part_number_counts.get(number, 0) > 1
+            else base_part_id
+        )
+        node["_part_id"] = part_id
+        chapter_nodes = [
+            child for child in node["children"]
+            if child["level"] == 2 and _is_chapter(child)
+        ]
+        chapter_number_counts: dict[int | None, int] = {}
+        for child in chapter_nodes:
+            chapter_match = CHAPTER_RE.match(child["title"] or "")
+            chapter_number = int(chapter_match.group(1)) if chapter_match else None
+            chapter_number_counts[chapter_number] = chapter_number_counts.get(chapter_number, 0) + 1
+
         chapters = []
         intros = []
         for child in node["children"]:
             if child["level"] != 2:
                 continue
             if _is_chapter(child):
-                meta = _chapter_meta(child)
+                chapter_match = CHAPTER_RE.match(child["title"] or "")
+                chapter_number = int(chapter_match.group(1)) if chapter_match else None
+                same_number_nodes = [
+                    candidate for candidate in chapter_nodes
+                    if (
+                        int(CHAPTER_RE.match(candidate["title"]).group(1))
+                        if CHAPTER_RE.match(candidate["title"] or "")
+                        else None
+                    ) == chapter_number
+                ]
+                ordinal = same_number_nodes.index(child) + 1
+                meta = _chapter_meta(
+                    child,
+                    part_id=part_id,
+                    ordinal=ordinal,
+                    duplicate_count=chapter_number_counts[chapter_number],
+                )
                 child["_chapter_id"] = meta["chapter_id"]
-                child["_part_id"] = node["_part_id"]
-                sections = []
-                for sec in child["children"]:
-                    if sec["level"] != 3:
-                        continue
-                    sm = SECTION_RE.match(sec["title"])
-                    sid = sm.group(1) if sm else f"{meta['chapter_id']}-s{len(sections) + 1:02d}"
-                    sec["_section_id"] = sid
-                    sec_title = (sm.group(2).strip() if sm and sm.group(2).strip() else sec["title"])
-                    sections.append(
-                        {
-                            "section_id": sid,
-                            "title": sec_title,
-                            "page_start": sec["page_start"],
-                            "page_end": sec["page_end"],
-                        }
-                    )
+                child["_part_id"] = part_id
+                sections = _section_rows(child, meta["chapter_id"])
                 chapters.append(
                     {
                         **meta,
-                        "part_id": f"part-{number}",
+                        "part_id": part_id,
                         "page_start": child["page_start"],
                         "page_end": child["page_end"],
                         "sections": sections,
@@ -166,7 +221,7 @@ def build_book(
                 )
         parts.append(
             {
-                "part_id": f"part-{number}",
+                "part_id": part_id,
                 "number": number,
                 "title": part_title,
                 "page_start": node["page_start"],
@@ -176,23 +231,48 @@ def build_book(
             }
         )
 
-    # Fallback: outline không có Part, lấy mọi level-2 chapter ở cấp gốc.
+    # Fallback: outline không có Part; vẫn giữ Section cấp 3 và dùng ID duy nhất.
     if not parts:
+        chapter_nodes = [
+            node for node in all_nodes
+            if node["level"] == 2 and _is_chapter(node)
+        ]
+        chapter_number_counts: dict[int | None, int] = {}
+        for node in chapter_nodes:
+            chapter_match = CHAPTER_RE.match(node["title"] or "")
+            chapter_number = int(chapter_match.group(1)) if chapter_match else None
+            chapter_number_counts[chapter_number] = chapter_number_counts.get(chapter_number, 0) + 1
+
         chapters = []
-        for node in all_nodes:
-            if node["level"] == 2 and _is_chapter(node):
-                meta = _chapter_meta(node)
-                node["_chapter_id"] = meta["chapter_id"]
-                chapters.append(
-                    {
-                        **meta,
-                        "part_id": None,
-                        "page_start": node["page_start"],
-                        "page_end": node["page_end"],
-                        "sections": [],
-                        "flags": ["no_sections"],
-                    }
-                )
+        for node in chapter_nodes:
+            chapter_match = CHAPTER_RE.match(node["title"] or "")
+            chapter_number = int(chapter_match.group(1)) if chapter_match else None
+            same_number_nodes = [
+                candidate for candidate in chapter_nodes
+                if (
+                    int(CHAPTER_RE.match(candidate["title"]).group(1))
+                    if CHAPTER_RE.match(candidate["title"] or "")
+                    else None
+                ) == chapter_number
+            ]
+            ordinal = same_number_nodes.index(node) + 1
+            meta = _chapter_meta(
+                node,
+                ordinal=ordinal,
+                duplicate_count=chapter_number_counts[chapter_number],
+            )
+            node["_chapter_id"] = meta["chapter_id"]
+            sections = _section_rows(node, meta["chapter_id"])
+            chapters.append(
+                {
+                    **meta,
+                    "part_id": None,
+                    "page_start": node["page_start"],
+                    "page_end": node["page_end"],
+                    "sections": sections,
+                    "flags": [] if sections else ["no_sections"],
+                }
+            )
         if chapters:
             parts.append(
                 {
@@ -237,9 +317,10 @@ def build_book(
         }
         flags.append("synthetic_chapter")
 
-    # Ánh xạ trang: chọn node sâu nhất chứa trang; ưu tiên section > chapter.
+    # Ánh xạ trang; không ép một section duy nhất nếu nhiều heading cùng bắt đầu trang.
     page_map: list[dict[str, Any]] = []
     previous: dict[str, Any] | None = None
+    ambiguous_section_pages: list[int] = []
     for page in range(1, page_count + 1):
         if synthetic is not None:
             entry = {
@@ -252,14 +333,34 @@ def build_book(
             page_map.append(entry)
             previous = entry
             continue
-        candidates = [n for n in all_nodes if n["page_start"] <= page <= n["page_end"]]
+
+        candidates = [
+            node for node in all_nodes
+            if node["page_start"] <= page <= node["page_end"]
+        ]
         if candidates:
-            node = max(candidates, key=lambda n: (n["level"], n["page_start"]))
+            node = max(candidates, key=lambda item: (item["level"], item["page_start"]))
             part = _ancestor(node, _is_part)
             chapter = _ancestor(node, _is_chapter)
-            if node is not chapter and _is_chapter(node):
+            if _is_chapter(node):
                 chapter = node
-            if node["level"] == 3:
+
+            active_sections = [
+                candidate for candidate in all_nodes
+                if candidate["level"] == 3
+                and _ancestor(candidate, _is_chapter) is chapter
+                and candidate["page_start"] <= page <= candidate["page_end"]
+                and candidate.get("_section_id")
+            ] if chapter is not None else []
+            section_ids = [str(candidate["_section_id"]) for candidate in active_sections]
+            section_start_ids = [
+                str(candidate["_section_id"])
+                for candidate in active_sections
+                if int(candidate["page_start"]) == page
+            ]
+            ambiguous = len(section_ids) > 1
+
+            if active_sections:
                 kind = "section"
             elif chapter is not None and node is chapter:
                 kind = "chapter"
@@ -271,22 +372,50 @@ def build_book(
                 kind = "part_intro"
             else:
                 kind = "part"
+
             entry = {
                 "page": page,
                 "kind": kind,
                 "part_id": part.get("_part_id") if part else None,
                 "chapter_id": chapter.get("_chapter_id") if chapter else None,
-                "section_id": node.get("_section_id") if node["level"] == 3 else None,
+                "section_id": section_ids[0] if len(section_ids) == 1 else None,
             }
+            if section_start_ids:
+                entry["section_start_ids"] = section_start_ids
+                entry["section_anchor_required"] = True
+            if ambiguous:
+                entry["section_ids"] = section_ids
+                entry["section_ambiguous"] = True
+                ambiguous_section_pages.append(page)
         else:
             if previous is not None:
-                entry = {**previous, "page": page, "orphan": True}
+                entry = {
+                    key: value
+                    for key, value in previous.items()
+                    if key not in {
+                        "section_ids",
+                        "section_start_ids",
+                        "section_ambiguous",
+                        "section_anchor_required",
+                    }
+                }
+                entry.update({"page": page, "orphan": True})
                 flags.append(f"orphan_page:{page}")
             else:
-                entry = {"page": page, "kind": "front_matter", "part_id": None, "chapter_id": None, "section_id": None, "orphan": True}
+                entry = {
+                    "page": page,
+                    "kind": "front_matter",
+                    "part_id": None,
+                    "chapter_id": None,
+                    "section_id": None,
+                    "orphan": True,
+                }
                 flags.append(f"orphan_page:{page}")
         page_map.append(entry)
         previous = entry
+
+    # Same-page section starts are pending text-anchor resolution in the chunk stage.
+    # Keep page-level evidence without marking the whole book failed prematurely.
 
     if chapters_count == 0:
         flags.append("no_chapters")
@@ -317,6 +446,7 @@ def build_book(
             "orphan_pages": sum(1 for item in page_map if item.get("orphan")),
             "front_matter_pages": sum(1 for item in page_map if item["kind"] == "front_matter"),
             "back_matter_pages": sum(1 for item in page_map if item["kind"] == "back_matter"),
+            "section_ambiguous_pages": len(ambiguous_section_pages),
         },
         "stage_versions": {"s1": version},
         "status": "built" if chapters_count and not any(f.startswith("orphan_page:") for f in flags) else "flagged",

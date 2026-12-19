@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from ..core.schema import canonical_json, sha256_text, utc_iso, write_json, write_jsonl
+from ..pdf2md.anchors import find_section_heading_block_index
 
 TYPE_PATTERNS = [
     ("example", re.compile(r"^(Example|Ví dụ|Ví dụ\s+\d)", re.IGNORECASE)),
@@ -138,8 +139,51 @@ def chunk_book(
     for chapter in book.get("chapters", []):
         for section in chapter.get("sections", []):
             sections_by_id[str(section.get("section_id"))] = {**section, "chapter": chapter}
-
     ordered = sorted(blocks, key=lambda b: (int(b["page"]), int(b.get("block", 0))))
+    ambiguous_section_by_block: dict[int, dict[str, Any]] = {}
+    ambiguous_block_ids: set[int] = set()
+    for page, entry in page_map.items():
+        if not (entry.get("section_anchor_required") or entry.get("section_ambiguous")):
+            continue
+        page_blocks = [block for block in ordered if int(block["page"]) == page]
+        candidate_ids = (
+            entry.get("section_start_ids")
+            or entry.get("section_ids")
+            or ([entry.get("section_id")] if entry.get("section_id") else [])
+        )
+        candidates = [
+            sections_by_id[section_id]
+            for section_id in candidate_ids
+            if section_id in sections_by_id
+        ]
+        anchors = [
+            find_section_heading_block_index(page_blocks, candidate)
+            for candidate in candidates
+        ]
+        layout_is_unambiguous = (
+            bool(candidates)
+            and len(anchors) == len(candidates)
+            and all(anchor is not None for anchor in anchors)
+            and len(set(anchors)) == len(anchors)
+            and anchors == sorted(anchors)
+        )
+        if layout_is_unambiguous:
+            active_section = None
+            sections_at_anchor = {
+                int(anchor): candidate
+                for anchor, candidate in zip(anchors, candidates)
+                if anchor is not None
+            }
+            for index, block in enumerate(page_blocks):
+                if index in sections_at_anchor:
+                    active_section = sections_at_anchor[index]
+                if active_section is None:
+                    ambiguous_block_ids.add(id(block))
+                else:
+                    ambiguous_section_by_block[id(block)] = active_section
+        else:
+            ambiguous_block_ids.update(id(block) for block in page_blocks)
+
     chunks: list[dict[str, Any]] = []
     current: dict[str, Any] | None = None
 
@@ -209,7 +253,12 @@ def chunk_book(
         else:
             entry = page_map.get(page) or {}
             chapter = chapters.get(entry.get("chapter_id")) or {}
-            section = sections_by_id.get(str(entry.get("section_id"))) if entry.get("section_id") else None
+            if entry.get("section_anchor_required") or entry.get("section_ambiguous"):
+                section = ambiguous_section_by_block.get(id(block))
+                if id(block) in ambiguous_block_ids:
+                    block["_section_mapping_ambiguous"] = True
+            else:
+                section = sections_by_id.get(str(entry.get("section_id"))) if entry.get("section_id") else None
         key = (chapter.get("chapter_id"), (section or {}).get("section_id"))
         text = str(block.get("markdown") or "").strip()
         if not text or block.get("kind") == "figure_label":
@@ -228,6 +277,8 @@ def chunk_book(
         for piece in pieces:
             tokens = estimate_tokens(piece)
             piece_flags = list(block.get("flags") or [])
+            if block.get("_section_mapping_ambiguous"):
+                piece_flags.append("section_mapping_ambiguous")
             if tokens > max_tokens:
                 piece_flags.append("oversize_atom")
             if current["parts"] and current["tokens"] + tokens > target_tokens:
@@ -290,7 +341,7 @@ def _citation(book: dict[str, Any], chapter: dict[str, Any], section: dict[str, 
     if chapter.get("number"):
         bits.append(f"Ch {chapter['number']}")
     if section.get("section_id"):
-        bits.append(f"§{section['section_id']}")
+        bits.append(f"§{section.get('number') or section['section_id']}")
     if pages:
         label = str(book.get("page_label") or "tr.")
         bits.append(f"{label} {pages[0]}" if len(pages) == 1 else f"{label} {pages[0]}–{pages[-1]}")
