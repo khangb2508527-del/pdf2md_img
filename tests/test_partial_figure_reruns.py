@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pymupdf
 
+from kb.core import provenance
 from kb.core.artifacts import artifact_fingerprint
 from kb.core.schema import read_jsonl, sha256_file, write_json, write_jsonl
 from kb.pdf2md import figures
@@ -16,8 +17,17 @@ def _three_page_pdf(path):
     return sha256_file(path)
 
 
+def _bind_profile(work, pdf, source_sha, monkeypatch):
+    """Active book profile that source provenance verification requires."""
+    write_json(
+        work / "profile.v1.json",
+        {"book_id": "demo", "source_path": str(pdf), "source_sha256": source_sha},
+    )
+    monkeypatch.setattr(provenance, "book_work_dir", lambda _book_id: work)
+
+
 def _seed_figure_artifacts(work, source_sha, dpi=200):
-    fingerprint = artifact_fingerprint("figures", config={"dpi": dpi, "pymupdf_version": pymupdf.VersionBind}, version="figure-extractor-v1")
+    fingerprint = artifact_fingerprint("figures", config={"dpi": dpi, "pymupdf_version": pymupdf.VersionBind}, version="figure-extractor-v2")
     image_dir = work / "figures"
     image_dir.mkdir(parents=True)
     rows = []
@@ -51,6 +61,7 @@ def test_partial_figure_rerun_preserves_unselected_pages_for_same_source(tmp_pat
     work.mkdir()
     old = _seed_figure_artifacts(work, source_sha)
     monkeypatch.setattr(figures, "book_work_dir", lambda _book_id: work)
+    _bind_profile(work, pdf, source_sha, monkeypatch)
 
     result = figures.extract_figures(str(pdf), book_id="demo", page_numbers=[2])
 
@@ -69,6 +80,7 @@ def test_partial_figure_rerun_drops_old_source_artifacts(tmp_path, monkeypatch):
     work.mkdir()
     old = _seed_figure_artifacts(work, "different-source-sha")
     monkeypatch.setattr(figures, "book_work_dir", lambda _book_id: work)
+    _bind_profile(work, pdf, source_sha, monkeypatch)
 
     result = figures.extract_figures(str(pdf), book_id="demo", page_numbers=[2])
 
@@ -84,6 +96,7 @@ def test_partial_figure_rerun_drops_unselected_pages_when_dpi_changes(tmp_path, 
     work.mkdir()
     old = _seed_figure_artifacts(work, source_sha, dpi=200)
     monkeypatch.setattr(figures, "book_work_dir", lambda _book_id: work)
+    _bind_profile(work, pdf, source_sha, monkeypatch)
 
     result = figures.extract_figures(str(pdf), book_id="demo", page_numbers=[2], dpi=300)
 

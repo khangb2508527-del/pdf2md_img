@@ -5,6 +5,7 @@ import json
 
 import pymupdf
 
+from kb.core.schema import sha256_file, write_json
 from kb.pdf2md import vision
 from kb.pdf2md.vision import SENTINEL, latex_syntax_issues, verify_latex
 
@@ -36,12 +37,29 @@ def test_syntax_checks():
 
 def _setup(tmp_path, monkeypatch, local):
     monkeypatch.setattr(vision, "book_work_dir", lambda _b: tmp_path)
+    from kb.core import provenance
+    monkeypatch.setattr(provenance, "book_work_dir", lambda _b: tmp_path)
     doc = pymupdf.open()
     page = doc.new_page()
     page.insert_text((100, 100), "hello", fontsize=12)
+    payload = doc.tobytes()
+    doc.close()
     pdf = tmp_path / "x.pdf"
-    doc.save(str(pdf))
-    eq = {"eq_id": "b:p1:e001", "page": 1, "bbox": [90, 80, 150, 110], "priority": 4, "local_latex": local}
+    pdf.write_bytes(payload)
+    source_sha = sha256_file(pdf)
+    write_json(
+        tmp_path / "profile.v1.json",
+        {"book_id": "b", "source_path": str(pdf), "source_sha256": source_sha},
+    )
+    eq = {
+        "eq_id": "b:p1:e001",
+        "page": 1,
+        "bbox": [90, 80, 150, 110],
+        "priority": 4,
+        "local_latex": local,
+        "source_sha256": source_sha,
+        "stage_fingerprint": "equation-extractor-v2-test",
+    }
     (tmp_path / "equations.v1.jsonl").write_text(json.dumps(eq), encoding="utf-8")
     return str(pdf)
 

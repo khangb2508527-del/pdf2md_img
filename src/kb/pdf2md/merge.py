@@ -13,6 +13,8 @@ from typing import Any, Iterable
 import yaml
 
 from ..core.paths import LIBRARY_DIR, book_work_dir
+from ..core.provenance import active_source_sha256, vision_equation_input_fingerprint
+from ..core.schema import read_json, read_jsonl, sha256_file
 from .anchors import find_section_heading_block_index, remove_section_heading_line
 
 
@@ -77,24 +79,59 @@ def _inter(a: list[float], b: list[float]) -> float:
 
 
 def load_vision_equations(book_id: str) -> dict[int, list[dict[str, Any]]]:
-    """Kết quả S6 (vision.v1.jsonl): dòng mới nhất theo eq_id, chỉ lấy dòng có LaTeX."""
-    path = book_work_dir(book_id) / "vision.v1.jsonl"
-    latest: dict[str, dict[str, Any]] = {}
-    if not path.exists():
+    """Load only Vision rows bound to the active PDF and current equation candidates."""
+    work = book_work_dir(book_id)
+    source_sha256 = active_source_sha256(book_id)
+    vision_path = work / "vision.v1.jsonl"
+    equation_path = work / "equations.v1.jsonl"
+    summary_path = work / "s6.summary.json"
+    if (
+        not source_sha256
+        or not vision_path.is_file()
+        or not equation_path.is_file()
+        or not summary_path.is_file()
+    ):
         return {}
-    for line in path.read_text(encoding="utf-8").splitlines():
+
+    summary = read_json(summary_path)
+    stage_fingerprint = str(summary.get("stage_fingerprint") or "")
+    if summary.get("source_sha256") != source_sha256 or not stage_fingerprint:
+        return {}
+
+    expected_inputs: set[str] = set()
+    for equation in read_jsonl(equation_path):
+        if equation.get("source_sha256") != source_sha256:
+            continue
+        expected_inputs.add(
+            vision_equation_input_fingerprint(
+                equation,
+                source_sha256=source_sha256,
+                stage_fingerprint=stage_fingerprint,
+            )
+        )
+
+    latest: dict[str, dict[str, Any]] = {}
+    for line in vision_path.read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
         try:
             row = json.loads(line)
         except json.JSONDecodeError:
             continue
-        if row.get("eq_id"):
-            latest[str(row["eq_id"])] = row
+        input_fingerprint = str(row.get("input_fingerprint") or "")
+        if (
+            input_fingerprint in expected_inputs
+            and row.get("source_sha256") == source_sha256
+            and row.get("stage_fingerprint") == stage_fingerprint
+        ):
+            latest[input_fingerprint] = row
+
     out: dict[int, list[dict[str, Any]]] = {}
     for row in latest.values():
         if str(row.get("latex") or "").strip() and row.get("bbox"):
             out.setdefault(int(row["page"]), []).append(row)
+    for rows in out.values():
+        rows.sort(key=lambda row: (float((row.get("bbox") or [0, 0])[1]), str(row.get("eq_id") or "")))
     return out
 
 
@@ -251,30 +288,41 @@ def chapter_markdown(
 
 
 def _load_and_copy_figures(book_id: str, root: Path) -> dict[int, list[dict[str, Any]]]:
-    """Đọc figures.v1.jsonl, chép ảnh vào library để link tương đối hoạt động."""
-    path = book_work_dir(book_id) / "figures.v1.jsonl"
+    """Copy only figure files bound to the active PDF and S5 stage summary."""
+    work = book_work_dir(book_id)
+    path = work / "figures.v1.jsonl"
+    summary_path = work / "s5.summary.json"
     by_page: dict[int, list[dict[str, Any]]] = {}
-    if not path.exists():
+    source_sha256 = active_source_sha256(book_id)
+    if not source_sha256 or not path.is_file() or not summary_path.is_file():
         return by_page
+    summary = read_json(summary_path)
+    stage_fingerprint = str(summary.get("stage_fingerprint") or "")
+    if summary.get("source_sha256") != source_sha256 or not stage_fingerprint:
+        return by_page
+
     target_dir = root / "figures"
     for line in path.read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
         row = json.loads(line)
-        rel = row.get("file")
-        if not rel:
+        if (
+            row.get("source_sha256") != source_sha256
+            or row.get("stage_fingerprint") != stage_fingerprint
+        ):
             continue
-        source = book_work_dir(book_id) / str(rel)
-        if not source.exists():
+        rel = row.get("file")
+        expected_image_sha = str(row.get("sha256") or "")
+        if not rel or not expected_image_sha:
+            continue
+        source = work / str(rel)
+        if not source.is_file():
+            continue
+        if sha256_file(source) != expected_image_sha:
             continue
         name = source.name
         dest = target_dir / name
-        source_sha256 = _sha256_file(source)
-        declared_sha256 = str(row.get("sha256") or "").lower()
-        if declared_sha256 and source_sha256 != declared_sha256:
-            # The manifest and file disagree: do not publish a potentially stale/corrupt figure.
-            continue
-        if not dest.exists() or _sha256_file(dest) != source_sha256:
+        if not dest.exists() or sha256_file(dest) != expected_image_sha:
             target_dir.mkdir(parents=True, exist_ok=True)
             fd, temp_name = tempfile.mkstemp(
                 prefix=f".{name}.", suffix=".copy", dir=str(target_dir)
@@ -283,7 +331,7 @@ def _load_and_copy_figures(book_id: str, root: Path) -> dict[int, list[dict[str,
             temp_path = Path(temp_name)
             try:
                 shutil.copy2(source, temp_path)
-                if _sha256_file(temp_path) != source_sha256:
+                if sha256_file(temp_path) != expected_image_sha:
                     raise OSError(f"figure copy verification failed: {source}")
                 os.replace(temp_path, dest)
             finally:

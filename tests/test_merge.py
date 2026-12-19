@@ -121,19 +121,34 @@ def test_filtered_merge_keeps_existing_unselected_chapter_content(tmp_path):
 
 
 def test_figure_copy_replaces_same_size_stale_destination(tmp_path, monkeypatch):
+    from kb.core import provenance
+
     work = tmp_path / "work" / "demo"
     source_dir = work / "figures"
     source_dir.mkdir(parents=True)
     source = source_dir / "figure.png"
     source.write_bytes(b"new-image")
+    pdf = tmp_path / "source.pdf"
+    pdf.write_bytes(b"%PDF-demo")
+    source_sha = hashlib.sha256(b"%PDF-demo").hexdigest()
+    (work / "profile.v1.json").write_text(
+        json.dumps({"book_id": "demo", "source_path": str(pdf), "source_sha256": source_sha}),
+        encoding="utf-8",
+    )
     manifest = {
         "page": 1,
         "number": "1.1",
         "file": "figures/figure.png",
         "sha256": hashlib.sha256(b"new-image").hexdigest(),
+        "source_sha256": source_sha,
+        "stage_fingerprint": "fp",
     }
     (work / "figures.v1.jsonl").write_text(json.dumps(manifest) + "\n", encoding="utf-8")
+    (work / "s5.summary.json").write_text(
+        json.dumps({"source_sha256": source_sha, "stage_fingerprint": "fp"}), encoding="utf-8"
+    )
     monkeypatch.setattr(merge_module, "book_work_dir", lambda _book_id: work)
+    monkeypatch.setattr(provenance, "book_work_dir", lambda _book_id: work)
 
     root = tmp_path / "library" / "physics" / "demo"
     dest = root / "figures" / "figure.png"

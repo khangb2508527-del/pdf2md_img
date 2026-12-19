@@ -14,7 +14,13 @@ import pymupdf
 
 from ..core.errors import FatalProviderError, QuotaExhausted
 from ..core.paths import book_work_dir
-from ..core.schema import utc_iso, write_json, write_jsonl
+from ..core.schema import read_json, sha256_file, utc_iso, write_json, write_jsonl
+from ..core.provenance import (
+    active_source_sha256,
+    artifact_fingerprint,
+    verify_source_for_book,
+    vision_equation_input_fingerprint,
+)
 from ..providers.or_client import ORFreeClient
 
 SYSTEM = (
@@ -219,8 +225,14 @@ def verify_latex(local_text: str, latex: str) -> list[str]:
 DEFAULT_MAX_ATTEMPTS = 2
 
 
-def _load_history(path: Path, key: str = "eq_id") -> dict[str, dict[str, Any]]:
-    """Dòng mới nhất theo khóa, kể cả error/empty (để đếm attempts)."""
+def _load_history(
+    path: Path,
+    key: str = "eq_id",
+    *,
+    source_sha256: str,
+    stage_fingerprint: str,
+) -> dict[str, dict[str, Any]]:
+    """Latest history rows only when both source and stage provenance match."""
     history: dict[str, dict[str, Any]] = {}
     if not path.exists():
         return history
@@ -231,22 +243,71 @@ def _load_history(path: Path, key: str = "eq_id") -> dict[str, dict[str, Any]]:
             row = json.loads(line)
         except json.JSONDecodeError:
             continue
-        if row.get(key) is not None:
+        if (
+            row.get(key) is not None
+            and row.get("source_sha256") == source_sha256
+            and row.get("stage_fingerprint") == stage_fingerprint
+        ):
             history[str(row[key])] = row
     return history
 
 
 def _load_done(
-    path: Path, *, max_attempts: int = DEFAULT_MAX_ATTEMPTS, key: str = "eq_id"
+    path: Path,
+    *,
+    max_attempts: int = DEFAULT_MAX_ATTEMPTS,
+    key: str = "eq_id",
+    source_sha256: str,
+    stage_fingerprint: str,
 ) -> dict[str, dict[str, Any]]:
-    """Chỉ coi là xong khi ok; empty thử lại 1 lần; error tới ``max_attempts``."""
+    """Only complete rows from the exact source and stage fingerprint are reusable."""
     done: dict[str, dict[str, Any]] = {}
-    for key, row in _load_history(path, key=key).items():
+    for row_key, row in _load_history(
+        path,
+        key=key,
+        source_sha256=source_sha256,
+        stage_fingerprint=stage_fingerprint,
+    ).items():
         status = str(row.get("status") or "")
         attempts = int(row.get("attempts") or 1)
         if status == "ok" or (status in ("error", "empty") and attempts >= max_attempts):
-            done[key] = row
+            done[row_key] = row
     return done
+
+
+def _vision_model_candidates(client: Any) -> list[str]:
+    try:
+        return [str(item.id) for item in client.models_for("vision")]
+    except Exception:
+        return []
+
+
+def _equation_stage_fingerprint(client: Any, *, crops_per_request: int) -> str:
+    return artifact_fingerprint(
+        "vision-equations",
+        {
+            "system_prompt": SYSTEM,
+            "user_prompt": EQUATION_PROMPT,
+            "models": _vision_model_candidates(client),
+            "crops_per_request": int(crops_per_request),
+            "crop": {"max_side": 1536, "padding": 4, "format": "png"},
+            "verification": "verify-latex-v1",
+        },
+        version="vision-equations-v2",
+    )
+
+
+def _page_stage_fingerprint(client: Any) -> str:
+    return artifact_fingerprint(
+        "vision-pages",
+        {
+            "system_prompt": SYSTEM,
+            "user_prompt": PAGE_PROMPT,
+            "models": _vision_model_candidates(client),
+            "crop": {"max_side": 1536, "quality": 82, "padding": 4, "format": "jpeg"},
+        },
+        version="vision-pages-v2",
+    )
 
 
 def _append_jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
@@ -271,20 +332,45 @@ def run_equations(
     max_attempts: int = DEFAULT_MAX_ATTEMPTS,
     progress: bool = False,
 ) -> dict[str, Any]:
+    source_sha256 = verify_source_for_book(book_id, pdf)
     work = book_work_dir(book_id)
     eq_path = work / "equations.v1.jsonl"
     if not eq_path.exists():
         raise FileNotFoundError(f"Chưa có {eq_path}; chạy `kb formulas` trước.")
     equations = [json.loads(line) for line in eq_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    stale = [row for row in equations if row.get("source_sha256") != source_sha256]
+    if stale:
+        raise ValueError(
+            f"{len(stale)} equation candidates are not bound to the current PDF; rerun `kb formulas` first."
+        )
     if page_numbers:
         wanted = set(page_numbers)
         equations = [e for e in equations if int(e["page"]) in wanted]
     equations.sort(key=lambda e: (int(e["page"]), int(e.get("priority", 4)), e["bbox"][1]))
 
+    stage_fingerprint = _equation_stage_fingerprint(client, crops_per_request=crops_per_request)
+    for equation in equations:
+        equation["input_fingerprint"] = vision_equation_input_fingerprint(
+            equation,
+            source_sha256=source_sha256,
+            stage_fingerprint=stage_fingerprint,
+        )
+
     out_path = work / "vision.v1.jsonl"
-    history = _load_history(out_path)
-    done = _load_done(out_path, max_attempts=max_attempts)
-    todo = [e for e in equations if e["eq_id"] not in done]
+    history = _load_history(
+        out_path,
+        key="input_fingerprint",
+        source_sha256=source_sha256,
+        stage_fingerprint=stage_fingerprint,
+    )
+    done = _load_done(
+        out_path,
+        max_attempts=max_attempts,
+        key="input_fingerprint",
+        source_sha256=source_sha256,
+        stage_fingerprint=stage_fingerprint,
+    )
+    todo = [e for e in equations if e["input_fingerprint"] not in done]
     crop_dir = work / "crops"
     requests = 0
     stopped: str | None = None
@@ -316,10 +402,13 @@ def run_equations(
             requests += 1
             rows = []
             for eq in group:
-                prev = int((history.get(str(eq["eq_id"])) or {}).get("attempts") or 0)
+                prev = int((history.get(str(eq["input_fingerprint"])) or {}).get("attempts") or 0)
                 rows.append(
                     {
                         "eq_id": eq["eq_id"],
+                        "input_fingerprint": eq["input_fingerprint"],
+                        "source_sha256": source_sha256,
+                        "stage_fingerprint": stage_fingerprint,
                         "page": eq["page"],
                         "status": "error",
                         "attempts": prev + 1,
@@ -327,7 +416,7 @@ def run_equations(
                         "generated_at": utc_iso(),
                     }
                 )
-                history[str(eq["eq_id"])] = rows[-1]
+                history[str(eq["input_fingerprint"])] = rows[-1]
             _append_jsonl(out_path, rows)
             results.extend(rows)
             if progress:
@@ -367,10 +456,13 @@ def run_equations(
                     flags.append("unverified")
                 else:
                     final_latex = ""
-            prev_attempts = int((history.get(str(eq["eq_id"])) or {}).get("attempts") or 0)
+            prev_attempts = int((history.get(str(eq["input_fingerprint"])) or {}).get("attempts") or 0)
             rows.append(
                 {
                     "eq_id": eq["eq_id"],
+                    "input_fingerprint": eq["input_fingerprint"],
+                    "source_sha256": source_sha256,
+                    "stage_fingerprint": stage_fingerprint,
                     "page": eq["page"],
                     "status": "ok" if latex else "empty",
                     "attempts": prev_attempts + 1,
@@ -392,11 +484,21 @@ def run_equations(
     summary = {
         "stage": "S6-equation",
         "book_id": book_id,
+        "source_sha256": source_sha256,
+        "stage_fingerprint": stage_fingerprint,
         "total_candidates": len(equations),
         "done_before": len(done),
         "todo_before": len(todo),
         "requests": requests,
-        "done_after": len(_load_done(out_path)),
+        "done_after": len(
+            _load_done(
+                out_path,
+                max_attempts=max_attempts,
+                key="input_fingerprint",
+                source_sha256=source_sha256,
+                stage_fingerprint=stage_fingerprint,
+            )
+        ),
         "failed": sum(1 for r in results if r["status"] == "error"),
         "empty": sum(1 for r in results if r["status"] == "empty"),
         "fallback_local": sum(1 for r in results if r.get("source") == "local_fallback"),
@@ -417,10 +519,23 @@ def run_pages(
     max_attempts: int = DEFAULT_MAX_ATTEMPTS,
     progress: bool = False,
 ) -> dict[str, Any]:
+    source_sha256 = verify_source_for_book(book_id, pdf)
+    stage_fingerprint = _page_stage_fingerprint(client)
     work = book_work_dir(book_id)
     out_path = work / "vision_pages.v1.jsonl"
-    history = _load_history(out_path, key="page")
-    done = _load_done(out_path, max_attempts=max_attempts, key="page")
+    history = _load_history(
+        out_path,
+        key="page",
+        source_sha256=source_sha256,
+        stage_fingerprint=stage_fingerprint,
+    )
+    done = _load_done(
+        out_path,
+        max_attempts=max_attempts,
+        key="page",
+        source_sha256=source_sha256,
+        stage_fingerprint=stage_fingerprint,
+    )
     todo = [p for p in page_numbers if str(p) not in done]
     page_dir = work / "crops"
     requests = 0
@@ -442,6 +557,8 @@ def run_pages(
             prev = int((history.get(str(pn)) or {}).get("attempts") or 0)
             row = {
                 "page": pn,
+                "source_sha256": source_sha256,
+                "stage_fingerprint": stage_fingerprint,
                 "status": "error",
                 "attempts": prev + 1,
                 "error": f"{type(exc).__name__}: {exc}"[:300],
@@ -455,6 +572,8 @@ def run_pages(
         markdown = str(data.get("markdown") or "").strip() if isinstance(data, dict) else ""
         row = {
             "page": pn,
+            "source_sha256": source_sha256,
+            "stage_fingerprint": stage_fingerprint,
             "status": "ok" if markdown else "empty",
             "markdown": markdown,
             "confidence": round(_as_float((data or {}).get("confidence") if isinstance(data, dict) else 0, 0.0), 3),
@@ -468,10 +587,20 @@ def run_pages(
     summary = {
         "stage": "S6-page",
         "book_id": book_id,
+        "source_sha256": source_sha256,
+        "stage_fingerprint": stage_fingerprint,
         "requested": len(page_numbers),
         "done_before": len(done),
         "requests": requests,
-        "done_after": len(_load_done(out_path, max_attempts=max_attempts, key="page")),
+        "done_after": len(
+            _load_done(
+                out_path,
+                max_attempts=max_attempts,
+                key="page",
+                source_sha256=source_sha256,
+                stage_fingerprint=stage_fingerprint,
+            )
+        ),
         "stopped": stopped,
         "output": str(out_path),
     }
@@ -507,10 +636,25 @@ def write_page_blocks(book_id: str) -> dict[str, Any]:
     path = work / "vision_pages.v1.jsonl"
     if not path.exists():
         raise FileNotFoundError(f"Chưa có {path}; chạy `kb vision {book_id} --mode pages` trước.")
-    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    source_sha256 = active_source_sha256(book_id)
+    summary_path = work / "s6_pages.summary.json"
+    if not source_sha256 or not summary_path.is_file():
+        rows = []
+        stage_fingerprint = ""
+    else:
+        stage_summary = read_json(summary_path)
+        stage_fingerprint = str(stage_summary.get("stage_fingerprint") or "")
+        if stage_summary.get("source_sha256") != source_sha256:
+            stage_fingerprint = ""
+        rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
     seen: dict[int, dict[str, Any]] = {}
     for row in rows:
-        if row.get("status") == "ok" and str(row.get("markdown") or "").strip():
+        if (
+            row.get("source_sha256") == source_sha256
+            and row.get("stage_fingerprint") == stage_fingerprint
+            and row.get("status") == "ok"
+            and str(row.get("markdown") or "").strip()
+        ):
             seen[int(row["page"])] = row
     blocks = []
     for index, page in enumerate(sorted(seen)):
@@ -524,12 +668,16 @@ def write_page_blocks(book_id: str) -> dict[str, Any]:
                 "confidence": float(row.get("confidence") or 0.0),
                 "flags": ["vision_page"] + [str(f) for f in (row.get("flags") or [])],
                 "source": "vision",
+                "source_sha256": source_sha256,
+                "stage_fingerprint": stage_fingerprint,
             }
         )
     out = work / "vision_blocks.jsonl"
     write_jsonl(out, blocks)
     summary = {
         "book_id": book_id,
+        "source_sha256": source_sha256,
+        "stage_fingerprint": stage_fingerprint,
         "pages": len(seen),
         "blocks": len(blocks),
         "output": str(out),

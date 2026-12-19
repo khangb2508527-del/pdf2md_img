@@ -130,7 +130,15 @@ def test_run_equations_stops_cleanly_through_routed_client(tmp_path, monkeypatch
     doc.new_page().insert_text((100, 100), "hello")
     pdf = tmp_path / "x.pdf"
     doc.save(str(pdf))
-    eqs = [{"eq_id": f"b:p1:e00{i}", "page": 1, "bbox": [90, 80, 150, 110], "priority": 4, "local_latex": "x"} for i in range(5)]
+    from kb.core import provenance
+    from kb.core.schema import sha256_file
+
+    monkeypatch.setattr(provenance, "book_work_dir", lambda _b: tmp_path)
+    (tmp_path / "profile.v1.json").write_text(
+        json.dumps({"book_id": "b", "source_path": str(pdf), "source_sha256": sha256_file(pdf)}),
+        encoding="utf-8",
+    )
+    eqs = [{"eq_id": f"b:p1:e00{i}", "source_sha256": sha256_file(pdf), "page": 1, "bbox": [90, 80, 150, 110], "priority": 4, "local_latex": "x"} for i in range(5)]
     (tmp_path / "equations.v1.jsonl").write_text("\n".join(json.dumps(e) for e in eqs), encoding="utf-8")
     boom = _Boom(exc)
     result = vision.run_equations(str(pdf), book_id="b", client=RoutedClient({"vision": [("openrouter", boom)]}), crops_per_request=1)

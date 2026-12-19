@@ -396,7 +396,12 @@ def cmd_run(cfg: Config, args: argparse.Namespace) -> int:
                 }
                 write_json(book_work_dir(book_id) / "ocr.summary.json", ocr_summary)
                 print("  OCR bỏ qua: chưa cài Tesseract (xem `kb doctor`).")
-        blocks = result["blocks"] + ocr_blocks(book_id)
+        blocks = result["blocks"] + ocr_blocks(
+            book_id,
+            source_sha256=str(profile.get("source_sha256") or ""),
+            include_ocr=(getattr(args, "ocr", "off") != "off" and bool(scan_pages)),
+            ocr_pages=scan_pages,
+        )
 
         merge_result = merge_book(book, blocks, chapters=_chapter_numbers(args.chapters))
         payload_merge = merge_result
