@@ -1,4 +1,6 @@
 """B1: ``verified`` chỉ khi có review.v1.json đạt ngưỡng theo lớp tài liệu."""
+import pytest
+
 from kb.pdf2md.release import check_review, release_book
 
 BOOK = {
@@ -12,7 +14,7 @@ BLOCKS = [
     {"page": 1, "block": 0, "markdown": "x" * 100},
     {"page": 2, "block": 1, "markdown": "y" * 100},
 ]
-CHUNKS = [{"chunk_id": "c1", "chapter": 1, "text": "x y", "confidence": 0.9, "needs_review": False}]
+CHUNKS = [{"chunk_id": "c1", "chapter": 1, "text": "x y", "confidence": 0.9, "needs_review": False, "citation": "B, Ch 1, pp. 1-2"}]
 PAGES = [{"page": 1, "class": "TEXT"}, {"page": 2, "class": "TEXT"}]
 
 
@@ -93,3 +95,25 @@ def test_reviewer_and_date_required():
     ok, problems, _ = check_review(review)
     assert ok is False
     assert "reviewer_missing" in problems and "review_date_missing" in problems
+
+
+
+@pytest.mark.parametrize(
+    ("overrides", "expected_issue"),
+    [
+        ({"text": "x " + chr(0xE000) + " y"}, "pua_char"),
+        ({"text": "[không đọc được]"}, "unreadable_placeholder"),
+        ({"citation": ""}, "missing_citation"),
+        ({"text": "x" * 5000}, "over_max_tokens"),
+        ({"text": ""}, "empty_text"),
+    ],
+)
+def test_release_flags_every_blocking_qa_finding(overrides, expected_issue):
+    chunk = {**CHUNKS[0], **overrides}
+    report = release_book(BOOK, BLOCKS, [chunk], pages=PAGES)
+
+    assert report["status"] == "flagged"
+    row = report["chapters"][0]
+    assert row["qa_ok"] is False
+    assert expected_issue in row["qa_findings"]
+    assert any(reason.startswith("qa_blocking_findings:") for reason in row["reasons"])
