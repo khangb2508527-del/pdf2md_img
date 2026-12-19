@@ -201,9 +201,11 @@ def cmd_describe(cfg: Config, args: argparse.Namespace) -> int:
 def cmd_formulas(cfg: Config, args: argparse.Namespace) -> int:
     from collections import Counter
 
+    import pymupdf
+
     from ..core.paths import book_work_dir
     from ..core.schema import read_json, read_jsonl, write_json, write_jsonl
-    from ..core.artifacts import merge_page_scoped_rows
+    from ..core.artifacts import artifact_fingerprint, merge_page_scoped_rows
     from ..pdf2md.equations import extract_equations
 
     profile = load_profile(args.book)
@@ -213,6 +215,11 @@ def cmd_formulas(cfg: Config, args: argparse.Namespace) -> int:
     source_sha256 = str(profile.get("source_sha256") or "")
     page_numbers = _parse_pages(args.pages)
     mapping, _ = load_fontmap(args.book)
+    stage_fingerprint = artifact_fingerprint(
+        "formulas",
+        config={"fontmap": mapping, "pymupdf_version": pymupdf.VersionBind},
+        version="equation-extractor-v1",
+    )
     result = extract_equations(
         pdf,
         book_id=args.book,
@@ -225,7 +232,7 @@ def cmd_formulas(cfg: Config, args: argparse.Namespace) -> int:
     old_summary = read_json(summary) if summary.exists() else {}
     old_equations = read_jsonl(path) if path.exists() else []
     updated_equations = [
-        {**row, "source_sha256": source_sha256}
+        {**row, "source_sha256": source_sha256, "stage_fingerprint": stage_fingerprint}
         for row in result["equations"]
     ]
     equations = merge_page_scoped_rows(
@@ -234,12 +241,15 @@ def cmd_formulas(cfg: Config, args: argparse.Namespace) -> int:
         selected_pages=page_numbers,
         source_sha256=source_sha256,
         previous_source_sha256=old_summary.get("source_sha256"),
+        stage_fingerprint=stage_fingerprint,
+        previous_stage_fingerprint=old_summary.get("stage_fingerprint"),
     )
     result["equations"] = equations
     result["total"] = len(equations)
     result["by_kind"] = dict(Counter(str(row.get("kind")) for row in equations))
     result["by_priority"] = dict(Counter(str(row.get("priority")) for row in equations))
     result["source_sha256"] = source_sha256
+    result["stage_fingerprint"] = stage_fingerprint
     result["partial_update"] = page_numbers is not None
     write_jsonl(path, equations)
     write_json(summary, {k: v for k, v in result.items() if k != "equations"})
