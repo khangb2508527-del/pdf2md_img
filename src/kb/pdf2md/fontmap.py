@@ -7,7 +7,8 @@ from typing import Any
 
 import yaml
 
-from ..core.paths import ROOT
+from ..core.paths import ROOT, profile_path
+from ..core.schema import read_json, sha256_file
 from .symbol_tables import fold_math_alnum, map_pua, pua_hex
 
 # Font ký hiệu đã biết: ký tự ASCII trong các font này thường mã hóa toán tử/ký hiệu,
@@ -66,28 +67,76 @@ def _candidate_paths(book_id: str) -> list[Path]:
     ]
 
 
+def _active_profile_source(book_id: str) -> tuple[str | None, str]:
+    """Return verified profile SHA and a diagnostic status."""
+    path = profile_path(book_id)
+    if not path.is_file():
+        return None, "profile_missing"
+    try:
+        profile = read_json(path)
+        expected = str(profile.get("source_sha256") or "").strip()
+        source_path = str(profile.get("source_path") or "").strip()
+        if not expected or not source_path or not Path(source_path).is_file():
+            return None, "profile_source_missing"
+        actual = sha256_file(source_path)
+        if actual != expected:
+            return None, "profile_source_changed"
+        return actual, "verified"
+    except (OSError, ValueError, TypeError):
+        return None, "profile_invalid"
+
+
 def load_fontmap(book_id: str | None, *, fallback_default: bool = True) -> tuple[dict[str, dict[str, str]], dict[str, Any]]:
-    """Trả (map, metadata). Không có file thì dùng map mặc định đã xác nhận."""
+    """Load a book map only when its calibration is bound to the active source.
+
+    Legacy maps remain readable only when no profile exists (for offline unit
+    fixtures/tools). Once a book profile exists, an unbound or mismatched map
+    is ignored; the small built-in confirmed subset may still be used.
+    """
     meta: dict[str, Any] = {"book_id": book_id, "source": "none", "confidence": "none"}
     mapping: dict[str, dict[str, str]] = {}
     if book_id:
+        active_sha, profile_status = _active_profile_source(book_id)
         for path in _candidate_paths(book_id):
-            if path.exists():
-                data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+            if not path.is_file():
+                continue
+            data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+            configured_sha = str(data.get("source_sha256") or "").strip()
+            status = "unverified_no_profile"
+            accepted = True
+            if profile_status == "verified":
+                if not configured_sha:
+                    status, accepted = "legacy_unbound", False
+                elif configured_sha != active_sha:
+                    status, accepted = "stale_source", False
+                else:
+                    status = "source_verified"
+            elif profile_status != "profile_missing":
+                status, accepted = profile_status, False
+
+            meta = {
+                "book_id": book_id,
+                "source": str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path),
+                "confidence": str(data.get("confidence") or "unknown") if accepted else "untrusted",
+                "source_sha256": configured_sha or None,
+                "active_source_sha256": active_sha,
+                "source_binding": status,
+            }
+            if accepted:
                 raw = data.get("map") or {}
                 mapping = {
                     str(font): {str(ch): str(rep) for ch, rep in (chars or {}).items()}
                     for font, chars in raw.items()
                 }
-                meta = {
-                    "book_id": book_id,
-                    "source": str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path),
-                    "confidence": str(data.get("confidence") or "unknown"),
-                }
-                break
+            break
     if not mapping and fallback_default:
         mapping = {font: dict(chars) for font, chars in DEFAULT_FONTMAP.items()}
-        meta = {**meta, "source": meta["source"] if meta["source"] != "none" else "builtin-default", "confidence": "confirmed-subset"}
+        meta = {
+            **meta,
+            "source": meta["source"] if meta["source"] != "none" else "builtin-default",
+            "confidence": "confirmed-subset" if meta.get("source_binding") not in ("stale_source", "legacy_unbound") else "untrusted-book-map",
+            "fallback": "builtin-default",
+        }
     return mapping, meta
 
 

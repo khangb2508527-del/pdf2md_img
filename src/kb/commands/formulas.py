@@ -214,7 +214,7 @@ def cmd_formulas(cfg: Config, args: argparse.Namespace) -> int:
         raise ProbeError(f"Không thấy PDF gốc của {args.book}: {pdf!r}")
     source_sha256 = str(profile.get("source_sha256") or "")
     page_numbers = _parse_pages(args.pages)
-    mapping, _ = load_fontmap(args.book)
+    mapping, fontmap_meta = load_fontmap(args.book)
     stage_fingerprint = artifact_fingerprint(
         "formulas",
         config={"fontmap": mapping, "pymupdf_version": pymupdf.VersionBind},
@@ -226,6 +226,7 @@ def cmd_formulas(cfg: Config, args: argparse.Namespace) -> int:
         page_numbers=page_numbers,
         fontmap=mapping,
     )
+    result["fontmap"] = fontmap_meta
     work = book_work_dir(args.book)
     path = work / "equations.v1.jsonl"
     summary = work / "s4.summary.json"
@@ -350,7 +351,38 @@ def cmd_fontmap(cfg: Config, args: argparse.Namespace) -> int:
             "Cần --pairs trỏ tới file pairs.json của fontcensus "
             "(hoặc chạy `kb fontcensus <pdf> --suggest` trước)."
         )
+    from ..core.schema import sha256_file
+
+    profile = load_profile(args.book)
+    source_path = str(profile.get("source_path") or "")
+    expected_sha = str(profile.get("source_sha256") or "")
+    if not source_path or not Path(source_path).is_file() or not expected_sha:
+        raise ProbeError("Chưa có profile nguồn hợp lệ; chạy kb probe trước khi calibrate font map.")
+    if sha256_file(source_path) != expected_sha:
+        raise ProbeError("PDF nguồn đã thay đổi so với profile; chạy kb probe và fontcensus lại trước khi calibrate.")
+
+    census_path = pairs_path.with_name(pairs_path.name.removesuffix(".pairs.json") + ".census.json")
+    if not census_path.is_file():
+        raise ProbeError(
+            f"Không thấy census metadata đi kèm {pairs_path}; không thể xác minh nguồn. "
+            "Chạy kb fontcensus <book> để tạo cặp .pairs.json + .census.json."
+        )
+    census = read_json(census_path)
+    if (
+        str(census.get("source_sha256") or "") != expected_sha
+        or str(census.get("pdf") or "") != str(Path(source_path).resolve())
+    ):
+        raise ProbeError("Pairs/census không thuộc PDF đang active; chạy lại kb fontcensus cho sách hiện tại.")
+
     pairs = json.loads(pairs_path.read_text(encoding="utf-8"))
+    expected_pairs = [
+        [row["font"], row["char"], row["count"]]
+        for row in census.get("pairs", [])
+    ]
+    if pairs != expected_pairs:
+        raise ProbeError("Pairs JSON không khớp census metadata; không calibrate từ dữ liệu đã bị thay đổi.")
+    if sha256_file(source_path) != expected_sha:
+        raise ProbeError("PDF nguồn đã thay đổi trong lúc calibrate; chạy lại probe và fontcensus.")
     grouped: dict[str, list[tuple[str, int]]] = {}
     for item in pairs:
         font, ch, count = item[0], item[1], int(item[2])
@@ -362,6 +394,7 @@ def cmd_fontmap(cfg: Config, args: argparse.Namespace) -> int:
         "# Gợi ý từ fontcensus; KHÔNG tự động xác nhận. Điền LaTeX vào 'map' sau khi duyệt.",
         f'schema_version: "2026-12-12.1"',
         f"book_id: {args.book}",
+        f"source_sha256: {expected_sha}",
         "confidence: suggested",
         "map:",
     ]
