@@ -123,7 +123,8 @@ def test_upload_health_and_books(env, server):
     status, raw = call(server, "/api/health")
     health = json.loads(raw)
     assert status == 200 and health["ok"] is True
-    assert len(health["stages"]) == 14
+    assert len(health["stages"]) == 15
+    assert "vision" not in health["default_stages"]
     assert "probe" in health["default_stages"]
 
     status, raw = call(server, "/")
@@ -319,3 +320,54 @@ def test_execute_job_loi_cli_khong_bi_coi_la_canh_bao(env, monkeypatch):
     assert job["status"] == "failed"
     assert job["stages"][0]["status"] == "failed"
     assert "Lỗi dữ liệu" in job["error"]
+
+
+def _post_json(base, path, payload):
+    return call(base, path, "POST", json.dumps(payload).encode(), {"Content-Type": "application/json"})
+
+
+def test_subject_cannot_escape_library(env):
+    (env / "data" / "work" / "bk").mkdir(parents=True)
+    for bad in ("../../../../tmp/pwn", "a/b", "..", "x y"):
+        req, err = webui.validate_run({"book_id": "bk", "stages": ["merge"], "subject": bad})
+        assert req is None and "subject" in err
+    req, err = webui.validate_run({"book_id": "bk", "stages": ["merge"], "subject": "vat-ly_10"})
+    assert err is None and req["subject"] == "vat-ly_10"
+
+
+def test_concurrent_runs_start_only_one_job(env, server, monkeypatch):
+    import time
+
+    (env / "data" / "work" / "bk").mkdir(parents=True)
+    monkeypatch.setattr(webui, "execute_job", lambda job: time.sleep(0.6))
+    original = webui.validate_run
+    monkeypatch.setattr(webui, "validate_run", lambda p: (time.sleep(0.05), original(p))[1])
+    codes = []
+
+    def go():
+        codes.append(_post_json(server, "/api/run", {"book_id": "bk", "stages": ["merge"]})[0])
+
+    threads = [threading.Thread(target=go) for _ in range(5)]
+    [th.start() for th in threads]
+    [th.join() for th in threads]
+    assert sorted(codes) == [200, 409, 409, 409, 409]
+
+
+def test_orphaned_running_jobs_are_marked_interrupted(env):
+    webui.write_json(webui.job_dir("job-20260101-000000-abcd") / "job.json", {
+        "id": "job-20260101-000000-abcd", "status": "running", "created_at": "2026-01-01T00:00:00",
+        "stages": [{"name": "text", "status": "running"}],
+    })
+    assert webui.mark_orphaned_jobs() == 1
+    job = webui.read_json(webui.job_dir("job-20260101-000000-abcd") / "job.json")
+    assert job["status"] == "interrupted" and job["stages"][0]["status"] == "cancelled"
+
+
+def test_upload_rejects_non_pdf_content(server, env):
+    status, _ = call(server, "/api/upload?name=x.pdf", "POST", b"<html>not a pdf</html>", {"Content-Type": "application/pdf"})
+    assert status == 400 and not list((env / "data" / "inbox").glob("*.pdf"))
+
+
+def test_bad_job_id_is_404(server):
+    assert call(server, "/api/jobs/..")[0] == 404
+    assert call(server, "/api/jobs/job-x/cancel", "POST", b"")[0] == 404
