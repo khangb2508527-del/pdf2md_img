@@ -1,0 +1,480 @@
+[
+  {
+    "task": "serway-f01",
+    "kind": "formula",
+    "page": 49,
+    "model": "google/gemma-4-31b-it:free",
+    "ok": false,
+    "json_ok": false,
+    "error": "ProviderError: Tất cả model free lỗi: 429 model=google/gemma-4-31b-it:free",
+    "seconds": 20.4
+  },
+  {
+    "task": "hoa-p16",
+    "kind": "page",
+    "page": 16,
+    "model": "google/gemma-4-31b-it:free",
+    "ok": false,
+    "json_ok": false,
+    "error": "ProviderError: Tất cả model free lỗi: 429 model=google/gemma-4-31b-it:free",
+    "seconds": 20.7
+  },
+  {
+    "task": "serway-f02",
+    "kind": "formula",
+    "page": 59,
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "ok": true,
+    "json_ok": true,
+    "latex": "\\Delta x \\equiv x_f - x_i",
+    "confidence": 0.99,
+    "needs_review": false,
+    "verify_flags": [
+      "variable_mismatch"
+    ],
+    "digits_expected": [],
+    "digits_got": [],
+    "digits_match": true,
+    "symbol_overlap": 1.0,
+    "seconds": 4.8
+  },
+  {
+    "task": "serway-f02",
+    "kind": "formula",
+    "page": 59,
+    "model": "google/gemma-4-26b-a4b-it:free",
+    "ok": false,
+    "json_ok": false,
+    "error": "ProviderError: Tất cả model free lỗi: 429 model=google/gemma-4-26b-a4b-it:free",
+    "seconds": 21.6
+  },
+  {
+    "task": "serway-f02",
+    "kind": "formula",
+    "page": 59,
+    "model": "openrouter/free",
+    "ok": true,
+    "json_ok": true,
+    "latex": "\\Delta x \\equiv x_f - x_i",
+    "confidence": 0.99,
+    "needs_review": false,
+    "verify_flags": [
+      "variable_mismatch"
+    ],
+    "digits_expected": [],
+    "digits_got": [],
+    "digits_match": true,
+    "symbol_overlap": 1.0,
+    "seconds": 7.7
+  },
+  {
+    "task": "serway-f01",
+    "kind": "formula",
+    "page": 49,
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "ok": true,
+    "json_ok": true,
+    "latex": "\\rho \\equiv \\frac{m}{V}",
+    "confidence": 0.98,
+    "needs_review": false,
+    "verify_flags": [
+      "variable_mismatch"
+    ],
+    "digits_expected": [
+      "1.1"
+    ],
+    "digits_got": [],
+    "digits_match": false,
+    "symbol_overlap": 0.833,
+    "seconds": 5.0
+  },
+  {
+    "task": "serway-f03",
+    "kind": "formula",
+    "page": 59,
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "ok": true,
+    "json_ok": true,
+    "latex": "v_{x,\\mathrm{avg}} \\equiv \\frac{\\Delta x}{\\Delta t}",
+    "confidence": 0.98,
+    "needs_review": false,
+    "verify_flags": [
+      "variable_mismatch"
+    ],
+    "digits_expected": [],
+    "digits_got": [],
+    "digits_match": true,
+    "symbol_overlap": 1.0,
+    "seconds": 5.3
+  },
+  {
+    "task": "serway-f04",
+    "kind": "formula",
+    "page": 60,
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "ok": true,
+    "json_ok": true,
+    "latex": "v_{avg} \\equiv \\frac{d}{\\Delta t}",
+    "confidence": 0.98,
+    "needs_review": false,
+    "verify_flags": [
+      "variable_mismatch"
+    ],
+    "digits_expected": [],
+    "digits_got": [],
+    "digits_match": true,
+    "symbol_overlap": 1.0,
+    "seconds": 4.4
+  },
+  {
+    "task": "serway-f05",
+    "kind": "formula",
+    "page": 62,
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "ok": true,
+    "json_ok": true,
+    "latex": "v_x \\equiv \\lim_{\\Delta t \\to 0} \\frac{\\Delta x}{\\Delta t} = \\frac{dx}{dt}",
+    "confidence": 0.98,
+    "needs_review": false,
+    "verify_flags": [
+      "variable_mismatch"
+    ],
+    "digits_expected": [
+      "0"
+    ],
+    "digits_got": [
+      "0"
+    ],
+    "digits_match": true,
+    "symbol_overlap": 1.0,
+    "seconds": 7.9
+  },
+  {
+    "task": "serway-f06",
+    "kind": "formula",
+    "page": 74,
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "ok": true,
+    "json_ok": true,
+    "latex": "v_{xf} = v_{xi} + a_x t\n\nv_{x,\\text{avg}} = \\frac{v_{xi} + v_{xf}}{2}\n\nx_f = x_i + \\frac{1}{2}(v_{xi} + v_{xf})t\n\nx_f = x_i + v_{xi} t + \\frac{1}{2} a_x t^2",
+    "confidence": 0.98,
+    "needs_review": false,
+    "verify_flags": [],
+    "digits_expected": [
+      "2",
+      "1",
+      "2",
+      "1",
+      "2",
+      "2"
+    ],
+    "digits_got": [
+      "2",
+      "1",
+      "2",
+      "1",
+      "2",
+      "2"
+    ],
+    "digits_match": true,
+    "symbol_overlap": 1.0,
+    "seconds": 19.6
+  },
+  {
+    "task": "serway-f01",
+    "kind": "formula",
+    "page": 49,
+    "model": "openrouter/free",
+    "ok": true,
+    "json_ok": true,
+    "latex": "\\rho \\equiv \\frac{m}{V}",
+    "confidence": 0.99,
+    "needs_review": false,
+    "verify_flags": [
+      "variable_mismatch"
+    ],
+    "digits_expected": [
+      "1.1"
+    ],
+    "digits_got": [],
+    "digits_match": false,
+    "symbol_overlap": 0.833,
+    "seconds": 6.1
+  },
+  {
+    "task": "serway-f03",
+    "kind": "formula",
+    "page": 59,
+    "model": "openrouter/free",
+    "ok": true,
+    "json_ok": true,
+    "latex": "v_{x,\\text{avg}} \\equiv \\frac{\\Delta x}{\\Delta t}",
+    "confidence": 0.98,
+    "needs_review": false,
+    "verify_flags": [
+      "variable_mismatch"
+    ],
+    "digits_expected": [],
+    "digits_got": [],
+    "digits_match": true,
+    "symbol_overlap": 1.0,
+    "seconds": 5.2
+  },
+  {
+    "task": "serway-f04",
+    "kind": "formula",
+    "page": 60,
+    "model": "openrouter/free",
+    "ok": true,
+    "json_ok": true,
+    "latex": "v_{avg} \\equiv \\frac{d}{\\Delta t}",
+    "confidence": 0.98,
+    "needs_review": false,
+    "verify_flags": [
+      "variable_mismatch"
+    ],
+    "digits_expected": [],
+    "digits_got": [],
+    "digits_match": true,
+    "symbol_overlap": 1.0,
+    "seconds": 4.0
+  },
+  {
+    "task": "serway-f05",
+    "kind": "formula",
+    "page": 62,
+    "model": "openrouter/free",
+    "ok": true,
+    "json_ok": true,
+    "latex": "v_x \\equiv \\lim_{\\Delta t \\to 0} \\frac{\\Delta x}{\\Delta t} = \\frac{dx}{dt}",
+    "confidence": 0.99,
+    "needs_review": false,
+    "verify_flags": [
+      "variable_mismatch"
+    ],
+    "digits_expected": [
+      "0"
+    ],
+    "digits_got": [
+      "0"
+    ],
+    "digits_match": true,
+    "symbol_overlap": 1.0,
+    "seconds": 8.5
+  },
+  {
+    "task": "serway-f06",
+    "kind": "formula",
+    "page": 74,
+    "model": "openrouter/free",
+    "ok": true,
+    "json_ok": true,
+    "latex": "$v_{xf}=v_{xi}+a_{x}t$",
+    "confidence": 0.99,
+    "needs_review": false,
+    "verify_flags": [
+      "variable_mismatch"
+    ],
+    "digits_expected": [
+      "2",
+      "1",
+      "2",
+      "1",
+      "2",
+      "2"
+    ],
+    "digits_got": [],
+    "digits_match": false,
+    "symbol_overlap": 0.6,
+    "seconds": 10.7
+  },
+  {
+    "task": "serway-f07",
+    "kind": "formula",
+    "page": 122,
+    "model": "openrouter/free",
+    "ok": true,
+    "json_ok": true,
+    "latex": "x_f = x_i + v_{xi}t \\rightarrow R = v_{xi}t_{\\text{B}} = (v_i \\cos \\theta_i)2t_{\\text{A}}",
+    "confidence": 0.95,
+    "needs_review": false,
+    "verify_flags": [
+      "digit_mismatch",
+      "variable_mismatch"
+    ],
+    "digits_expected": [
+      "2",
+      "2"
+    ],
+    "digits_got": [
+      "2"
+    ],
+    "digits_match": false,
+    "symbol_overlap": 0.733,
+    "seconds": 95.2
+  },
+  {
+    "task": "serway-f08",
+    "kind": "formula",
+    "page": 389,
+    "model": "openrouter/free",
+    "ok": true,
+    "json_ok": true,
+    "latex": "\\sum \\vec{\\tau}_{\\text{ext}} = \\frac{d\\vec{L}_{\\text{tot}}}{dt}",
+    "confidence": 0.99,
+    "needs_review": false,
+    "verify_flags": [
+      "variable_mismatch"
+    ],
+    "digits_expected": [
+      "11.13"
+    ],
+    "digits_got": [],
+    "digits_match": false,
+    "symbol_overlap": 0.9,
+    "seconds": 8.6
+  },
+  {
+    "task": "hoa-p16",
+    "kind": "page",
+    "page": 16,
+    "model": "openrouter/free",
+    "ok": true,
+    "json_ok": true,
+    "markdown_chars": 3095,
+    "markdown_head": "14\n\nkhác mà các nhà khoa học lúc bấy giờ vẫn chưa thể trả lời thoát đàng là: tại sao các electron mang điện tích âm lại không rơi vào hạt nhân nguyên tử mang điện tích dương?\n\n## 2.2.4. Sự khám phá proton và neutron trong nhân nguyên tử\n\nDấu hiệu kỳ thị XX, những khám phá mới về sự phân ra phản xạ hat nhân nguyên tử khiến các nhà khoa học dử đoán rằng hat nhân nguyên tử phải được tạo thành từ những hạt nhỏ hơn. Khi nghiên cứu tia X phát ra từ các nguyên tử khác nhau, Henry Moseley (1887–1915) đã do dự điện tích hat nhân nguyên tử. Kết quả thì vị là điện tích hat nhân của các nguyên tử khác nha",
+    "confidence": 0.95,
+    "seconds": 106.7
+  },
+  {
+    "task": "hoa-p23",
+    "kind": "page",
+    "page": 23,
+    "model": "openrouter/free",
+    "ok": true,
+    "json_ok": true,
+    "markdown_chars": 1980,
+    "markdown_head": "21\n\nChương 3\n\n# CÂU TRÚC ELECTRON TRONG NGUYÊN TỬ\n\nĐầu thế kỷ XX, khoa học đã xác nhận có sự tồn tại của nguyên tử và cấu tạo chung của nó. Các nhà khoa học cũng biết rằng hạt nhân của nguyên tử không thay đổi trong phần ứng dụng hóa học, và chính lớp vỏ của nguyên tử – tức là các electron trong nguyên tử – ảnh hưởng đến tính chất hóa học của các nguyên tố. Đặc biệt, nhiều quan sát cho thấy tính chất của các nguyên tố có biến thiên một cách tuần hoàn; cuối cùng thì thế kỷ XIX Mendeleev đã đưa ra bảng hệ thống tuần hoàn các nguyên tố theo hóa học cấu trúc của các nguyên tố. Do đó, đầu thế kỷ XX",
+    "confidence": 0.9,
+    "seconds": 42.8
+  },
+  {
+    "task": "f-scan-p50",
+    "kind": "page",
+    "page": 50,
+    "model": "openrouter/free",
+    "ok": true,
+    "json_ok": true,
+    "markdown_chars": 1173,
+    "markdown_head": "là phạm trù trung tâm, nguyên lý xuất phát của chủ nghĩa xã hội khoa học. Đó cũng là trọng điểm của cuộc đấu tranh tư tưởng lý luận trong thời đại ngày nay.\n\n## I- QUAN ĐIỂM CƠ BẢN CỦA CHỦ NGHĨA MÁC - LÊNIN VỀ GIAI CÁP CÔNG NHÂN VÀ SỬ MÊNH LỊCH SỬ CỦA GIAI CÁP CÔNG NHÂN\n\n## 1. Khái niệm và đặc điểm của giai cấp công nhân\n\na) Khái niệm giai cấp công nhân\n\nC. Mác và Ph. Ảngghen đã sử dụng nhiều thuật ngữ khác nhau để chỉ giai cấp công nhân như giai cấp vô sản; giai cấp vô sản hiện đại; giai cấp công nhân hiện đại; giai cấp công nhân đại công nghiệp... Đó là những cùm từ đồng nghĩa đề chỉ giai cấ",
+    "confidence": 0.0,
+    "seconds": 42.0
+  },
+  {
+    "task": "f-hand-p133",
+    "kind": "page",
+    "page": 133,
+    "model": "openrouter/free",
+    "ok": true,
+    "json_ok": true,
+    "markdown_chars": 281,
+    "markdown_head": "- Đơn chủ là nhận dạng cái +1\n- Qỹ lực E về ND\n- Tệ độ là\nQuy tắc C - L\n- Qỹ lực : E về ND\n- Chế độ XH : Chế độ được chế\n- TC & QL : Nguyên tố đan, chẽ\nchẽ\ntại tại H can\n1. Đơn chủ\nĐơn là chủ\nlàm chẽ\nThế chế CT : 1 C4 X H I\n- chẽ ổ đan chẽ , chửn phả\nlà đầy tở , tở là nở C cho\ndào",
+    "confidence": 0.0,
+    "seconds": 67.1
+  },
+  {
+    "task": "serway-f07",
+    "kind": "formula",
+    "page": 122,
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "ok": true,
+    "json_ok": true,
+    "latex": "x_f = x_i + v_{xi}t \\rightarrow R = v_{xi}t_{\\text{B}} = (v_i \\cos \\theta_i)2t_{\\text{A}}\n= (v_i \\cos \\theta_i) \\frac{2v_i \\sin \\theta_i}{g} = \\frac{2...}{g}",
+    "confidence": 0.7,
+    "needs_review": true,
+    "verify_flags": [
+      "variable_mismatch"
+    ],
+    "digits_expected": [
+      "2",
+      "2"
+    ],
+    "digits_got": [
+      "2",
+      "2",
+      "2"
+    ],
+    "digits_match": false,
+    "symbol_overlap": 0.933,
+    "seconds": 153.5
+  },
+  {
+    "task": "serway-f08",
+    "kind": "formula",
+    "page": 389,
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "ok": true,
+    "json_ok": true,
+    "latex": "\\sum \\vec{\\tau}_{\\text{ext}} = \\frac{d\\vec{L}_{\\text{tot}}}{dt}",
+    "confidence": 0.98,
+    "needs_review": false,
+    "verify_flags": [
+      "variable_mismatch"
+    ],
+    "digits_expected": [
+      "11.13"
+    ],
+    "digits_got": [],
+    "digits_match": false,
+    "symbol_overlap": 0.9,
+    "seconds": 5.2
+  },
+  {
+    "task": "hoa-p16",
+    "kind": "page",
+    "page": 16,
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "ok": true,
+    "json_ok": true,
+    "markdown_chars": 2965,
+    "markdown_head": "14\n\nkhác mà các nhà khoa học lúc bấy giờ vẫn chưa thể trả lời thoát đàng là: tại sao các electron mang điện tích âm lại không rơi vào hạt nhân nguyên tử mang điện tích dương?\n\n## 2.2.4. Sự khám phá proton và neutron trong nhân nguyên tử\n\nĐầu thế kỷ XX, những khám phá mới về sự phân ra phản xạ hat nhân nguyên tử khiến các nhà khoa học dự đoán rằng hat nhân nguyên tử phải được tạo thành từ những hạt nhỏ hơn. Khi nghiên cứu tia X phát ra từ các nguyên tử khác nhau, Henry Moseley (1887–1915) đã đưa được chỉ số hat nhân nguyên tử. Kết quả thì vị là điện tích hat nhân của các nguyên tử khác nhau các",
+    "confidence": null,
+    "seconds": 26.9
+  },
+  {
+    "task": "hoa-p23",
+    "kind": "page",
+    "page": 23,
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "ok": true,
+    "json_ok": true,
+    "markdown_chars": 2366,
+    "markdown_head": "21\n\nChương 3\n\n# CÂU TRÚC ELECTRON TRONG NGUYÊN TỬ\n\nĐầu thế kỷ XX, khoa học đã xác nhận có sự tồn tại của nguyên tử và cấu tạo chung của nó. Các nhà khoa học cũng biết rằng hạt nhân của nguyên tử không thay đổi trong phần ứng dụng học, và chính lực vô cùng nguyên tử - tức là các electron trong nguyên tử - ảnh hưởng đến tính chất hóa học của các nguyên tố. Đặc biệt, nhiều quan sát cho thấy tính chất của các nguyên tố biến thiên một cách tuần hoàn; cuối cùng thì thế XIX Mendeleev đã đưa ra bảng hệ thống tuần hoàn các nguyên tố theo hoá học nhưng chưa giải thích được nguyên nhân của sự tuần hoàn đ",
+    "confidence": 0.9,
+    "seconds": 83.4
+  },
+  {
+    "task": "f-scan-p50",
+    "kind": "page",
+    "page": 50,
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "ok": true,
+    "json_ok": true,
+    "markdown_chars": 1173,
+    "markdown_head": "là phâm trù trung tâm, người lý xuất phát của chủ nghĩa xã hội khoa học. Đó cũng là trong điểm của cuộc đấu tranh tư tưởng lý luận trong thời đại ngày nay.\n\n# I- QUAN ĐIỂM CỐ BẢN CỦA CHỦ NGHĨA MÁC - LÊNIN VỀ GIAI CẤP CÔNG NHÂN VÀ SỰ MẠNH LỊCH SỬ CỦA GIAI CẤP CÔNG NHÂN\n\n## 1. Khái niệm và đặc điểm của giai cấp công nhân\n\n### a) Khái niệm giai cấp công nhân\n\nC. Mác và Ph. Ăngghen đã sử dụng nhiều thuật ngữ khác nhau để chỉ giai cấp công nhân như giai cấp vô sản; giai cấp vô sản hiện đại; giai cấp công nhân hiện đại; giai cấp công nhân đại công nghiệp... Đó là những cum từ đồng nghĩa để chỉ giai ",
+    "confidence": 0.95,
+    "seconds": 21.6
+  },
+  {
+    "task": "f-hand-p133",
+    "kind": "page",
+    "page": 133,
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "ok": true,
+    "json_ok": true,
+    "markdown_chars": 307,
+    "markdown_head": "- Đơn chủ' là nhánh dẫn câu -mệnh\n- Q.ý lệch E về NP\n- T.q.do là\n\no uen ctei C - L\n- o.ý lệch ' E về NP\n- chế' cts xH: chế cts đảo chủ\n- T C & Q L: Nguyên tố dẫn chủ?\n\ntci tq' Hcon\n1. P.dns chủ\n\nP.dns lệch chủ?\nLệnh chủ\n\nThể chủ' CT: 1 CQ xH S\n- chế cts dẫn chủ, chính phrases\nlà thể tq', đó là nên C o\nđoạn",
+    "confidence": 0.75,
+    "seconds": 34.9
+  }
+]

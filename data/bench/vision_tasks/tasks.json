@@ -1,0 +1,166 @@
+[
+  {
+    "id": "serway-f01",
+    "kind": "formula",
+    "book": "serway-9",
+    "page": 49,
+    "eq_id": "serway-9:p49:e006",
+    "expected_latex": "\\rho \\equiv \\frac{m}{V} \\quad (1.1)",
+    "bbox": [
+      328.5,
+      634.7429809570312,
+      576.0,
+      690.4598999023438
+    ],
+    "image": "data\\bench\\vision_tasks\\serway-f01.jpg",
+    "bytes": 13510
+  },
+  {
+    "id": "serway-f02",
+    "kind": "formula",
+    "book": "serway-9",
+    "page": 59,
+    "eq_id": "serway-9:p59:e001",
+    "expected_latex": "\\Delta x \\equiv x_f - x_i",
+    "bbox": [
+      214.10000610351562,
+      108.7598876953125,
+      293.0,
+      158.1556854248047
+    ],
+    "image": "data\\bench\\vision_tasks\\serway-f02.jpg",
+    "bytes": 17986
+  },
+  {
+    "id": "serway-f03",
+    "kind": "formula",
+    "book": "serway-9",
+    "page": 59,
+    "eq_id": "serway-9:p59:e003",
+    "expected_latex": "v_{x,\\mathrm{avg}} \\equiv \\frac{\\Delta x}{\\Delta t}",
+    "bbox": [
+      216.29998779296875,
+      638.7598876953125,
+      290.79998779296875,
+      731.5398559570312
+    ],
+    "image": "data\\bench\\vision_tasks\\serway-f03.jpg",
+    "bytes": 22859
+  },
+  {
+    "id": "serway-f04",
+    "kind": "formula",
+    "book": "serway-9",
+    "page": 60,
+    "eq_id": "serway-9:p60:e001",
+    "expected_latex": "v_{\\mathrm{avg}} \\equiv \\frac{d}{\\Delta t}",
+    "bbox": [
+      323.8699951171875,
+      300.7598876953125,
+      393.3699951171875,
+      394.5398864746094
+    ],
+    "image": "data\\bench\\vision_tasks\\serway-f04.jpg",
+    "bytes": 24144
+  },
+  {
+    "id": "serway-f05",
+    "kind": "formula",
+    "book": "serway-9",
+    "page": 62,
+    "eq_id": "serway-9:p62:e001",
+    "expected_latex": "v_x \\equiv \\lim_{\\Delta t \\to 0} \\frac{\\Delta x}{\\Delta t} = \\frac{dx}{dt}",
+    "bbox": [
+      301.5,
+      337.739990234375,
+      415.5,
+      420.5199890136719
+    ],
+    "image": "data\\bench\\vision_tasks\\serway-f05.jpg",
+    "bytes": 33556
+  },
+  {
+    "id": "serway-f06",
+    "kind": "formula",
+    "book": "serway-9",
+    "page": 74,
+    "eq_id": "serway-9:p74:e002",
+    "expected_latex": "v_{xf} = v_{xi} + a_x t;\\ v_{x,\\mathrm{avg}} = \\frac{v_{xi}+v_{xf}}{2};\\ x_f = x_i + \\frac{1}{2}(v_{xi}+v_{xf})t;\\ x_f = x_i + v_{xi}t + \\frac{1}{2}a_x t^2",
+    "bbox": [
+      112.71049499511719,
+      374.3019104003906,
+      207.7165069580078,
+      469.8931884765625
+    ],
+    "image": "data\\bench\\vision_tasks\\serway-f06.jpg",
+    "bytes": 20091
+  },
+  {
+    "id": "serway-f07",
+    "kind": "formula",
+    "book": "serway-9",
+    "page": 122,
+    "eq_id": "serway-9:p122:e005",
+    "expected_latex": "x_f = x_i + v_{xi}t \\to R = v_{xi} t_B = (v_i \\cos\\theta_i) 2 t_A = (v_i \\cos\\theta_i)\\frac{2 v_i \\sin\\theta_i}{g}",
+    "bbox": [
+      245.67068481445312,
+      268.22088623046875,
+      445.3656005859375,
+      397.07379150390625
+    ],
+    "image": "data\\bench\\vision_tasks\\serway-f07.jpg",
+    "bytes": 62110
+  },
+  {
+    "id": "serway-f08",
+    "kind": "formula",
+    "book": "serway-9",
+    "page": 389,
+    "eq_id": "serway-9:p389:e014",
+    "expected_latex": "\\sum \\vec{\\tau}_{\\mathrm{ext}} = \\frac{d\\vec{L}_{\\mathrm{tot}}}{dt} \\quad (11.13)",
+    "bbox": [
+      69.5,
+      410.1831359863281,
+      313.7501525878906,
+      500.663330078125
+    ],
+    "image": "data\\bench\\vision_tasks\\serway-f08.jpg",
+    "bytes": 47895
+  },
+  {
+    "id": "hoa-p16",
+    "kind": "page",
+    "book": "hoa-dai-cuong-1",
+    "page": 16,
+    "image": "data\\bench\\vision_tasks\\hoa-p16.jpg",
+    "bytes": 232865,
+    "expected_latex": null
+  },
+  {
+    "id": "hoa-p23",
+    "kind": "page",
+    "book": "hoa-dai-cuong-1",
+    "page": 23,
+    "image": "data\\bench\\vision_tasks\\hoa-p23.jpg",
+    "bytes": 205246,
+    "expected_latex": null
+  },
+  {
+    "id": "f-scan-p50",
+    "kind": "page",
+    "book": "cnxhkh",
+    "page": 50,
+    "image": "data\\bench\\vision_tasks\\f-scan-p50.jpg",
+    "bytes": 160133,
+    "expected_latex": null
+  },
+  {
+    "id": "f-hand-p133",
+    "kind": "page",
+    "book": "cnxhkh",
+    "page": 133,
+    "image": "data\\bench\\vision_tasks\\f-hand-p133.jpg",
+    "bytes": 116001,
+    "expected_latex": null
+  }
+]

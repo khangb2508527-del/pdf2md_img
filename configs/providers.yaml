@@ -29,17 +29,24 @@ providers:
     max_attempts_per_model: 1
     trust_rate_headers: false
     models:
-      # Ứng viên tại 2026-12-11. Chỉ dùng sau khi catalog xác nhận còn sống.
+      # P1 bench thật 2026-12-18 (data/bench/vision-20261218.json/.md):
+      #   nvidia/nemotron-3.5-super-vl:free  12/12 JSON, nhanh trên crop Serway
+      #   openrouter/free                    12/12 JSON, chậm hơn trên ảnh trang lớn
+      #   google/gemma-4-31b-it:free         429 ngay (loại)
+      #   google/gemma-4-26b-a4b-it:free     429 ngay (loại)
+      # Chỉ model trong allowlist mới được gate cho phép.
       vision_preferred:
         - "nvidia/nemotron-3.5-super-vl:free"
-        - "google/gemma-4-31b-it:free"
-        - "google/gemma-4-26b-a4b-it:free"
         - "openrouter/free"
       text_preferred:
         - "openrouter/free"
-      # Điền sau `kb bench`; để trống = dùng mọi model free hợp lệ từ catalog.
-      vision_allowlist: []
-      text_allowlist: []
+        - "nvidia/nemotron-3.5-super-vl:free"
+      vision_allowlist:
+        - "nvidia/nemotron-3.5-super-vl:free"
+        - "openrouter/free"
+      text_allowlist:
+        - "openrouter/free"
+        - "nvidia/nemotron-3.5-super-vl:free"
     vision_fallback: []
     text_fallback: []
 

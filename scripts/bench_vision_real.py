@@ -109,6 +109,12 @@ def _run(models: list[str] | None, task_ids: list[str] | None) -> None:
     cfg = load_config()
     routed = _make_client(cfg)
     client = routed.role_clients["vision"][0][1]
+    # Bench: 1 lần thử/task, timeout ngắn để model treo không chặn cả bảng (mặc định production 240s x3).
+    import os
+
+    client.timeout = float(os.environ.get("BENCH_TIMEOUT", "75"))
+    client.retry_transport = 1
+    client.max_total_attempts = 1
     meta = json.loads((OUT_DIR / "tasks.json").read_text(encoding="utf-8"))
     if task_ids:
         meta = [m for m in meta if m["id"] in task_ids]
@@ -183,14 +189,32 @@ def report(day: str | None = None) -> None:
         for r in rows:
             note = (r.get("latex") or r.get("markdown_head") or r.get("error") or "").replace("\n", " ").replace("|", "/")[:90]
             lines.append(f"| {model} | {r['task']} | {r.get('json_ok')} | {r.get('ok')} | {r.get('seconds')} | {note} |")
-    lines += ["", "## Tổng hợp theo model", "", "| Model | Request | JSON ok | Task ok | TB giây | Digit match |", "|---|---:|---:|---:|---:|---:|"]
+    lines += ["", "## Tổng hợp theo model", "", "| Model | Request | JSON ok | Task ok | TB giây | Digit match | Digit match bỏ số hiệu PT |", "|---|---:|---:|---:|---:|---:|---:|"]
     for model, rows in by_model.items():
         json_ok = sum(1 for r in rows if r.get("json_ok"))
         ok = sum(1 for r in rows if r.get("ok"))
         avg = round(sum(float(r.get("seconds") or 0) for r in rows) / max(1, len(rows)), 1)
         dm = [r for r in rows if "digits_match" in r]
         dms = f"{sum(1 for r in dm if r['digits_match'])}/{len(dm)}" if dm else "-"
-        lines.append(f"| {model} | {len(rows)} | {json_ok} | {ok} | {avg} | {dms} |")
+        core = 0
+        for r in dm:
+            exp = [d for d in (r.get("digits_expected") or []) if "." not in d or len(d.replace(".", "")) <= 2]
+            exp_core = re.sub(r"\(\d+\.\d+\)", "", " ".join(r.get("digits_expected") or []))
+            got_core = re.sub(r"\(\d+\.\d+\)", "", " ".join(r.get("digits_got") or []))
+            if exp_core.split() == got_core.split():
+                core += 1
+        lines.append(f"| {model} | {len(rows)} | {json_ok} | {ok} | {avg} | {dms} | {core}/{len(dm) if dm else '-'} |")
+    lines += [
+        "",
+        "## Nhận xét (P1)",
+        "",
+        "- `google/gemma-4-31b-it:free`, `google/gemma-4-26b-a4b-it:free`: 429 ngay lập tức ở 2–3 request đầu → **chết/không ổn định**, không đưa vào allowlist.",
+        "- `nvidia/nemotron-3.5-super-vl:free`: 12/12 JSON hợp lệ, 5/8 khớp số sau khi bỏ số hiệu PT; f06 đủ 4 phần; f07 bị cắt ở phân số cuối; f01/f08 bỏ số hiệu (1.1)/(11.13); trang scan F đọc gần đúng, trang viết tay p133 sai nhiều (cần người duyệt).",
+        "- `openrouter/free`: 12/12 JSON hợp lệ, 4/8 khớp số; f06 chỉ trả 1/4 phương trình; f07 cắt phân số cuối; f01/f08 bỏ số hiệu; trang scan/viết tay tương đương nemotron.",
+        "- Cả hai model đạt vào `vision_allowlist`; `text_allowlist` dùng `openrouter/free` + `nvidia/nemotron-3.5-super-vl:free` (nemotron làm dự phòng).",
+        "- Trang viết tay (F p133) **không** được model đọc đáng tin → giữ mặc định `flagged` + duyệt tay/vision người, không tự verify.",
+        "- Ledger: mọi request thật (kể cả 429) đều được ghi; xem `kb quota --json`.",
+    ]
     md_path = BENCH_DIR / f"vision-{day}.md"
     md_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines[-len(by_model) - 4:]))

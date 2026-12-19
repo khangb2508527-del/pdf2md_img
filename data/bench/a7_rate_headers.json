@@ -1,0 +1,58 @@
+{
+  "artifact": "a7_rate_headers",
+  "generated_at": "2026-12-19T02:07:01.076464+00:00",
+  "a7_probe_ledger": [
+    {
+      "id": 36,
+      "ts": 1797569738.1755817,
+      "day": "2026-12-18",
+      "model": "openrouter/free",
+      "role": "chat",
+      "stage": "a7_probe",
+      "ok": 1,
+      "http_status": 200,
+      "request_sent": 1,
+      "cost": 0.0
+    }
+  ],
+  "chat_response_header_keys": [
+    "access-control-allow-origin",
+    "access-control-expose-headers",
+    "alt-svc",
+    "cf-cache-status",
+    "cf-ray",
+    "connection",
+    "content-encoding",
+    "content-type",
+    "date",
+    "permissions-policy",
+    "referrer-policy",
+    "server",
+    "set-cookie",
+    "strict-transport-security",
+    "transfer-encoding",
+    "vary",
+    "via",
+    "x-content-type-options",
+    "x-generation-id",
+    "x-openrouter-release"
+  ],
+  "chat_has_x_ratelimit_headers": false,
+  "trust_rate_headers": false,
+  "rate_headers_log_rows": 578,
+  "rows_with_x_ratelimit": 71,
+  "x_ratelimit_rows_models": [
+    {
+      "model": "test/vision:free",
+      "task": "text",
+      "n": 71
+    }
+  ],
+  "ledger_used_2026_12_18": 34,
+  "secret_scan": {
+    "sk-or-": false,
+    "authorization": false,
+    "bearer": false,
+    "api_key": false
+  }
+}
