@@ -31,6 +31,8 @@ Ràng buộc: máy yếu, ~1000 request/ngày (OpenRouter free), đổi được
 
 ## 3. Các hạng mục (theo thứ tự làm)
 
+Bản thiết kế chi tiết, chuỗi PR và nghiệm thu của từng hạng mục: [`docs/design/`](design/README.md).
+
 ### W0 — Vệ sinh repo (làm ngay)
 - Xóa nhánh đã gộp; giữ tag `archive/*`. Bật branch protection cho `main` (bắt buộc CI xanh).
 - `.gitignore` chặn `*.egg-info`; `.gitattributes` đã chuẩn LF.
