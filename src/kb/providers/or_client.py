@@ -103,13 +103,19 @@ def extract_json(text: str) -> Any:
     except json.JSONDecodeError:
         pass
     decoder = json.JSONDecoder()
+    first = True
     for idx, ch in enumerate(cleaned):
         if ch not in "{[":
             continue
         try:
             value, _ = decoder.raw_decode(cleaned[idx:])
             return value
-        except json.JSONDecodeError:
+        except json.JSONDecodeError as exc:
+            # Opener đầu tiên hỏng ngay gần cuối chuỗi = output bị cắt cụt (hết max_tokens).
+            # Cứu một object con ở giữa sẽ trả kết quả thiếu mà không báo lỗi.
+            if first and (exc.msg.startswith("Unterminated") or exc.pos >= len(cleaned[idx:])):
+                raise ValueError("JSON bị cắt cụt (output chưa đầy đủ)") from exc
+            first = False
             continue
     raise ValueError("Không tìm thấy JSON hợp lệ trong output")
 
@@ -236,6 +242,12 @@ class ORFreeClient:
         # Tổng số lần thử trên MỌI model cho một lệnh gọi (429 theo phút).
         self.max_total_attempts = int(self.cfg.get("max_total_attempts", 6) or 6)
         self.trust_rate_headers = bool(self.cfg.get("trust_rate_headers", False))
+        # Retry-After quá dài (vd. 3600 s) không được làm lệnh CLI ngủ hàng giờ.
+        self.max_retry_after = float(self.cfg.get("max_retry_after_sec", 60) or 60)
+        # Tuỳ chọn định tuyến OpenRouter, vd. {"data_collection": "deny"} để không gửi ảnh trang sách
+        # tới nhà cung cấp lưu/huấn luyện trên prompt. Mặc định: không gửi (giữ hành vi cũ).
+        prefs = self.cfg.get("provider_preferences")
+        self.provider_preferences = dict(prefs) if isinstance(prefs, dict) and prefs else None
         self._rate_header_logged = 0
         self.http_client = http_client
         self.sleep_fn = sleep_fn
@@ -292,7 +304,10 @@ class ORFreeClient:
         cache_extra: dict[str, Any] | None = None,
         stage: str | None = None,
         ttl: int | float | None = None,
+        accept: Callable[[str], Any] | None = None,
     ) -> ChatResult:
+        """``accept(text)`` kiểm tra output (ném lỗi nếu không hợp lệ). Output không đạt KHÔNG được
+        ghi cache và chuyển sang model kế tiếp, tránh cache giữ mãi một phản hồi hỏng."""
         candidates = [model] if model else [m.id for m in self.models_for(task)]
         last_error: Exception | None = None
         skipped_for_budget = False
@@ -326,6 +341,8 @@ class ORFreeClient:
             }
             if max_tokens is not None:
                 payload["max_tokens"] = int(max_tokens)
+            if self.provider_preferences:
+                payload["provider"] = self.provider_preferences
             if json_mode and ("response_format" in info.supported_parameters or "structured_outputs" in info.supported_parameters):
                 payload["response_format"] = {"type": "json_object"}
 
@@ -370,6 +387,21 @@ class ORFreeClient:
                         last_error = ProviderError("Response không có choices")
                         break
                     content = (choices[0].get("message") or {}).get("content") or ""
+                    if isinstance(content, list):  # một số nhà cung cấp trả danh sách phần
+                        content = "".join(str(p.get("text", "")) if isinstance(p, dict) else str(p) for p in content)
+                    bad_reason = None
+                    if choices[0].get("finish_reason") == "length":
+                        bad_reason = "truncated"
+                    elif accept is not None:
+                        try:
+                            accept(content)
+                        except Exception as exc:  # noqa: BLE001 - output không đạt kiểm tra
+                            bad_reason = f"invalid_output: {type(exc).__name__}"
+                    if bad_reason:
+                        self.ledger.record(model=model_id, role=task, ok=False, http_status=status,
+                                           error_code=bad_reason.split(":")[0], stage=stage)
+                        last_error = ProviderError(f"Output {bad_reason} (model={model_id})")
+                        break
                     result = ChatResult(
                         text=content,
                         model=str(data.get("model") or model_id),
@@ -405,6 +437,8 @@ class ORFreeClient:
                     last_error = RateLimited(f"429 model={model_id}")
                     retry_after = resp.headers.get("Retry-After")
                     wait = float(retry_after) if retry_after and retry_after.replace(".", "", 1).isdigit() else min(2 ** attempt, 30)
+                    if wait > self.max_retry_after:
+                        raise RateLimited(f"429: Retry-After {wait:.0f}s vượt trần {self.max_retry_after:.0f}s; chạy lại sau")
                     if total_attempts < self.max_total_attempts:
                         self.sleep_fn(wait)
                         continue
@@ -446,13 +480,15 @@ class ORFreeClient:
         if system:
             messages.append({"role": "system", "content": system})
         messages.append({"role": "user", "content": content})
-        result = self.chat(messages, task="vision", json_mode=True, **kwargs)
-        value = extract_json(result.text)
-        if schema is not None:
-            import jsonschema
+        def _accept(text: str) -> None:
+            parsed = extract_json(text)
+            if schema is not None:
+                import jsonschema
 
-            jsonschema.validate(instance=value, schema=schema)
-        return value
+                jsonschema.validate(instance=parsed, schema=schema)
+
+        result = self.chat(messages, task="vision", json_mode=True, accept=_accept, **kwargs)
+        return extract_json(result.text)
 
     # -------------------------------------------------------------- key info
     def _log_rate_headers(self, headers: dict[str, Any], *, task: str, model_id: str) -> None:
