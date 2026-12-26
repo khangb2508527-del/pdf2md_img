@@ -53,7 +53,7 @@ class OpenAICompatClient:
         if not self.base_url:
             raise ConfigError(f"provider {name}: thiếu base_url")
         self.timeout = float(self.cfg.get("timeout_sec", 120))
-        self.retry_transport = int(self.cfg.get("retry_transport", 3) or 3)
+        self.retry_transport = max(1, int(self.cfg.get("max_attempts_per_model", self.cfg.get("retry_transport", 2))))
         self.sleep_fn = sleep_fn
         self.root = Path(root) if root else Path(".")
         self.http_client = http_client or httpx.Client(timeout=self.timeout)
@@ -147,9 +147,6 @@ class OpenAICompatClient:
                     )
                     return cached
                 self.cache.delete(ck)
-        slot = self.ledger.reserve_slot(provider=self.name, model=model_id, role=task, stage=stage)
-        if slot is None:
-            raise QuotaExhausted(f"provider {self.name}: hết hạn mức ngày")
         payload: dict[str, Any] = {
             "model": model_id,
             "messages": messages,
@@ -159,58 +156,59 @@ class OpenAICompatClient:
             payload["max_tokens"] = int(max_tokens)
         if json_mode:
             payload["response_format"] = {"type": "json_object"}
-        sent = False
-        finished = False
-        try:
-            for attempt in range(1, max(1, self.retry_transport) + 1):
-                try:
-                    resp = self._post("/chat/completions", payload)
-                    sent = True
-                except httpx.HTTPError as exc:
-                    raise ProviderError(f"provider {self.name}: lỗi mạng {exc}") from exc
+        # Validate credentials before reserving an attempt. A reservation is
+        # finalized once per real HTTP request, including every retry.
+        self._api_key()
+        for attempt in range(1, self.retry_transport + 1):
+            slot = self.ledger.reserve_slot(provider=self.name, model=model_id, role=task, stage=stage)
+            if slot is None:
+                raise QuotaExhausted(f"provider {self.name}: hết hạn mức ngày")
+            status = None
+            try:
+                resp = self._post("/chat/completions", payload)
                 status = int(getattr(resp, "status_code", 200))
-                if status in (401, 402, 403):
-                    raise FatalProviderError(f"provider {self.name}: HTTP {status}")
-                if status == 429:
-                    if attempt < self.retry_transport:
-                        self.sleep_fn(min(2 ** attempt, 30))
-                        continue
-                    raise RateLimited(f"provider {self.name}: 429")
-                if status >= 500:
-                    if attempt < self.retry_transport:
-                        self.sleep_fn(min(2 ** attempt, 30))
-                        continue
-                    raise ProviderError(f"provider {self.name}: HTTP {status}")
                 if status >= 400:
+                    self.ledger.finish_slot(slot, ok=False, http_status=status, error_code=f"http_{status}")
+                    if status in (401, 402, 403):
+                        raise FatalProviderError(f"provider {self.name}: HTTP {status}")
+                    if status == 429 or status >= 500:
+                        if attempt < self.retry_transport:
+                            self.sleep_fn(min(2 ** attempt, 30))
+                            continue
+                        error = RateLimited if status == 429 else ProviderError
+                        raise error(f"provider {self.name}: HTTP {status}")
                     raise FatalProviderError(f"provider {self.name}: HTTP {status}")
                 body = resp.json()
-                choice = (body.get("choices") or [{}])[0]
+                choices = body.get("choices") or []
+                choice = choices[0] if choices else {}
                 text = str((choice.get("message") or {}).get("content") or "")
-                result = ChatResult(
-                    text=text,
-                    model=str(body.get("model") or model_id),
-                    usage=body.get("usage") or {},
-                    raw=body,
-                )
-                if validator is not None and not _is_valid(validator, text):
+                if (not choices or choice.get("finish_reason") == "length"
+                        or (validator is not None and not _is_valid(validator, text))):
                     self.ledger.finish_slot(slot, ok=False, http_status=status, error_code="bad_output")
-                    finished = True
                     raise ProviderError(f"provider {self.name}: output không hợp lệ")
+                usage = body.get("usage") or {}
+                result = ChatResult(text=text, model=str(body.get("model") or model_id), usage=usage, raw=body)
                 self.ledger.finish_slot(
-                    slot,
-                    ok=True,
-                    http_status=status,
-                    tokens_in=int((body.get("usage") or {}).get("prompt_tokens") or 0),
-                    tokens_out=int((body.get("usage") or {}).get("completion_tokens") or 0),
+                    slot, ok=True, http_status=status,
+                    tokens_in=int(usage.get("prompt_tokens") or 0),
+                    tokens_out=int(usage.get("completion_tokens") or 0),
                 )
-                finished = True
                 if self.cache is not None:
                     self.cache.put(ck, result.to_dict(), ttl=ttl)
                 return result
-            raise ProviderError(f"provider {self.name}: không có phản hồi")
-        finally:
-            if not finished:
-                self.ledger.finish_slot(slot, sent=sent)
+            except ConfigError:
+                self.ledger.finish_slot(slot, sent=False)
+                raise
+            except httpx.HTTPError as exc:
+                self.ledger.finish_slot(slot, ok=False, error_code=type(exc).__name__)
+                if attempt < self.retry_transport:
+                    self.sleep_fn(min(2 ** attempt, 30))
+                    continue
+                raise ProviderError(f"provider {self.name}: lỗi mạng {type(exc).__name__}") from exc
+            finally:
+                self.ledger.finish_slot(slot, ok=False, http_status=status, error_code="unexpected_error")
+
+        raise ProviderError(f"provider {self.name}: không có phản hồi")
 
     def vision_json(
         self,
@@ -236,6 +234,7 @@ class OpenAICompatClient:
         model_id = model or _first_model(self.cfg.get("models"))
         if not model_id:
             raise ProviderError(f"provider {self.name}: không có model embed")
+        self._api_key()
         slot = self.ledger.reserve_slot(provider=self.name, model=model_id, role="embed")
         if slot is None:
             raise QuotaExhausted(f"provider {self.name}: hết hạn mức ngày")
@@ -247,9 +246,11 @@ class OpenAICompatClient:
             rows = sorted(body.get("data") or [], key=lambda r: int(r.get("index") or 0))
             self.ledger.finish_slot(slot, ok=True, http_status=int(resp.status_code))
             return [list(row.get("embedding") or []) for row in rows]
-        except Exception:
+        except ConfigError:
             self.ledger.finish_slot(slot, sent=False)
             raise
+        finally:
+            self.ledger.finish_slot(slot, ok=False, error_code="embedding_failed")
 
 
 __all__ = ["OpenAICompatClient", "json"]

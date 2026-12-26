@@ -260,7 +260,7 @@ class ORFreeClient:
         self.base_url = str(self.cfg.get("base_url") or DEFAULT_BASE_URL).rstrip("/")
         self.timeout = float(self.cfg.get("timeout_sec", 240))
         self.rpm = float(self.cfg.get("requests_per_minute", 10) or 10)
-        self.retry_transport = int(self.cfg.get("retry_transport", 3) or 3)
+        self.retry_transport = max(1, int(self.cfg.get("max_attempts_per_model", self.cfg.get("retry_transport", 2))))
         # Tổng số lần thử trên MỌI model cho một lệnh gọi (429 theo phút).
         self.max_total_attempts = int(self.cfg.get("max_total_attempts", 6) or 6)
         self.trust_rate_headers = bool(self.cfg.get("trust_rate_headers", False))
@@ -356,10 +356,6 @@ class ORFreeClient:
                         self.ledger.record(model=model_id, role=task, cache_hit=True, stage=stage)
                         return cached
                     self.cache.delete(ck)  # entry hỏng từ lần trước: bỏ để gọi lại
-            if not self.ledger.can_spend():
-                skipped_for_budget = True
-                break
-
             payload: dict[str, Any] = {
                 "model": model_id,
                 "messages": messages,
@@ -373,121 +369,126 @@ class ORFreeClient:
                 payload["response_format"] = {"type": "json_object"}
 
             for attempt in range(1, self.retry_transport + 1):
-                if total_attempts > 0 and not self.ledger.can_spend():
-                    # Mỗi lần retry cũng tốn 1 request: kiểm tra lại ngân sách trước khi gửi.
-                    skipped_for_budget = True
-                    break
                 if total_attempts >= self.max_total_attempts:
                     raise ProviderError(
                         f"Đã thử {total_attempts} lượt trên mọi model; dừng để tiết kiệm hạn mức"
                     ) from last_error
+                slot = self.ledger.reserve_slot(model=model_id, role=task, stage=stage)
+                if slot is None:
+                    skipped_for_budget = True
+                    break
                 total_attempts += 1
                 try:
-                    resp = self._post(payload)
-                except (httpx.TimeoutException, httpx.TransportError) as exc:
-                    self.ledger.record(model=model_id, role=task, ok=False, error_code=type(exc).__name__, stage=stage)
-                    last_error = exc
-                    if attempt < self.retry_transport:
-                        self.sleep_fn(min(2 ** (attempt - 1), 10))
-                        continue
-                    break
-
-                status = int(resp.status_code)
-                self._apply_rate_headers(resp, task=task, model_id=model_id)
-                if status == 200:
                     try:
-                        data = resp.json()
-                    except Exception as exc:  # noqa: BLE001
-                        self.ledger.record(model=model_id, role=task, ok=False, http_status=status,
-                                           error_code="bad_json_response", stage=stage)
+                        resp = self._post(payload)
+                    except (httpx.TimeoutException, httpx.TransportError) as exc:
+                        self.ledger.finish_slot(slot, ok=False, error_code=type(exc).__name__)
                         last_error = exc
+                        if attempt < self.retry_transport:
+                            self.sleep_fn(min(2 ** (attempt - 1), 10))
+                            continue
                         break
-                    usage = data.get("usage") or {}
-                    cost = usage.get("cost", data.get("cost", 0))
-                    try:
-                        self.gate.assert_zero_cost(cost, model_id)
-                    except ModelRejected as exc:
-                        self.ledger.record(model=model_id, role=task, ok=False, http_status=status,
-                                           cost=float(cost or 0), error_code="nonzero_cost", stage=stage)
-                        raise FatalProviderError(str(exc)) from exc
-                    choices = data.get("choices") or []
-                    if not choices:
-                        self.ledger.record(model=model_id, role=task, ok=False, http_status=status,
-                                           error_code="no_choices", stage=stage)
-                        last_error = ProviderError("Response không có choices")
-                        break
-                    content = (choices[0].get("message") or {}).get("content") or ""
-                    if isinstance(content, list):  # một số nhà cung cấp trả danh sách phần
-                        content = "".join(str(p.get("text", "")) if isinstance(p, dict) else str(p) for p in content)
-                    bad_reason = None
-                    if choices[0].get("finish_reason") == "length":
-                        bad_reason = "truncated"
-                    elif accept is not None:
-                        try:
-                            accept(content)
-                        except Exception as exc:  # noqa: BLE001 - output không đạt kiểm tra
-                            bad_reason = f"invalid_output: {type(exc).__name__}"
-                    if bad_reason:
-                        self.ledger.record(model=model_id, role=task, ok=False, http_status=status,
-                                           error_code=bad_reason.split(":")[0], stage=stage)
-                        last_error = ProviderError(f"Output {bad_reason} (model={model_id})")
-                        break
-                    result = ChatResult(
-                        text=content,
-                        model=str(data.get("model") or model_id),
-                        usage=usage if isinstance(usage, dict) else {},
-                        raw=data,
-                    )
-                    self.ledger.record(
-                        model=model_id, role=task, ok=True, http_status=status,
-                        tokens_in=int(usage.get("prompt_tokens") or 0) if isinstance(usage, dict) else 0,
-                        tokens_out=int(usage.get("completion_tokens") or 0) if isinstance(usage, dict) else 0,
-                        stage=stage,
-                    )
-                    if self.cache is not None:
-                        self.cache.put(ck, result.to_dict(), ttl=ttl, stage=stage, model=model_id)
-                    return result
 
-                # lỗi
-                if status in (401, 402, 403):
-                    self.ledger.record(model=model_id, role=task, ok=False, http_status=status,
-                                       error_code=f"http_{status}", stage=stage)
-                    raise FatalProviderError(f"HTTP {status}: key/quyền/credit (model={model_id})")
-                if status == 429:
-                    body = str(getattr(resp, "text", "") or "")
-                    if _daily_quota_body(body):
-                        # Hết hạn mức NGÀY: dừng ngay, không thử lại, không đổi model.
-                        used = self.ledger.used_today()
-                        self.ledger.set_runtime_limit(used, source="http429.free-models-per-day")
-                        raise QuotaExhausted(
-                            f"Hết hạn mức free-models-per-day (model={model_id}); chạy lại ngày mai"
+                    status = int(resp.status_code)
+                    self._apply_rate_headers(resp, task=task, model_id=model_id)
+                    if status == 200:
+                        try:
+                            data = resp.json()
+                        except Exception as exc:  # noqa: BLE001
+                            self.ledger.finish_slot(slot, ok=False, http_status=status,
+                                               error_code="bad_json_response")
+                            last_error = exc
+                            break
+                        usage = data.get("usage") or {}
+                        cost = usage.get("cost", data.get("cost", 0))
+                        try:
+                            self.gate.assert_zero_cost(cost, model_id)
+                        except ModelRejected as exc:
+                            self.ledger.finish_slot(slot, ok=False, http_status=status,
+                                               cost=float(cost or 0), error_code="nonzero_cost")
+                            raise FatalProviderError(str(exc)) from exc
+                        choices = data.get("choices") or []
+                        if not choices:
+                            self.ledger.finish_slot(slot, ok=False, http_status=status,
+                                               error_code="no_choices")
+                            last_error = ProviderError("Response không có choices")
+                            break
+                        content = (choices[0].get("message") or {}).get("content") or ""
+                        if isinstance(content, list):  # một số nhà cung cấp trả danh sách phần
+                            content = "".join(str(p.get("text", "")) if isinstance(p, dict) else str(p) for p in content)
+                        bad_reason = None
+                        if choices[0].get("finish_reason") == "length":
+                            bad_reason = "truncated"
+                        elif accept is not None:
+                            try:
+                                accept(content)
+                            except Exception as exc:  # noqa: BLE001 - output không đạt kiểm tra
+                                bad_reason = f"invalid_output: {type(exc).__name__}"
+                        if bad_reason:
+                            self.ledger.finish_slot(slot, ok=False, http_status=status,
+                                               error_code=bad_reason.split(":")[0])
+                            last_error = ProviderError(f"Output {bad_reason} (model={model_id})")
+                            break
+                        result = ChatResult(
+                            text=content,
+                            model=str(data.get("model") or model_id),
+                            usage=usage if isinstance(usage, dict) else {},
+                            raw=data,
                         )
-                    self.ledger.record(model=model_id, role=task, ok=False, http_status=status,
-                                       error_code="rate_limited", stage=stage)
-                    last_error = RateLimited(f"429 model={model_id}")
-                    retry_after = resp.headers.get("Retry-After")
-                    wait = float(retry_after) if retry_after and retry_after.replace(".", "", 1).isdigit() else min(2 ** attempt, 30)
-                    if wait > self.max_retry_after:
-                        raise RateLimited(f"429: Retry-After {wait:.0f}s vượt trần {self.max_retry_after:.0f}s; chạy lại sau")
-                    if total_attempts < self.max_total_attempts:
-                        self.sleep_fn(wait)
-                        continue
-                    raise RateLimited(
-                        f"429 theo phút; đã thử {total_attempts} lượt, chờ Retry-After rồi chạy lại"
-                    )
-                if status >= 500:
-                    self.ledger.record(model=model_id, role=task, ok=False, http_status=status,
-                                       error_code=f"http_{status}", stage=stage)
-                    last_error = RateLimited(f"HTTP {status} model={model_id}")
-                    if attempt < self.retry_transport:
-                        self.sleep_fn(min(2 ** (attempt - 1), 10))
-                        continue
+                        self.ledger.finish_slot(
+                            slot, ok=True, http_status=status,
+                            tokens_in=int(usage.get("prompt_tokens") or 0) if isinstance(usage, dict) else 0,
+                            tokens_out=int(usage.get("completion_tokens") or 0) if isinstance(usage, dict) else 0,
+                        )
+                        if self.cache is not None:
+                            self.cache.put(ck, result.to_dict(), ttl=ttl, stage=stage, model=model_id)
+                        return result
+
+                    # lỗi
+                    if status in (401, 402, 403):
+                        self.ledger.finish_slot(slot, ok=False, http_status=status,
+                                           error_code=f"http_{status}")
+                        raise FatalProviderError(f"HTTP {status}: key/quyền/credit (model={model_id})")
+                    if status == 429:
+                        body = str(getattr(resp, "text", "") or "")
+                        if _daily_quota_body(body):
+                            # Hết hạn mức NGÀY: dừng ngay, không thử lại, không đổi model.
+                            # A daily-limit rejection is not an accepted request.
+                            self.ledger.finish_slot(slot, sent=False)
+                            used = self.ledger.used_today()
+                            self.ledger.set_runtime_limit(used, source="http429.free-models-per-day")
+                            raise QuotaExhausted(
+                                f"Hết hạn mức free-models-per-day (model={model_id}); chạy lại ngày mai"
+                            )
+                        self.ledger.finish_slot(slot, ok=False, http_status=status,
+                                           error_code="rate_limited")
+                        last_error = RateLimited(f"429 model={model_id}")
+                        retry_after = resp.headers.get("Retry-After")
+                        wait = float(retry_after) if retry_after and retry_after.replace(".", "", 1).isdigit() else min(2 ** attempt, 30)
+                        if wait > self.max_retry_after:
+                            raise RateLimited(f"429: Retry-After {wait:.0f}s vượt trần {self.max_retry_after:.0f}s; chạy lại sau")
+                        if total_attempts < self.max_total_attempts:
+                            self.sleep_fn(wait)
+                            continue
+                        raise RateLimited(
+                            f"429 theo phút; đã thử {total_attempts} lượt, chờ Retry-After rồi chạy lại"
+                        )
+                    if status >= 500:
+                        self.ledger.finish_slot(slot, ok=False, http_status=status,
+                                           error_code=f"http_{status}")
+                        last_error = RateLimited(f"HTTP {status} model={model_id}")
+                        if attempt < self.retry_transport:
+                            self.sleep_fn(min(2 ** (attempt - 1), 10))
+                            continue
+                        break
+                    # 400/404/422: model/context/schema -> fallback
+                    self.ledger.finish_slot(slot, ok=False, http_status=status,
+                                       error_code=f"http_{status}")
+                    last_error = ProviderError(f"HTTP {status} model={model_id}")
                     break
-                # 400/404/422: model/context/schema -> fallback
-                self.ledger.record(model=model_id, role=task, ok=False, http_status=status,
-                                   error_code=f"http_{status}", stage=stage)
-                last_error = ProviderError(f"HTTP {status} model={model_id}: {resp.text[:300]}")
-                break
+                finally:
+                    # Unexpected parsing or transport exceptions still consume a reserved attempt.
+                    self.ledger.finish_slot(slot, ok=False, error_code="unexpected_error")
             if skipped_for_budget:
                 break
 
@@ -560,7 +561,7 @@ class ORFreeClient:
             if reset_seconds <= 3600:
                 return
             used = self.ledger.used_today()
-            runtime = int(float(remaining)) + used
+            runtime = int(float(remaining)) + max(0, used - 1)
             configured = int(self.ledger.budget.get("daily_limit", 1000))
             if runtime < configured or self.ledger.runtime_limit is None:
                 self.ledger.set_runtime_limit(runtime, source="header.X-RateLimit.day")

@@ -22,6 +22,11 @@ Mục tiêu: sách dài chạy được trong nhiều ngày với ~1000 request/
 8. **Cục bộ trước, API sau:** `ocr.py` (`--ocr auto`, Tesseract) đã có. Quy tắc: trang scan có độ tin cậy OCR ≥ ngưỡng thì **không** gọi vision; ngưỡng đo trên case scan của W1-5, không đoán.
 9. **Gom nhiều crop/request:** `crops_per_request` thích ứng theo tổng kích thước ảnh; chốt giá trị bằng bench, kiểm tra điểm công thức golden không tụt.
 
+## Tiến độ bổ sung
+- ORFreeClient/OpenAICompatClient giữ một reservation cho mỗi HTTP attempt, kể cả retry; hard_stop và reserve được áp dụng cùng lúc. Test cạnh tranh hai client và retry đã có.
+- `max_attempts_per_model` dùng ở cả hai client, mặc định 2; config cũ vẫn được đọc.
+- Vẫn cần test hợp đồng chung, runtime quota được chia sẻ giữa tiến trình, đo trên provider thật, và resume/ước lượng quota.
+
 ## Chuỗi PR
 | PR | Nội dung | Nghiệm thu |
 |---|---|---|

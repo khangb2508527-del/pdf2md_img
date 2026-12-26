@@ -101,3 +101,35 @@ def test_budget_rechecked_before_each_retry(tmp_path, monkeypatch):
         client.chat([{"role": "user", "content": "hi"}], task="text")
     assert sent["n"] == 1  # request đầu dùng hết ngân sách, không gửi retry thứ 2
     client.close()
+
+
+def test_parallel_or_clients_cannot_overspend(tmp_path, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+
+    in_request = Event()
+    release = Event()
+    calls = []
+
+    def handler(request):
+        calls.append(request)
+        in_request.set()
+        assert release.wait(5)
+        return response("ok")
+
+    one, ledger, _ = make_client(tmp_path, monkeypatch, handler)
+    other, _other_ledger, _ = make_client(tmp_path, monkeypatch, handler)
+    for led in (one.ledger, other.ledger):
+        led.budget.update(daily_limit=1, reserve=0)
+    message = [{"role": "user", "content": "hi"}]
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first = pool.submit(one.chat, message)
+        assert in_request.wait(5)
+        second = pool.submit(other.chat, [{"role": "user", "content": "second"}])
+        try:
+            with pytest.raises(QuotaExhausted):
+                second.result(timeout=3)
+        finally:
+            release.set()
+        assert first.result(timeout=3).text == "ok"
+    assert len(calls) == ledger.used_today() == 1

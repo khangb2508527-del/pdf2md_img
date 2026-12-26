@@ -45,6 +45,10 @@ Quy tắc duy nhất: **một hàng hợp lệ khi và chỉ khi cả `source_sh
 | W2-4 | `kb status --stale`: liệt kê theo stage những trang có dấu vết cũ/thiếu | Test: đổi DPI → báo đúng trang figures cũ |
 | W2-5 | Dọn #3: helper chung (`_make_client`, `_parse_pages`, `_print_json`…) sang `commands/_common.py`; `cli.py` chỉ còn wrapper; bỏ import vòng | `ruff --select F401,F811 src` = 0 lỗi; bật lint toàn repo |
 
+## Tiến độ bổ sung
+- `core.provenance` trở thành nơi triển khai duy nhất của fingerprint và page-scoped merge; `core.artifacts` re-export để tương thích. Test khóa hash và kiểm trang được chọn đã có.
+- Chưa chuyển từng stage sang StageStamp, chưa có `status --stale`, chưa dọn import vòng.
+
 ## Dữ liệu cũ
 Không có migration: hash không đổi (xem trên). Hàng cũ thiếu `stage_fingerprint` đã bị coi là cũ từ #20, nên W2 không làm thay đổi ai.
 

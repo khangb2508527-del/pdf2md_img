@@ -13,7 +13,7 @@ from typing import Any, Iterable
 import pymupdf
 
 from ..core.paths import book_work_dir
-from ..core.artifacts import artifact_fingerprint, merge_page_scoped_rows
+from ..core.provenance import artifact_fingerprint, merge_page_scoped_rows
 from ..core.provenance import verify_source_for_book
 from ..core.schema import read_json, read_jsonl, utc_iso, write_json, write_jsonl
 from .captions import CAPTION_NUMBER

@@ -15,6 +15,10 @@
 4. **Chính sách tag**: giữ vĩnh viễn `archive/true_main` (nguồn tham chiếu cho W3); xóa 3 tag còn lại khi W3 xác nhận không còn cần.
 5. **CONTRIBUTING.md** ngắn: quy ước PR (xem README thư mục này), cách chạy pytest/golden trong clone sạch, lưu ý SHA-256.
 
+## Tiến độ bổ sung
+- Test dashboard đã dùng catalog/artefact tổng hợp trong thư mục tạm, không phụ thuộc 4 sách máy riêng; hướng dẫn clone sạch Windows và Linux có trong README/CONTRIBUTING.
+- Lint gate và gom/đóng issue vẫn cần nghiệm thu riêng.
+
 ## Chuỗi PR
 | PR | Nội dung | Nghiệm thu |
 |---|---|---|
