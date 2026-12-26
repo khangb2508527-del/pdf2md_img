@@ -145,3 +145,12 @@ def test_budget_exhausted_makes_no_request(tmp_path, monkeypatch):
     with pytest.raises(QuotaExhausted):
         client.chat([{"role": "user", "content": "hi"}])
     assert http.calls == []
+
+
+def test_vendor_retry_reserves_each_http_request(tmp_path, monkeypatch):
+    http = _Http(_Resp(500, {}))
+    client, ledger = _vendor_client(tmp_path, monkeypatch, http, limit=1)
+    client.sleep_fn = lambda _: None
+    with pytest.raises(QuotaExhausted):
+        client.chat([{"role": "user", "content": "hi"}])
+    assert len(http.calls) == ledger.used_today("vendor") == 1

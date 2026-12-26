@@ -81,6 +81,14 @@ class Ledger:
     def count_failed(self) -> bool:
         return bool(self.budget.get("count_failed_attempts", True))
 
+    def spend_limit(self) -> int:
+        """Maximum usable request slots, honoring both the reserve and hard cap."""
+        return max(0, min(self.daily_limit() - self.reserve(), self.hard_stop()))
+
+    def _counted_clause(self) -> str:
+        # Pending reservations count even when completed failures don't.
+        return "" if self.count_failed() else " AND (ok=1 OR request_sent=0)"
+
     # --------------------------------------------------------------- record
     def record(
         self,
@@ -131,7 +139,7 @@ class Ledger:
     # ------------------------------------------------------- atomic reserve
     def _reserved_today(self, conn: sqlite3.Connection, day: str, provider: str) -> int:
         row = conn.execute(
-            "SELECT COUNT(*) AS n FROM api_calls WHERE day=? AND provider=? AND cache_hit=0",
+            "SELECT COUNT(*) AS n FROM api_calls WHERE day=? AND provider=? AND cache_hit=0" + self._counted_clause(),
             (day, provider),
         ).fetchone()
         return int(row["n"] if row else 0)
@@ -153,7 +161,7 @@ class Ledger:
         try:
             conn.execute("BEGIN IMMEDIATE")
             used = self._reserved_today(conn, day, provider)
-            if used >= self.daily_limit() - self.reserve():
+            if used >= self.spend_limit():
                 conn.rollback()
                 return None
             cur = conn.execute(
@@ -188,12 +196,12 @@ class Ledger:
         """Chốt suất: ``sent=False`` (gate/key lỗi trước khi gửi) xóa dòng, không tính hạn mức."""
         with self._connect() as conn:
             if not sent:
-                conn.execute("DELETE FROM api_calls WHERE id=?", (slot_id,))
+                conn.execute("DELETE FROM api_calls WHERE id=? AND request_sent=0", (slot_id,))
                 return
             conn.execute(
                 """
                 UPDATE api_calls SET ok=?, http_status=?, tokens_in=?, tokens_out=?,
-                       cost=?, error_code=?, request_sent=1 WHERE id=?
+                       cost=?, error_code=?, request_sent=1 WHERE id=? AND request_sent=0
                 """,
                 (int(bool(ok)), http_status, int(tokens_in or 0), int(tokens_out or 0),
                  float(cost or 0), error_code, slot_id),
@@ -206,8 +214,7 @@ class Ledger:
         provider = provider or self.provider
         clause = "day=? AND provider=? AND cache_hit=0"
         params: list[Any] = [day, provider]
-        if not self.count_failed():
-            clause += " AND ok=1"
+        clause += self._counted_clause()
         with self._connect() as conn:
             row = conn.execute(f"SELECT COUNT(*) AS n FROM api_calls WHERE {clause}", params).fetchone()
         return int(row["n"] if row else 0)
@@ -226,7 +233,7 @@ class Ledger:
         return max(0, self.daily_limit() - self.used_today(provider, now_ts=now_ts))
 
     def can_spend(self, provider: str | None = None, *, now_ts: float | None = None) -> bool:
-        return self.used_today(provider, now_ts=now_ts) < (self.daily_limit() - self.reserve())
+        return self.used_today(provider, now_ts=now_ts) < self.spend_limit()
 
     def batch_should_stop(self, provider: str | None = None, *, now_ts: float | None = None) -> bool:
         return self.used_today(provider, now_ts=now_ts) >= self.soft_stop()
@@ -260,11 +267,11 @@ class Ledger:
             "runtime_limit": self.runtime_limit,
             "runtime_source": self.runtime_source,
             "reserve": reserve,
-            "usable": max(0, limit - reserve),
+            "usable": self.spend_limit(),
             "remaining": max(0, limit - used),
             "soft_stop": self.soft_stop(),
             "hard_stop": self.hard_stop(),
             "reset_local": self.reset_local().strftime("%Y-%m-%d %H:%M:%S %Z"),
-            "can_spend": used < (limit - reserve),
+            "can_spend": used < self.spend_limit(),
             "by_model": by_model,
         }

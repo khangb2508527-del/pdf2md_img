@@ -41,6 +41,41 @@ data/
   ocr/            đối chiếu OCR với text layer; kết quả OCR 293 trang của CNXHKH
 ```
 
+## Cài từ Git (Windows và Linux/Zorin OS)
+
+Clone GitHub là **mã nguồn**, không có PDF gốc, thư viện đã dựng, API key, Tesseract portable hoặc các tệp `.traineddata`. Dùng Python 3.10–3.12 đã được CI kiểm tra. Repo dùng object format SHA-256, nên cần bản Git hiện đại hỗ trợ định dạng này.
+
+### Linux / Zorin OS
+
+```bash
+sudo apt install git python3 python3-venv tesseract-ocr tesseract-ocr-vie tesseract-ocr-eng tesseract-ocr-osd
+git clone https://github.com/khangb2508527-del/pdf2md_img.git
+cd pdf2md_img
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e . pytest
+python -m kb --help
+python -m kb doctor --offline
+python -m pytest
+python -m kb check-golden
+```
+
+Tesseract là tùy chọn: cài các gói OCR nếu cần. Kiểm tra `tesseract --list-langs` có `vie` và `eng`. Nếu binary không nằm trong PATH, đặt `KB_TESSERACT` bằng đường dẫn tuyệt đối. Không cần sao chép `.exe` từ Windows.
+
+### Windows (PowerShell)
+
+```powershell
+git clone https://github.com/khangb2508527-del/pdf2md_img.git
+cd pdf2md_img
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e . pytest
+.\.venv\Scripts\python.exe -m kb --help
+.\.venv\Scripts\python.exe -m pytest
+.\.venv\Scripts\python.exe -m kb check-golden
+```
+
+Các lệnh trên dùng CLI cục bộ; không cần API key để chạy pytest/golden. Golden tổng hợp tự sinh PDF; case PDF thật thiếu sẽ báo bỏ qua, không tính là đạt.
+
 ## CLI `kb` (M0)
 
 `kb` chỉ chạy trên Python 3.10+ với `pymupdf`, `pyyaml`, `httpx`, `jsonschema`. Đặt `PYTHONPATH` trỏ vào `src` hoặc dùng `kb.cmd`:
@@ -86,7 +121,7 @@ python -m kb vision serway-9 --mode pages --write-blocks   # vision trang scan �
 ```
 
 - Key chỉ đọc từ `OPENROUTER_API_KEY` hoặc `data/.openrouter_key` (file cấu hình tường minh). Không đọc `API.txt`/`.env`; nếu các file này nằm trong cây dự án, `kb doctor` báo FAIL `secrets:key_files`. Không commit key.
-- Ngân sách mặc định: `daily_limit=1000`, `reserve=100`, `soft_stop=900`, `hard_stop=950`, reset 00:00 UTC. `/key` trả `free_model_daily_requests` sẽ hạ trần runtime; credit USD (`limit_remaining`) không được dùng làm hạn mức request.
+- Ngân sách mặc định: `daily_limit=1000`, `reserve=100`, `soft_stop=900`, `hard_stop=950`, reset 00:00 UTC. Mỗi lần gửi/retry giữ một suất SQLite nguyên tử trước khi gửi; trần thực tế là giá trị nhỏ hơn giữa `daily_limit-reserve` và `hard_stop`. `max_attempts_per_model=2` là số lần thử tối đa mỗi model (cấu hình cũ `retry_transport` vẫn được chấp nhận). `/key` trả `free_model_daily_requests` sẽ hạ trần runtime; credit USD (`limit_remaining`) không được dùng làm hạn mức request.
 - `GET /models` không tính quota. Đã chạy: `doctor`, `models`, `quota`, `probe`, `plan`, `structure`, `pages`, `text`, `formulas`, `figures`, `merge`, `chunk`, `index`, `search`, `show`, `outline`, `qa`, `verify`, `review`, `audit`, `report`, `describe`, `vision`, `bench`, `run`, `fontmap`, `status`.
 - Retrieval mặc định BM25/FTS5 (`embedding=off`), 0 request; index nằm ở `library/<môn>/<sách>/index.sqlite`. `kb search` in JSON để Claude Code dùng trực tiếp.
 - Font map đã xác nhận đặt ở `configs/fontmaps/<book_id>.yaml`; ký tự chưa xác nhận để `⟦font:char⟧` và bị gắn cờ, không đoán.

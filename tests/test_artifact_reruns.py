@@ -132,3 +132,29 @@ def test_partial_run_does_not_preserve_legacy_rows_without_stage_fingerprint():
     )
 
     assert result == new
+
+
+def test_fingerprint_remains_compatible_with_existing_cache_hashes():
+    import hashlib
+    import json
+    from kb.core.provenance import artifact_fingerprint as canonical, StageStamp
+
+    for config in ({}, {"dpi": 300}, {"lang": "Tiếng Việt"}, {"a": [1, 2]}, {"x": True}):
+        encoded = json.dumps({"stage": "x", "version": "v2", "config": config},
+                             ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
+        expected = hashlib.sha256(encoded).hexdigest()
+        assert artifact_fingerprint("x", config=config, version="v2") == expected
+        assert canonical("x", config, version="v2") == expected
+    stamp = StageStamp("source", "fingerprint")
+    assert not stamp.matches({})
+    assert stamp.matches(stamp.stamp({"page": 1}))
+    assert not stamp.matches({"source_sha256": "wrong", "stage_fingerprint": "fingerprint"})
+
+
+def test_stale_partial_run_also_rejects_unselected_updates():
+    with pytest.raises(ValueError, match="unselected pages"):
+        merge_page_scoped_rows(
+            [], [{"page": 3}], selected_pages=[2], source_sha256="new",
+            previous_source_sha256="old", stage_fingerprint="current",
+            previous_stage_fingerprint="old",
+        )

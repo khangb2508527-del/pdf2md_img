@@ -249,7 +249,7 @@ def cmd_text(cfg: Config, args: argparse.Namespace) -> int:
 
     from ..core.paths import book_work_dir
     from ..core.schema import read_json, read_jsonl, write_json, write_jsonl
-    from ..core.artifacts import artifact_fingerprint, merge_page_scoped_rows
+    from ..core.provenance import artifact_fingerprint, merge_page_scoped_rows
 
     profile = load_profile(args.book)
     pdf = str(profile.get("source_path") or "")
